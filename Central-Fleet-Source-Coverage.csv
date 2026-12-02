@@ -1,0 +1,1675 @@
+﻿File,Lines,SHA256,Static flags
+AGENTS.md,5,e3447d84251880fb34cfae09131cb4c57471529bbfe60976a3245793cf621627,
+compose.local.yaml,36,6fe4520b3ee6796a1817196edbe7784e46a2becab4d8007c9228500a5cebb612,
+docs/blog.md,52,f4d9f8e37a91f8bf0feae36f0b6e2c375d55d73cdf8821435c65b8dd1aefb9e7,test
+docs/call-desk-handoff.md,441,7f0222f26849452ea9765d9a6bc7617ba629fa45f03244889f2cd51ebc96031b,
+docs/carrier-bol-import.md,54,44d05e28e0fcf7465e12f1ae7fb6f17de7eb5f4aa1050fc0dc3e65e0a1fddf02,test
+docs/carrier-grading-build-prompt.md,206,d48271a5a34176ca9363258b2af449cf28a2d2210f342370b616e074f0c92f60,test
+docs/carrier-grading.md,15,68b53d5b47ef3e4c4bb0aba64a8f48904854e0d6d2f8e9d61f7b424399480e02,test
+docs/Carrier-Onboarding-Digital-Signup.md,486,e2cbd7ae1fa67d5f2f7da45360f5c5806f5b45e75b829370ea92e30ace90275a,
+docs/Carrier-Onboarding-Implementation.md,52,57b14f7fad2b333e231423dcfd2c173fbd98223467b3883f409e4458276d7a9a,
+docs/carrier-portal-api-contract.md,636,c85c9f06cb81a5b0b8787d1063afff8bd8224158e7b23211524abdba30142871,
+docs/customer-api-payloads.md,579,cd942ac2d1db5db8b561c868d20e067757faee02e4b504882594e3a1776c1229,
+docs/customer-api.md,866,eacf280bde5fa2454374e0a006f9078cf0a8c25adb25134a816e22a94832680b,
+docs/customer-carrier-webhook-api.md,624,1018771c7b17001cddd15544b1e2373cfb15c9888d894d96279c2d363e0fc8d9,
+docs/expenses.md,80,8748f26e3c58639ab7ef20b3a8bc97bea0af5ab637b57d6988387b849ec90b7e,test
+docs/inquiry-webhook-admin-bridge-guide.md,377,15aec94867a569cb61aa5648b39fe019c6022ec55b87986340bea64cdcc950a6,
+docs/inquiry-webhook-api.md,367,507d87b3987ec03f0b882f58f20844560c7f72ce05e24db0218a5fae95ba8c83,
+docs/Local-Setup.md,103,14061e2ea559e804ba2145b2f700af47c06e03332dc86ac2fb9e4c4669500e8b,
+docs/old-app-webhook-integration.md,868,a78218ea79d2f7f0eb0817bb77ba7104de4b1997173d1103b4c05f3aea53f93c,
+docs/order-webhook-api.md,263,31d588d7cc4bb2de322f9066777c38d9490c46928127d386468a6c02ae6bec5b,
+docs/order-webhook-bridge-guide.md,329,7f6cca63e660f29074711c72efd6760d77c38b5e8e4c43814afc639a1537ffa0,
+docs/route-carrier-webhook-api.md,7,4dd4c7c760bf00b4d388859a271dd08685bc6e614f8322a7b3fff1d7dc2be054,
+docs/route-reference.md,388,d36001d85fddceaeee46d220b6f4c3bcaf5920c0c7cd96a49145c411d73f45ce,
+docs/Setup.md,1183,af800780c36a72d5419826f476516e6b65677506a938c063e905ec86015b7b20,
+mock-data/activity-events.ts,237,46b4860da5be6f1354ad7813d2335a900781eba9acef5401f0c5ac71eb87984d,
+mock-data/batches.ts,56,b455a3696dad42a3fdc9307f1695be2d2046dfc59725e7d40d7daa0861bcea2c,
+mock-data/bulk-intakes.ts,190,c54a70d96bc95f096234d94788e238a6b5939d302203ad4989791450a99a3b51,
+mock-data/carrier-locations.ts,72,dbfdc268f8cfdbe58fb6056489eb04e806c90de75b46c29e9e7f1ddb9da4d2d4,
+mock-data/carrier-payments.ts,94,fcb3da6127e9903944dac1599c8869790ace97a48d94385621750925837ca92d,
+mock-data/carriers.ts,72,38b2633309d49cc291a8a2108a049682ab7b356269513c3aa389a212909b28d4,
+mock-data/customer-locations.ts,130,1e9c83947bb102deba703f9bdcf1343f5b43d912a105ced7569ca64b2932f4f9,
+mock-data/customers.ts,49,b6c8077a816d742809f97e1b6c501020946b896f6d4cb6ffa59a6ae23d7f2978,
+mock-data/documents.ts,188,7b0b0879c6916810ad93dac26cc8394a64c7b75880214a93f2fbb4e900f70ff6,
+mock-data/email-logs.ts,186,e08df69f8a7339d464c882d86a43fd5a9ccebc8f1a037ead4420be9e45cfc30c,
+mock-data/exceptions.ts,42,347de54c3d3b6ef81b3770be3e7cef631697a65d22bc31b5272493cd6aeda761,
+mock-data/geocoords.ts,14,d3963184bf61d9af6296dabfa81d032d025667d9ec758f7b50d406cc611e7852,
+mock-data/index.ts,117,19b0b32de699b1e196584181f33621f8c781c7c2e45a9727fbab90d5609b2130,
+mock-data/inquiries.ts,216,d81b8ec35b2b280c0bf5674a443fb9b38298d2d7247d0f70132ae4a290c436ee,
+mock-data/invoices.ts,84,be2c84c0a210590098fd887880413783579f3d7bd4215d0b1291f9dba00679c4,
+mock-data/locations.ts,9,9ed8459674b4ba653e015d931cfa6e63800602a8f6e78574fd3deb6dd2c6e4c1,
+mock-data/notes.ts,105,deffc7de16d17f3cad407a4518ad731a7024ffb8a7e24eb35ce9a7d88cb88304,
+mock-data/orders.ts,557,b4746dd27064f6226c5e24beeb5068bf6f0f2e15bad9cd9f25fcb223f58f12ba,
+mock-data/payments.ts,79,8fda2d57f868ed9565b40f523e1256eca35ffc6af1617c803ce037e85b9f62d7,
+mock-data/price-sheets.ts,124,f1f63bbeb90928c03ca19fb9cc8f44ddd44b9a218a475214ec745dca426ec08d,
+mock-data/pricing-guidance.ts,65,918c977168fddd3b394d4832f938b534888e58c4f33c7a3ff7354d1c1efc74c7,
+mock-data/quotes.ts,340,dc712c27361091f12140d382a0122a1bf36a9394dac42eb6ae7969753e71cfbb,
+mock-data/rates.ts,268,8d756c1f830446953fed363f77cdaab5f1980a08db35568cdf7d180d4e2c1fa0,
+mock-data/route-rate-history.ts,40,c381a5627bf8e594ff5d557e9bb24ce88eb54cd751d3b0e282acf6215ee07d76,
+mock-data/routes.ts,421,4ad54c482f1c9a3640c04676dca441d3d69695854133cf30fca6f01149b060e7,
+mock-data/shipments.ts,36,ec5e99dbde06d8c142b7f0a933c503dcb57b293f66c3ccb0e216cc4108e93b8e,
+mock-data/statements.ts,20,5d078cf751eb7ce1f91dbbdfbdca52fc8413cfa610383ddf02b21e4ba89e78cb,
+next.config.ts,45,8aaceda9cd883eff075052ad92732835bfcc9680f5dcb826fe17c5f93f829018,
+package.json,61,65812de997c43816899b7a4d89e25c7d5922a8afae968b1d6b7343f2dc19c41d,test
+prisma/schema.prisma,2798,e7a9463a202326690b9dbf8d1d6bc7e98787048be65db3f280b20056bce60ba9,
+prisma/seed-admin.mjs,89,996f430ff2a77bd3616b79a153432c35b7ec3a1c8b2eed94163c9c748e10c7f3,db-write
+prisma/seed-demo-20.ts,955,6cbbd21052e668ca5b00663a428b6a9aad8942fc4b7d75c123c39bceed7e3936,unbounded-read; db-write
+prisma/seed-email-templates.ts,50,47b7960a2c541f247048cf1ea194cbc6eb834230d6b2bae313e045cda53b0c31,db-write
+prisma/seed-full.ts,512,afb265d352a57d6bfa1712e8a109e47e3003fb3ec1724fe2d16e01a894d19628,
+prisma/seed-guard.mjs,45,61a032288535b8b1bb71b49e417d8f12b0b9cf1a037ff96ec73dc0b4827462a7,
+prisma/seed-tax-config.ts,73,62f22de6a3e55f84702a4af1056c2653554d1c7a72c3b5a35be0c0ed8df4d85a,db-write
+README.md,40,d7ac1c8f64170011d2ff84f5e36ef67ec822cdb312f7116ae8eb981a6a99ee11,
+scripts/audit-invoice-sync.ts,78,c3756d27e6d48ca6134c042634740f9e2614743020473b15e38c3b51e90372c3,
+scripts/backfill-carrier-coverage.ts,34,95bfb120dd82bdef944ec4bb06b37ca66c502be664ef8384c5cfcf7a20128ec4,
+scripts/backfill-carrier-promises.ts,83,82e6334bc650db9b8dc64b0deeab321074ec2fbfa0ee2d498df3e91ed319b6ce,unbounded-read; db-write
+scripts/build-ca-places.mjs,36,c3fa8e7ee4a4a7ff4d8dfc129a6b6bd6462ed34c8aa9d9561db88d6e0471e3e0,
+scripts/inspect-docx-headings.ts,26,e3e2f55cbc97cced500b5a97c469fb9061fae4197e15b8a42789d9dab2638fce,
+scripts/preview-blog-docx.ts,26,d594199000df493e3c2065f26f6777c552b46271a53cbaf5eff8c26a5b3fc2a6,
+scripts/qa-carrier-onboarding-isolation.mjs,48,e7c1e9641150edfc317f449c416798aa5a76fd6fa9a7d98ef25abafe269b7ccb,unbounded-read
+scripts/qa-carrier-onboarding-security.mjs,97,410734363bbaa88fe4945b16e8cfafc0e8f29db59e705fbaf997dac0a4e96680,external-fetch
+scripts/repair-lot-carrier-cost.mjs,112,b61817fa50e2c7c889bf1cd1ece5849776ff28425ae56f89fd09b811333e06a8,unbounded-read; db-write
+scripts/run-next.mjs,110,3223379c8f12ea90baa0b050d7bd0d4dc916441ef37347cf4ad852748fea8120,
+scripts/seed-zones.ts,15,46d9f7daf2523ba3fb44f433c680b1c1371ef0352cd30689f61beb93db32b9e6,
+scripts/sms-archive-import.ts,87,0aa360ed5673d14fc74bb6767aef579b4b0e3f82951a13af12f0e1adf08bfa7b,
+scripts/sms-book-import.ts,181,fd4f9b03ace31cf18a26c43c7548d80d971863f985b190b4719b82e05c5d47d5,db-write
+scripts/sync-exception-types.ts,75,2702016e8450d6cd5b268fa6475f59576e3f127279592371ce271cb335294fe2,db-write
+scripts/test-call-desk-db.mjs,74,c987c8a42cafa65b55cdf57a1bf7a9786c4e490632649f500286a1e42d0c33ba,test
+scripts/try-release-form.ts,13,cb2c072131f91f08b5e6bcbee21eeac42e12787cdaa70c948dda8b6f3b46a6a0,
+scripts/verify-reports.ts,244,04557cf3e75380bd4a99455d2ddb2e150cf7e954a49cc493449985f019fc1c26,
+src/app/admin/analytics/page.tsx,750,46d417ed804bc88b9adeb2e500731e08daccf0736822b7843d04e50565a0a243,external-fetch
+src/app/admin/audit-log/page.tsx,453,bc896bf410042b99e5e3683053287921ea5be81848e14a0433e1ad25bcddcc18,external-fetch; cache
+src/app/admin/blog/[id]/page.tsx,2,e522922bbe9f411ab62abaf5f646cabd475dde400f8dc485a4a4d5691a9266d6,
+src/app/admin/blog/blog-admin.css,33,204f942be77b0a2190f979f2d22b0979b09ac9a0d3c47f8803ac47894c3f92d4,
+src/app/admin/blog/layout.tsx,3,a0ac3a7af120116c6b906fe9bcc497d6680e5541fc881f624401aad4d1cbc861,
+src/app/admin/blog/new/page.tsx,2,92a971500d9daab0c9893019d8125161ccdc12c5ca21de0ccf70ef63704fb72c,
+src/app/admin/blog/page.tsx,51,d347a9f4674a4338e14af281581d253fa8074dcb646c719b7c4e1f54364f86c6,external-fetch
+src/app/admin/call-desk/carriers/page.tsx,5,21206315aa876db23e40bb525d498d35d61ee9b37c579ebc7f6bf231d5c8246e,
+src/app/admin/call-desk/clients/page.tsx,5,83cdf32ff1a5279d74f955b59b0f49267922b3460159874f9b7691f78d6fff42,
+src/app/admin/call-desk/discovery/page.tsx,5,986dd3f6fecfdc9aa301cc0da7fe57632e1752121d93b969c1176da5b6ddb512,
+src/app/admin/call-desk/history/page.tsx,5,8a99a0d722de65af232d38fc47cb2dd10f458778d993386b9151e36a066304ae,
+src/app/admin/call-desk/layout.tsx,12,8520d62f68eb9206601ed64f2c1ec6ce7e0bab40879ebfd383e05565cf7a64b2,
+src/app/admin/call-desk/leaderboard/page.tsx,5,319b4ec2affa4f33ee3814974818bd055d733e760eb6c868553f9e69bd643eda,
+src/app/admin/call-desk/overview/page.tsx,5,72df87b6f3c0d96552abdfd243667f9123887fa16fb33def86e23421308f4742,
+src/app/admin/call-desk/page.tsx,5,bf31bc30e68a2e45a0b98e97fa8d4e56e98a9ff84a9699ee48722c9d85d44063,
+src/app/admin/call-desk/prices/page.tsx,5,3e569db78dffdbc5ee9fa4d233e3244e2683d804b5d5191976ed59b9ab9d803f,
+src/app/admin/call-desk/queue/page.tsx,6,65f1e55066d15ec44b2a440ab69f5d035525e954b41b1aca9d796e4a5144d0c6,
+src/app/admin/call-desk/scripts/page.tsx,5,a37721d9e0f317a51ce14276a8da21c288556bf56e45457afc30f62ddab1573c,
+src/app/admin/call-desk/team/page.tsx,96,d2b27fee085d4cbd54c52637aa378c0b9b653c5b64c0f57d0b004484687cff2e,external-fetch; cache
+src/app/admin/call-desk/territories/page.tsx,5,c768339106b80c782b42b926a90e40cbb3f12c9803bfbbdde8893672d07aaee3,
+src/app/admin/calls/discovery/page.tsx,5,88ecc469b0a4a346f746c8ab31f0a80f1a08de9803652e3cbef0dfb2a5aa59b8,
+src/app/admin/calls/leaderboard/page.tsx,5,1e740955ad9e8d9c64b235c46797568f580d8863bf95757d439d32ca8ef1a9c8,
+src/app/admin/calls/page.tsx,10,73f8dbe60088666c56d112f2cff04ea582cacd9fdd88553da129308934e004c8,
+src/app/admin/calls/workspace/page.tsx,5,0ef4a34316da4678e2cb4aa2852a7f6919256310f0f2ded8c06df42457627408,
+src/app/admin/carriers/[id]/page.tsx,2138,033b35082ce82604d9fdad7fa923fe2b311d9351c6525cee2b7a5b1be8aec590,external-fetch; cache
+src/app/admin/carriers/new/page.tsx,183,af78863252625628373b9dc08c589238408cb2133428ba1875c32ba609f74f9d,
+src/app/admin/carriers/page.tsx,517,9b6227bf6fbf2047d01d64ce5163311fb7fcd59beda7b24bbfbeed4836b04652,external-fetch; cache
+src/app/admin/customers/[id]/page.tsx,2089,f8d696098f952af6a38f920a20b15aeea27b9775defa0b044b2ccbd392ba9bda,external-fetch; cache
+src/app/admin/customers/new/page.tsx,296,e8c0da27ccfbcd0763b34807dd719f10a3627749feae65f08825cbca7719f948,external-fetch
+src/app/admin/customers/page.tsx,643,4585cf743ff32348ff78ef4d57dd9ca7cfddd05ab0e5a0d6037f745169c24f6a,external-fetch; cache
+src/app/admin/email-logs/[id]/page.tsx,300,ed6407cc0024bc3063d994240d4c34efefafaab23e400da1613718198c153d73,
+src/app/admin/email-logs/page.tsx,322,105bed660c3296ff247d45c26ed8e604e9f1b78c3d48a30567d963bf3e12c0f9,
+src/app/admin/exceptions/page.tsx,757,7b3cde9c3e6fb7f24dc646376d1e06b86966b4a5dbfd1a8889d06fc20aa03269,external-fetch
+src/app/admin/expenses/approvals/page.tsx,5,327115ade8372ce70bbbbf041f27f0e1c28f91915ddd4a71c841705dff8c1f4f,
+src/app/admin/expenses/expenses.css,186,b9b25163c7819afadf667d17023f41942494f9a63204fe651b107a2e881770f4,
+src/app/admin/expenses/page.tsx,6,77deda1b8ae8da8e8225e1290b71dba12ba9ad4f59f25ab12777aeea3377a3f4,
+src/app/admin/finance/page.tsx,1278,86fb6fc87bb124bcfc97b7f58ab0472f18a2449ebf601137a9c82e3fa7da7855,external-fetch; cache
+src/app/admin/finance/zoho-sync/page.tsx,188,3d73b7e89f88aa2bf05e84187e16f8d61ba3650d88144243840edfeff9fbfee5,external-fetch; cache
+src/app/admin/globals.css,3,e9c66621976115bdf53a6a93b585ef68ba73d33f50c2a486cbd9932a73915352,
+src/app/admin/layout.tsx,113,22968b2799e6fad3408644b363ad33c6a76e06974efc2ebaa2b60b9d716cb208,
+src/app/admin/messages/campaigns/[id]/page.tsx,15,2fb6739ee2a93fca704cf0518401a687cb44a897a21152f7b4701eb7a17b36ff,
+src/app/admin/messages/campaigns/new/page.tsx,385,e711e2c1b2c6debd3a116392db7587e245a4860d6022b352d5ecc6418bc5a0e9,external-fetch; cache
+src/app/admin/messages/campaigns/page.tsx,156,e8df3f7a427b48b182cb2366051535b2f94419bed5b88dfa12ebf7229377d1ce,external-fetch; cache
+src/app/admin/messages/contacts/page.tsx,266,a8eb66a20434054f5bb5517cd9933c43b24679024bd2e0cee079de91e743de34,external-fetch; cache
+src/app/admin/messages/page.tsx,432,2cbe22630089a12ffcd9ddbd79821deddfd1770d3d0b03e81eabbce0fe307984,polling; external-fetch; cache
+src/app/admin/my-numbers/page.tsx,192,feac08e597b551c86cf87297362d2f50d8a3d25edcdaf8e30203f28b37dbb474,external-fetch; cache
+src/app/admin/notifications/page.tsx,156,ecf65716aa3aaf54d6c7a89eaf348663b8a3c42e04f7f806731440f32868a104,
+src/app/admin/orders/[id]/page.tsx,5466,53dd63af87c234a1865896e9640d3ac0d8694d0f17eed09651b2a99e95d0dc5c,external-fetch; cache
+src/app/admin/orders/book/page.tsx,10,62396cd0c979a7c3588f2cd9e6559aa51ef69a4d381d7ec0279e9c390fec85db,
+src/app/admin/orders/new/page.tsx,730,4b74e610c432fc42311481c17de5e432600615140dc1d19eb9d1363035cfffc2,external-fetch
+src/app/admin/orders/page.tsx,1545,e849858055aa6c643ee275a77d5968ab0d422987bf820e24677328cdb72caff5,external-fetch; cache
+src/app/admin/page.tsx,7,df625528bca6a7b410e8c19e6b585e4b5f4f9eb751779bf60f9ea51b2ae49ea0,
+src/app/admin/price-finder/page.tsx,899,c84b41f98f0cbc7e19ce4382688db0299d945801e1c574cfea837a8c83d7cb48,external-fetch; cache
+src/app/admin/quotes/[id]/page.tsx,2363,21904530dcafb23a27152e7f14a300d9e7f22cf182ca490f92a4fdf8a74716b4,external-fetch
+src/app/admin/quotes/page.tsx,1500,7252cd0ffa91f5ac9d079307fd2caba1b3061185f238edefec793c879678acd1,external-fetch; cache
+src/app/admin/rate-database/page.tsx,6,ef7983d201fe2a4a435bc9b5d77df65ff96251f4d6c82a1696c4d5c53325d8b2,
+src/app/admin/reports/[key]/page.tsx,11,f1c99bbe6dde4f57832a75905bf46ac9d143b7e7feb4d4da6c3b069bc643a476,
+src/app/admin/reports/custom/page.tsx,17,a895387eb6e6dd58d60e625dae91fc16fd731fcdbe81c19545da3bec2fa9d05f,
+src/app/admin/reports/documents/page.tsx,185,3c773b28525ae2f91b74261ab47d09a9fe07b29b7a1fd87c569341477c171fd8,
+src/app/admin/reports/page.tsx,162,148e521ad66406571b8de1ba223a680ee8a73dc4883e0f25576a8f4a452bf749,
+src/app/admin/reports/saved/[id]/page.tsx,12,54964917f2a42cf4a8b8471612a30a07aa87d483fdf8e68a3ddee3ce11fa4ab0,
+src/app/admin/reports/saved/page.tsx,89,e71c2fb45306200977e3b9079ffe94d5514f0f14e1b23d6523d756b282063609,
+src/app/admin/reports/settings/page.tsx,68,0213ea2aca5c806eff5fdeeefd53bb38f5699ed8bc610347abe9a6936ac03553,
+src/app/admin/routes/[id]/page.tsx,3587,f2756fc1641c25033022c802c7b23902022800027ff416f0bad9b1160dc3fef2,
+src/app/admin/routes/page.tsx,1753,437e84ea7d04740efd4de25ff838f6f8edcad0d27b7eec83e1e9ceff8405f7b9,external-fetch; cache
+src/app/admin/settings/page.tsx,340,ac527316db5264a5d48d5c6b795d69178012254937ddf991d218a754d46fc70b,external-fetch
+src/app/admin/templates/page.tsx,529,a078544ba385b943282d9d8a97fcee722d502a1ca3c9951513c31c982added2f,external-fetch
+src/app/admin/tracking-tags/[id]/page.tsx,738,8a9c1c71da9f027e51edb59c11aa402a1d7a69030feffe738373bf1587e5defb,external-fetch; cache
+src/app/admin/tracking-tags/page.tsx,1297,4b68c69b1735438f284c51b9a2bcabdb1de7a9cd7435527f7282bc85614c8435,external-fetch; cache
+src/app/admin/tracking-tags/standards/page.tsx,154,c2e87e2303eece0abbad9a8a2fece586e08b9c090d576f1525bf8a05a9682482,external-fetch; cache
+src/app/admin/users/[id]/page.tsx,1009,2058f49c9d6201feaf9b7cf22eecf7ca5553634516aa69df1ab338f0509346be,external-fetch; cache
+src/app/admin/users/page.tsx,358,c78ac6b8e24b6bb0d27b76a8fb75224f274bd494bcdf2105ef08cb4ffb0149af,external-fetch; cache
+src/app/api/admin/analytics/route.ts,44,288eb5a49dc3d5a4a227881e0eafd81a2043a4f08af337e80165156e7003241b,
+src/app/api/admin/analytics/v2/route.ts,29,f026590c1c6b5dc3f2b4505459b0d39154c82729f7ee66f4d612cee082879b3a,
+src/app/api/admin/audit-logs/route.ts,189,48d1ca3f6ab227b9cb69265b5ab812ae64fb4c3cb2eaced34734a20055b11138,unbounded-read
+src/app/api/admin/blog/[id]/route.ts,43,13e39cbd8270a32513860bfa1cb02cba48f4034d8c7d46d61c81d87e71ed1f52,db-write
+src/app/api/admin/blog/[id]/share/route.ts,21,af327eecf41aeb7acf97b6ad8ad04f087658370e27d1f0c43b79877558d63022,
+src/app/api/admin/blog/import-docx/route.ts,65,9c2ad26d21b96bf0eb579b5b43533e127ca765313abd466593598f44e59a6944,
+src/app/api/admin/blog/media/route.ts,16,576a10f29082620b0f440ebc5bf54cb133bdba2752ead7f44dbb095396df057e,
+src/app/api/admin/blog/route.ts,34,b4dc79a8ccf9fdd6ce77f6914cfe8fb2f6c413a6c15226eed58c794207b3110d,unbounded-read; db-write
+src/app/api/admin/call-desk/auctions/route.ts,20,8a82d733dbf3e101ca9c6231077b4acbee87ac19e67a4a2aedbf1e392633a07b,
+src/app/api/admin/call-desk/conversions/route.ts,22,a1593a44491d1a41e852ccf5386b47aa016d6af5c592e583b01c4b5ccba92e2b,
+src/app/api/admin/call-desk/dashboard/route.ts,17,7be8b0b07cfefdad5bfefbfa4ae95dcffdad8d701ae0eab8d9e1f89162af4ec4,
+src/app/api/admin/call-desk/dial/route.ts,20,d734de530fb0316d4496755d8e34871e948bd21bcebba743e627024f8d00dd85,
+src/app/api/admin/call-desk/history/route.ts,21,c44bbe8d41bdbdfbd03e3fddd0e17e4791cae064e2335202cf3e29c8954554a4,
+src/app/api/admin/call-desk/leaderboard/route.ts,11,c252ad03094fc62f35f62e2670e430b041e227193be8695c9d1ae1c0a4caee51,
+src/app/api/admin/call-desk/lines/route.ts,58,fdea6fd0e0fff836a5719f2e663c0e2f46acf3dd7d4725ece4539b2cb3c8380a,unbounded-read; db-write
+src/app/api/admin/call-desk/price-requests/route.ts,74,7427c721d14841312999bab8ef0cf6d149dac4ba425cd2312f611dbc696e6300,unbounded-read; db-write
+src/app/api/admin/call-desk/pricing/route.ts,20,7602adfaaa1949687f76e942e128397b14ea5eef85113c5544fc35d5bbeed0cf,
+src/app/api/admin/call-desk/profiles/[ref]/route.ts,36,70de4c46ff15e9d958acdd5020c0048296928cdf11d4c0882c678a25def284c9,
+src/app/api/admin/call-desk/profiles/[ref]/routes/route.ts,39,26cbd5035ec9173b0b9dbb2a209e9cd966b5631f6d4f94623c27f51243dd4e3d,
+src/app/api/admin/call-desk/profiles/route.ts,31,51ab4caffd8925135d2ef16fe818d980166db9b3a68e3023bd8af2c2c4a36bf4,
+src/app/api/admin/call-desk/prospects/[id]/route.ts,25,ec53eed865a4aeb5029bb1cc233658d67ec669bc68ff9438fdb793c539cf7072,
+src/app/api/admin/call-desk/prospects/route.ts,79,5bd700c0925bd41124db9d515456e476de9aea1611ce51573be0f6fd60e0d2e0,
+src/app/api/admin/call-desk/rates/[id]/route.ts,30,06d22a6e04f8b61bffe19162e06381b4f27a0fdac07051728e2870642b2395c1,
+src/app/api/admin/call-desk/rates/import/route.ts,33,2e63f7f55abd849bc8503abd0e7f4326b8eb0317b00e548e7bc4f0f67fb99bb5,
+src/app/api/admin/call-desk/rates/route.ts,30,5ea1a9bac7950fd162299baca364fbbba58af195e442832fd9fca06813f53c4d,
+src/app/api/admin/call-desk/reviews/route.ts,51,ca27712cec9aee2a09eb5f6f3a7211f4f25bcf516a9b9bb04cae0559f23d41cc,unbounded-read
+src/app/api/admin/call-desk/round/route.ts,18,b8cb7f809afb6280b8bf3dfeb89fb011ca88529a89517010de6f0f2c0b9f8d95,
+src/app/api/admin/call-desk/scripts/route.ts,27,1eec1164f3df8f9f950d22d80c8a16940c6ce5b62b1a6505f1642558c4634cd7,
+src/app/api/admin/call-desk/session/route.ts,84,f70c6e3c3298ba880c4f0f9c164cf0ed9f6982d1ed69b48a414279cd89a4425c,
+src/app/api/admin/call-desk/territory/route.ts,36,63448d85424c812ab61b197e851fd9df5e153d946eadf4a0bf37740bc17d5f67,
+src/app/api/admin/call-desk/territory-overview/route.ts,14,bae3205b1c77dcdc9c30a391e96a063af52c1906cb085abfe22d831b2be9e119,
+src/app/api/admin/card-payments/[token]/route.ts,35,4b48faf8ead9d3cfef81c182e0eae57df0857f07bbf6fbdff7aa46a67a9aa334,
+src/app/api/admin/card-payments/route.ts,68,a0a9c0334362db5215b268e9a50102721427fcfe7a09821e3a5f31e6d06467a9,unbounded-read
+src/app/api/admin/card-payments/stripe-customer/route.ts,18,a2e23f837aff2c806b0a01e6740824d98655f5b882445588f53efb484606a30c,
+src/app/api/admin/carrier-grades/run/route.ts,16,b91dc943e7b48170c563351ad05102215891892ea9ed8e89338c7b7b799b2859,
+src/app/api/admin/carrier-payments/[id]/notes/route.ts,77,fdc386abb13f7cdb9d6ecac50cc6c71e75ba36a3fd89d8c6991084b1cef1d46e,
+src/app/api/admin/carrier-payments/[id]/pdf/route.ts,92,df05412faac4cd2fb112279c6f0d9a966fd5d5cf0eea2fc4406b60016e1c4c77,
+src/app/api/admin/carrier-payments/[id]/reminder/route.ts,76,f785a68413cad931b2176ea585296512fa7b45e2e3d7e18028c722c14dc69965,
+src/app/api/admin/carrier-payments/[id]/route.ts,320,7868b3c3feac2d86515033ed9f30f50b8639c03f85bdbdce833e463da49205e7,unbounded-read
+src/app/api/admin/carrier-payments/[id]/sync/route.ts,50,5f673cfa94c198bf2820cd8f692f32b7712c6c4061bf50b95c21eef5b500a516,
+src/app/api/admin/carriers/[id]/activity/route.ts,99,e6af5338ed5ec05973facd37e4d89eb536a4781c40293ea9c410128862118835,
+src/app/api/admin/carriers/[id]/analytics/route.ts,37,4ed8810e3b00d9703396e30a412d1cd78d17c86de4527d3f75a2fd3463bff6fc,
+src/app/api/admin/carriers/[id]/analytics/v2/route.ts,43,49c541b0b865591e43bf947f91e11b9d1b22632eb5b18aa2e92bb2991148c8a8,
+src/app/api/admin/carriers/[id]/contacts/[contactId]/reset-password/route.ts,62,2d9df869701e8cae06b07e82dd300855521668d9dae855a3aa690ba5c8fbb8bc,
+src/app/api/admin/carriers/[id]/contacts/[contactId]/route.ts,163,6a76fc904eaa1dabf4cdff2f13bcc44b2af2c21ba08aa89b8988d074159ae640,
+src/app/api/admin/carriers/[id]/contacts/[contactId]/send-portal-access/route.ts,108,7379f47029cff406d5c1bf6f2d586d5575e99fcad2051ba20b20b290d7cd03d0,
+src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts,97,f2f67d6c4cdecfdbc76239fe10e334ba0dcd417b144429e55329882b6bf7556b,db-write
+src/app/api/admin/carriers/[id]/contacts/route.ts,255,1fb7d1d4da7604f7451dee5f5bbbe4c9f54d68885657e559de8ec1b14d3c5ab2,unbounded-read
+src/app/api/admin/carriers/[id]/coverage/route.ts,26,7faa94cbb2ba34d62c63123eb7e3bb3aa55f0697e0408ffe07b6007c27f88f2c,
+src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts,43,f9097ca70b8c545f5d3b10cdf58e5878c73df6a1d3c54cdf68c5a9206efe0720,
+src/app/api/admin/carriers/[id]/documents/route.ts,175,ed2dd37bfb0e4ffaac9e840c1850ca68c5046e8d9a81b2bf31c6cf98764b9f86,unbounded-read; filesystem
+src/app/api/admin/carriers/[id]/grades/route.ts,31,1bb4ba98d33c7c3c296fed4a7925a398dd83b1a7268933e286ddce25a8fb62b7,unbounded-read
+src/app/api/admin/carriers/[id]/late-cars/route.ts,95,8283e6ab0486fbed0d07270142d241e1fb20167467b6a852f89963ac96d58c88,unbounded-read
+src/app/api/admin/carriers/[id]/locations/[locationId]/route.ts,115,eb4c634849c792d141d771cf1494de54f3fad4b3eef456c0f242a2276119d6db,
+src/app/api/admin/carriers/[id]/locations/route.ts,102,22ca2b20a28d266cf1c1ab8f40fbb3ed03b712e6f5652825e64bf47b39c42636,unbounded-read
+src/app/api/admin/carriers/[id]/notes/route.ts,61,e70550dcb3d344eaf924da3c000e1ad86dd6a67dd2a048039d55062cec95b071,unbounded-read
+src/app/api/admin/carriers/[id]/onboarding/route.ts,70,7cd1fb426855a3e84b0b805076d8dbcd3cd5ef1a668b1dcdc141db1650528e7d,db-write
+src/app/api/admin/carriers/[id]/orders/route.ts,155,e73ddbac562bb8f1bb910167879a852c5b8f81167a634fb0b59ef1c5a6ff8bd5,unbounded-read
+src/app/api/admin/carriers/[id]/payments/[orderId]/mark-paid/route.ts,109,eb2291de7398ba581201ea58e65a52760a6bcbe725c21bd6d569b24f8be5978b,db-write
+src/app/api/admin/carriers/[id]/requests/route.ts,81,b18ac260a7650271ea1d7fbc2aec061b1125e9ce0e1b6f84f0aa4ecab2dc0607,unbounded-read
+src/app/api/admin/carriers/[id]/route.ts,267,fc08b8ad5bd43ee6a95df479764303739c30cb514d1aee440df2917a6c935a41,db-write
+src/app/api/admin/carriers/[id]/routes/route.ts,71,dd8d1fa304666f88a57db182984a1e27ebe68607c4c8a80bf847698d929b4c86,unbounded-read
+src/app/api/admin/carriers/[id]/status/route.ts,45,97c8f608e6a2d3cdd23155c1f6d29441b8ae012092c37035c69c1278f1bf751f,db-write
+src/app/api/admin/carriers/route.ts,498,16b31d535092f946db0039c248be5025661655a52b2116a77c512904fc90407e,unbounded-read
+src/app/api/admin/cities/route.ts,11,dc3b0cd02db5442423a72271ab7b3cbabe4dfd31cba2d5759da5722cc3ef7cbd,
+src/app/api/admin/cleanup/test-data/route.ts,52,ab35bf0ba4e6554be60b2e3044fe411baafa9b411ec6b91cf4c71d8a5e122d4a,
+src/app/api/admin/counts/route.ts,325,5f9204ff4afb40ccc2f2cc69c83d4e67ca1d48f99eb5b5669a24d28bebe92c1f,
+src/app/api/admin/customers/[id]/activity/route.ts,89,d0ca91b30d95791fd80273304c251bfa9fbd1ed44122ea455ba646d44c159e91,unbounded-read
+src/app/api/admin/customers/[id]/analytics/route.ts,33,28b47188e212ea40dc889625ecf12f597ff194c361f622c29809d4257618503c,
+src/app/api/admin/customers/[id]/api-credentials/route.ts,82,85e1495054b1245a0822bbab0e970ba138fc64b8299c1fb1f4f5f461d2ed334e,
+src/app/api/admin/customers/[id]/contacts/[contactId]/reset-password/route.ts,62,299b305f8f54747566322c3b3ea9a4590ef83224559f3cc07445dc5c3c669bd1,
+src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts,178,dcb10591ef4a2bc7e44dcd8870f3f9e787d542e531f1e91e6c15ba98ac52714c,unbounded-read; db-write
+src/app/api/admin/customers/[id]/contacts/[contactId]/send-portal-access/route.ts,72,ad135e957c43e2ab8d4b74020b31d789c5648fa7e90cb3897ba3c4bda96f6eda,db-write
+src/app/api/admin/customers/[id]/contacts/route.ts,152,adf3aba0bc1e9620bcd8e82452e62e940d539b8dae0deaec5ff177db80984975,unbounded-read
+src/app/api/admin/customers/[id]/invoices/[invoiceId]/route.ts,59,99f2ab004f4eea4104552be91c09b9b73b2ea9eeee51d41a539f31e32b40aa47,db-write
+src/app/api/admin/customers/[id]/invoices/route.ts,64,5d65bd85d8e2c6f853e2d42ace037dd3b7c1de3343280964a11e6d7ecfc7084d,unbounded-read
+src/app/api/admin/customers/[id]/locations/[locationId]/route.ts,110,9125a43b15a861186eff4001063a2c3bac42cac3f002c66492b712e4cc8b4a40,
+src/app/api/admin/customers/[id]/locations/route.ts,96,749b035fb77517fa73627a48fe59fb90a2232b8149b5eb206cc0c689e68745fb,unbounded-read
+src/app/api/admin/customers/[id]/partner-api-clients/[clientId]/revoke/route.ts,36,8b9afa8b9ca0cf3344ab5aea827d1e373a72a47ca0a554589c61e91a318e25e0,
+src/app/api/admin/customers/[id]/partner-api-clients/route.ts,100,c59951b7737a14f5b9516103bbf92b7631c2db7aa511ce60f8aa58d80aff4774,unbounded-read
+src/app/api/admin/customers/[id]/route.ts,263,6767df0bc1aaa82822ae90ac145032cdb93cd1da8ebff523d0ff4bf8b885bc48,unbounded-read; db-write
+src/app/api/admin/customers/[id]/statement/route.ts,41,09e6b9f3ef350b51c33582afac3ba6186d03b0e070c61ca916a1ac5910994967,
+src/app/api/admin/customers/route.ts,478,13e5a609e7c2be764116f2cc51e6fb6c2ca64f59c813f196d0c4fd6cd1fef607,unbounded-read
+src/app/api/admin/dashboard/counts/route.ts,12,ec33eae8df9d0dcc917bb759910477c7eaf5de74e6a198d3b5d97824019a9c9e,
+src/app/api/admin/dashboard/kpis/orders-this-week/route.ts,12,107f61e35d7d57b95fa8a319de362eeabe1f8bce84c75b702862aa26f1f63eec,
+src/app/api/admin/dashboard/kpis/orders-today/route.ts,12,e4fd7aa9e5d66c0d88ba19d5ae5a8bfbd46cd297786a96dd22f6aa4217025f76,
+src/app/api/admin/dashboard/kpis/revenue-this-week/route.ts,12,f08dccbe59787b2fccf3ec4475a661fa0b9d2c1f95877d1da6df20fb7ea46d2a,
+src/app/api/admin/dashboard/kpis/revenue-today/route.ts,12,04bb0de4e605d4d25a66b69fbe9d6304f26ef8fd37784ca1fc084f469f191e4d,
+src/app/api/admin/dashboard/overview/route.ts,211,4ae9086269c9882c9fe19d5e383bd70f13a4764cca58c89e8c0f43b77d62c758,unbounded-read
+src/app/api/admin/data-cleanup/route.ts,68,84bfb9b0de52279aea589ba90e0278ba6c02c8a89b04167c9e27227e7c6178d8,
+src/app/api/admin/email-logs/[id]/resend/route.ts,31,9cea71a67419dfdd8c9fb87a12c9039007fd770b41c8e66c6c576150431422b0,
+src/app/api/admin/email-logs/[id]/route.ts,30,bb89a4f19f948d2c771b2d9700197861ff0c3e8e9454ee913f1309591604f38f,
+src/app/api/admin/email-logs/route.ts,20,422fdd102db4d0dd0731218bada8b96788e40664aded76b2dc31fc4a0db73caf,
+src/app/api/admin/email-templates/[key]/reset/route.ts,38,aa81ab163f9bd6b9298cb88b7a37773a3c6601a12dfa6e025f741c2f8346c5fe,
+src/app/api/admin/email-templates/[key]/route.ts,109,60919ac0f99df6a0f836aadba5c45e8c4d08b0ac1c2443734ec80e9aaba8d36c,db-write
+src/app/api/admin/email-templates/[key]/test/route.ts,57,1c374fe90ef6be0c176ca13043f6ee338e0aedb9efd6520fd404c2c367e6a00c,
+src/app/api/admin/email-templates/route.ts,44,b06fbe0995304788b9481c7e39bc05b2e627f2fb8ea970e68dd3978fc24bae76,unbounded-read
+src/app/api/admin/exception-types/route.ts,53,ca3f121dd16f62bfb96e8af2ec5020afba9e5674c6dafece0a7b36ffbeec00c2,unbounded-read
+src/app/api/admin/exceptions/[id]/resolve/route.ts,219,829b585a498349c7571e144425abfc97dba350de00f75024273786b8902ce2b2,
+src/app/api/admin/exceptions/automation/scan-delayed-deliveries/route.ts,164,ade263d756856e0a7deac2a035e95693654836f3c523ab69404670dfeb5d97b7,unbounded-read
+src/app/api/admin/exceptions/route.ts,278,17961ba2b41b82ba67473642f5aa8955cddc86aa75356e78c85e286d0211e3d3,unbounded-read; db-write
+src/app/api/admin/expenses/[id]/entries/[entryId]/receipt/route.ts,82,8272f2f49faf0ce36b0033082bc61c9b2fd81586604b937fa0a56fcc9ba34d79,
+src/app/api/admin/expenses/[id]/review/route.ts,13,c8892228749219690686ff6fcbfc2a2d5c1331673a8697d36687cfa7f58f44d1,
+src/app/api/admin/expenses/[id]/route.ts,30,b95046a7ac4a5bfed109454bd1effba69d0c5ebc8a987f1ea6810db2034b6112,
+src/app/api/admin/expenses/[id]/submit/route.ts,13,0c9297d410ec478fec604029eb8491d6975d1338c74712588de6b337fc293a38,
+src/app/api/admin/expenses/route.ts,78,aba4f99b3728ad5e5db4b44f8efa064b4c4f20dd0344802c0903c10a5b7f7884,unbounded-read; db-write
+src/app/api/admin/finance/accounts/route.ts,15,f6b5518f60bda299c9007b21060d3b0b614e8c5168434803fca691abe51748be,
+src/app/api/admin/finance/billing-audit/route.ts,63,67c220fe98acf8a3cb4fee5424d468cd3b884dafb20bb8e40526ce4f5b1ac43d,
+src/app/api/admin/finance/data-fixes/route.ts,101,0234521114ff69fdc0b8f3d41e7764035b7d41847ee67d03e78955d667b143f3,unbounded-read; db-write
+src/app/api/admin/finance/groups/route.ts,115,58fff71acf0b2ae1a12f6f1dd05f19880e2fb77f427d410b4a2ba2822320e952,unbounded-read
+src/app/api/admin/finance/money-sync/route.ts,47,7416274da3074bf44e8d797a95e0334a23e9640624eb9b757778bc6aa9bff422,
+src/app/api/admin/finance/open-items/route.ts,114,973c208d418dea4bad5297d0d5de2f78a71ff04187b4e271a6d38cdd057c82c7,unbounded-read
+src/app/api/admin/finance/order-cost-fix/route.ts,98,e166b3320c9e8933266500dc27c321c5349c6bb7dd73a32dc15369b5714db7df,
+src/app/api/admin/finance/payments/pay-carrier/route.ts,52,4588d09a2d1a01617c95ea2b0a55f923c8f74a7d70d8724d8c71e5eab82ae115,
+src/app/api/admin/finance/payments/receive/route.ts,52,9dda2872fc606d9d0aa9212cc0ff5166c050aeee19903c622f5ca6544d6f988c,
+src/app/api/admin/finance/payments/route.ts,98,679958dda9a3ea2c49930df722e6e6e00a3f79780de125d5ce1b6f1f69448d1f,unbounded-read
+src/app/api/admin/finance/po-amount-fix/route.ts,112,e6eea9debe2f162e5ca85a1d45e30146c703cf05f00c8d81e49bc8a3bb27111c,unbounded-read
+src/app/api/admin/finance/po-paid-sync/route.ts,39,23efb9956ad4b47c2bef5852f77ace89c3084bf74b72f3a83724aee45ffb7364,
+src/app/api/admin/finance/route.ts,225,4886266fa336bfb126f1fc83e0c9b52c4818f556dd6fbd3c65d9d498a6200ccb,unbounded-read
+src/app/api/admin/finance/summary/route.ts,266,93c91b75b6088ba1b97959c0b23cceeb707c0280a8f4672ce857d369ae35c8cc,unbounded-read
+src/app/api/admin/finance/void-cancelled/route.ts,118,3488e91439a3a71545540e86787f5a376b38f59c88096f0984aa3296d26bc64d,unbounded-read
+src/app/api/admin/finance/zoho-reconcile/route.ts,71,090a47eeda0c100dbbfdd86971e5d3bc21909341ecc11b3e1c85328f21a57c7f,
+src/app/api/admin/finance/zoho-retry/route.ts,20,b93de0d2a06523cba4c273616e2275e9b1d658d9e6840b9a21a3025b93f3515d,
+src/app/api/admin/finance/zoho-sync/route.ts,76,b2e91bf17f9121043ca8a61658d7195fba914a1419e1218f351a11e656ad72c7,
+src/app/api/admin/inquiries/[id]/attachments/[attachmentId]/route.ts,66,be4d04a9c02cd5008a0af34d923011deb84491c6bcfbb151527c2d0878a30642,unbounded-read; db-write
+src/app/api/admin/inquiries/[id]/attachments/route.ts,177,d04dd94d3c4d91cb6b3422be491843a44f7493ffa83cd575e1369f83c5d9c2b5,unbounded-read; db-write
+src/app/api/admin/inquiries/[id]/build-route/route.ts,602,f5006f533fe7068493217afe4c757b2aa273e6679586b0c883cc0d13b7fa64e8,unbounded-read; db-write; cache
+src/app/api/admin/inquiries/[id]/convert/route.ts,279,1ff95f6bb5837287755893f11bff612061fd4da6fc5071809618707466048ec3,
+src/app/api/admin/inquiries/[id]/exclude-carrier/route.ts,34,6c098e87de017d6e57f9e73c4e7d0876a7083f273757b2fd5c942a02e1b0dbfd,
+src/app/api/admin/inquiries/[id]/lane/route.ts,101,16aa76ae07a9f38c7a50e03ec41c897989c462f51808ee273d871bdcb1344278,unbounded-read
+src/app/api/admin/inquiries/[id]/notes/route.ts,138,46b9d113e00a468ab7de4ed3fe71ec1287d66feaf4dd3a73b4a1bd95ef90bfcf,unbounded-read; db-write
+src/app/api/admin/inquiries/[id]/rate-quotes/[quoteId]/route.ts,198,4b2fbc2208390f0a104d70625c30ebf2aa09e2a0ce53c54cd9a7f9c9d5300c7a,db-write
+src/app/api/admin/inquiries/[id]/rate-quotes/route.ts,200,ae9b47990ccb2170965c9033678cce636209e31a6ec02fae3a00bd195760a157,unbounded-read
+src/app/api/admin/inquiries/[id]/rate-quotes/select-from-sourcing/route.ts,156,e88497baf27317003e56e75902b5392b61625fe605274c4a8e5bb004a807cda8,
+src/app/api/admin/inquiries/[id]/route.ts,454,004059b6296678fcef44cdd1fdeef114be17bf22136272ae8e733975fc07fa41,unbounded-read; db-write
+src/app/api/admin/inquiries/[id]/send-quote/route.ts,54,7c6b9a6c5f875ebfd1e07ac1500108640689b853eb6a7ab13fc7af7954714777,
+src/app/api/admin/inquiries/[id]/vehicles/[vehicleId]/route.ts,187,7e59be4add92b9889fb756fd7cd53e5a1b8c6c57c211ddaea1ccdab87137d793,db-write
+src/app/api/admin/inquiries/[id]/vehicles/route.ts,85,0b9a5a3872015594d63b8a129e55cc88b29af4a1d5d7f6f77a392465db562c5c,db-write
+src/app/api/admin/inquiries/route.ts,765,2b0d9c9360cf098617bcf221504316bf7cc5efcddaa2586f654ba395f18fb0f3,unbounded-read
+src/app/api/admin/invoices/[id]/pdf/route.ts,134,66f80ddb3facdbc9a6a24358e48b8a2576f6599cf64c3750c10e293d6b8d3e82,
+src/app/api/admin/invoices/[id]/reminder/route.ts,122,030cfe35783e1ce58d3b2af21a9a8bca88b35fac22bdc7bc2b8ece273e128171,
+src/app/api/admin/invoices/[id]/route.ts,121,f7f04ab04c00817b59d11eeab727488c2b2449b85ca0a7f55b56c54db4ee3fe5,
+src/app/api/admin/invoices/[id]/sync/route.ts,60,f44976675ccdb9abffcf96c146ec0886055408219f0fa969308bfb41e29f66bd,
+src/app/api/admin/linked-carrier-reassign/route.ts,79,6557dbff74056d928adf43f245b472203c03e0864c806635c5e56c6867cb5907,
+src/app/api/admin/linked-customer-reassign/route.ts,79,cb5a708da8a89ab90c6ff171806a377ca659fc96d350be8578d357ff7ffca970,
+src/app/api/admin/my-numbers/route.ts,32,d26d8b150c84d5949cff3ff177f5aba6b83a66fb7d575afe9182ddfcf95baaa5,
+src/app/api/admin/name-check/route.ts,39,9d6c60b88685d854dee33c0218200bdaef7e54ea6cf0edea008ec64f9917b747,
+src/app/api/admin/notifications/route.ts,639,89872ae900349341b38b5e794202df7cfce4302d91d3ca69992b70d67b40c737,unbounded-read; db-write
+src/app/api/admin/orders/[id]/accept-carrier-quote/route.ts,165,cba4fcac428a5afc01b06c07e387e0071546c95113da48c40e6fef9088df6b9d,
+src/app/api/admin/orders/[id]/assign-carrier/route.ts,47,8f7748b499ee2de662ddb622e5a3c644bb02b8fcad49406b4bbe4e66e3d472aa,
+src/app/api/admin/orders/[id]/attachments/route.ts,65,0aa380cd5bc2233c899512dbb95501ff7f98522e5cfc119cc05d49e77f03b827,
+src/app/api/admin/orders/[id]/bol/import/route.ts,34,e7ec0fab7f8ad0fc77e16de4172d1c8332fecf4c4daf575978bf6cd5e4ff1ae4,
+src/app/api/admin/orders/[id]/bol/route.ts,171,8f3e3eaf3773dff155d6893f52366aaf67e78caa8b006ab02f2736c1cc0e7e63,unbounded-read; db-write
+src/app/api/admin/orders/[id]/bol/send/route.ts,53,6c42c179ffb89c13748ff3130c3f2863c0178a037a2e2856650cd3627a549d28,unbounded-read; db-write
+src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts,41,b98363bade7c563520564e4c392edcd9e6b9c3a8da037452f342d5fc13e71124,
+src/app/api/admin/orders/[id]/documents/[docId]/route.ts,58,1035e200672655ac580241ed78f60931a58720ea5a8b09d993072acd2e3ec33d,filesystem; db-write
+src/app/api/admin/orders/[id]/finance-docs/route.ts,54,74cd4f9aca3a184ffa65af909a49f07583394e591b5dc98fd9e5985ee07ad37e,
+src/app/api/admin/orders/[id]/inquiry-carrier-quotes/route.ts,48,bdb73de340f7998e6144cad6c5f598912217d0995de172cab04bc0d8719f06e6,unbounded-read
+src/app/api/admin/orders/[id]/live-tracking/route.ts,16,000759fc7b79a8e398e4e4860cb9a4502703982a9aea0da325b95434271f414f,
+src/app/api/admin/orders/[id]/messages/route.ts,116,8eecfbd9f73cbad543a36e4e517aa08da96f5905d63147047d4926919a9b6908,unbounded-read
+src/app/api/admin/orders/[id]/reopen/route.ts,46,a76d2da7d3b3630d1968aaedea4f84c85707ed4957400bd51aac5f2149ea6704,
+src/app/api/admin/orders/[id]/request-update/route.ts,165,7993aff36691ca4d289694ca4ae73dd63edf3ed3f0b970c06cdfeff66d2ef519,
+src/app/api/admin/orders/[id]/route.ts,674,dc2c397599deef665d009097b244c923486ad8e8c9c078f7b736f22ae38e7147,unbounded-read
+src/app/api/admin/orders/[id]/send-invoice/route.ts,55,d5b03830ee965ad2c559cc2014c10c0b0737db9a32de253b8a296ddabb95460d,
+src/app/api/admin/orders/[id]/status/route.ts,236,6435f7860b4ebe69df4c954421522b5a54aa369a3616d8301369a50ce1363227,db-write
+src/app/api/admin/orders/bol-backfill/route.ts,58,38611d8ea0e33693aeb8492016fd1de1829529b3c32aacef8ca21b75f3047720,
+src/app/api/admin/orders/book-now/route.ts,220,f67dc691e96fb09a4e446684d952d16a5ee150dbc1da14275f89770875500bba,db-write
+src/app/api/admin/orders/read-release-form/route.ts,22,81c6a30d2bd7009d45b2a937788e09877c62d591aa632c6936f331c6090f51ca,
+src/app/api/admin/orders/route-match/route.ts,199,23c782c526000e820233ee81b97f78b530d3f56d9068759d20502844cde9bc4b,unbounded-read
+src/app/api/admin/orders/route.ts,180,3bfc9c62e87ea7222adb83df6d825f11fb97e1d8cc2b29e45c000517f34ea882,unbounded-read
+src/app/api/admin/price-finder/advice/route.ts,63,40e717a45b6ba5c6eeadf6f81d288f275e875b96e3ad2d7cd83744dc47945d9c,
+src/app/api/admin/price-finder/known-price/route.ts,64,248b06eb01216b7936cf5ea687bc7079953c9dd0f2780585e367f7ce48b02a10,db-write
+src/app/api/admin/price-finder/route.ts,29,936a78519651e34ba246ccf5c51f5c3a41e0a2c7384d35ad27a54a9d33472569,
+src/app/api/admin/rate-database/route.ts,124,cb9d762d780c9b5b6a630a4992df940b78566a70dc27976bceadf0ce2437dc06,
+src/app/api/admin/rep-form/route.ts,20,948419a27e5b079adea6bfbfa12710e46c7d7f282464bf5380d78e70d303045c,
+src/app/api/admin/reports/catalog/route.ts,10,51e893c4fb24d676bcfdb9d1936c60c23848d5fde9f1601444de6d4598e6f421,
+src/app/api/admin/reports/document/route.ts,20,bfc5eaa9869f2fb487b9e2a2422bd0ba16f6be2ea0d4752d765c9a4a32b1f0f6,
+src/app/api/admin/reports/export/route.ts,11,10ee0e97df31d6b4f4f9e90efe01b11423a973da0569dd7b72a2e5e864877e7d,
+src/app/api/admin/reports/run/route.ts,11,0e9f0cf66e238207532c780181889995e0d138baf7db30a866fc8ba4ed4e2528,
+src/app/api/admin/reports/saved/[id]/route.ts,11,73d642b458985c28eb743aba05fbdb221add5a3087261233b8ce620e037f7476,
+src/app/api/admin/reports/saved/route.ts,17,54bf7c262514b4b8f2d8e6f1323e6c1ffc76491230bb9602862e02225a5b4569,
+src/app/api/admin/reports/settings/route.ts,17,6dfdc8e921cd8876119c67620deb03a7cb2dfc52fadca91bc7502ae4b025c500,
+src/app/api/admin/routes/[id]/areas/claim/route.ts,237,7b666013d75c0d9e2855d26af32bd697314dedcc530743f5a9f0454eb6415d2a,unbounded-read
+src/app/api/admin/routes/[id]/carrier-options/[optionId]/history/route.ts,103,2ce7d7e5505ae2c9a2008342c9b51ced8eaef9b1cab4a0fa368e408cb59032b3,unbounded-read
+src/app/api/admin/routes/[id]/carrier-options/[optionId]/route.ts,298,6a0bdf80e70259c2b8eb48407f8129f6ca36fc52eed62943c7f174f5580135cb,unbounded-read
+src/app/api/admin/routes/[id]/carrier-options/reorder/route.ts,65,e14f54c3dd9b3b1a5c1701c01458433aa1b5311ed6da1bd51caa5c969ee72fac,unbounded-read; db-write
+src/app/api/admin/routes/[id]/carrier-options/route.ts,312,d968bf6e7cf94b227d105cda40e5ad902e31d89666920f69bf6d4a346264ba6a,unbounded-read
+src/app/api/admin/routes/[id]/coverage/preview/route.ts,140,977834033679787679cef85099335df74320523bf889fe18e3b1dade545f1340,unbounded-read
+src/app/api/admin/routes/[id]/history/route.ts,159,1346c0135980af022a5b4ff8df236625de8114832ad031a99d5ea945f1f7adf9,unbounded-read
+src/app/api/admin/routes/[id]/orders/route.ts,54,5bb16b90564b84174e3ec6cad75eef79c5c38753a4381fa6f853950e679075b5,unbounded-read
+src/app/api/admin/routes/[id]/rate-quotes/[quoteId]/route.ts,28,ca95297a176ec195e4c009cffbf2731b6b32b0ab14ef28bee62d50587420d0e1,db-write
+src/app/api/admin/routes/[id]/rate-quotes/[quoteId]/use-as-option/route.ts,89,df9c0eec0a255a18b5808d691aca286c3cdcff4390832a16e83d3e3bd9413268,
+src/app/api/admin/routes/[id]/rate-quotes/route.ts,123,b86dbc1b0ba80652a061e2776f650e8e0c32fa92a1e686b2edaea7888fe3f776,unbounded-read; db-write
+src/app/api/admin/routes/[id]/rate-sourcing/route.ts,115,9c9b76d02cd7d874a9f59ece2ab43fcc8a0f0b24837d6a9106aa18e2d24cb31c,unbounded-read
+src/app/api/admin/routes/[id]/rate-sourcing/send/route.ts,36,90818288be19f650d9599006396d5b3c70c75a7f9fe781715a627fd570009e2e,
+src/app/api/admin/routes/[id]/recommended-carriers/route.ts,49,fb3353ac8beefcafa175d9a858ea95b05f4b67156b3130e26c12f059eb4ca595,
+src/app/api/admin/routes/[id]/route.ts,498,f0adc846220a43dd65a1639c52dc72c95db7ee136d5caa89449bf02029b3fed5,unbounded-read
+src/app/api/admin/routes/[id]/zone/route.ts,106,3036788eb26c009c1bcde0afbe3965cf844c24033e24e3238a3e1d2fb9861c1f,unbounded-read
+src/app/api/admin/routes/cleanup/route.ts,78,e545f8a7d2aab643359e47636681f95f1d4ca260008ea514743d0fdc5ca97be8,
+src/app/api/admin/routes/lane-check/route.ts,155,07360afe76c3ffe22e742c65819aba3c87f4f0f436b30652642cd12e6bd7032a,unbounded-read
+src/app/api/admin/routes/resolve/route.ts,44,c3fff74268deb98ae2795e2b61c4a2da0ef40328d1c487163f430d57ec802f9a,
+src/app/api/admin/routes/route.ts,449,2430a088068ace5c1167cc813351847e73e4de2769d85fcd95f5d02ee391783b,unbounded-read
+src/app/api/admin/sales-rep/route.ts,211,ca34070ec92cc1fed3197ad29c4180a5b221487d8debce8409770dafb0073e70,unbounded-read
+src/app/api/admin/search/route.ts,168,e167b738e17e0e78f21050517192c1eb5e368a6a6d60f35e269f4e7fd801f162,unbounded-read
+src/app/api/admin/settings/auto-rate-requests/route.ts,23,5d03c2d0607163ae4b7bc4d4ca76cb8011de05e43786cc490a18b3b8f1b88e05,
+src/app/api/admin/settings/carrier-agreement/route.ts,31,96d2666802f64c1e99fe68f4cf060c098e29ec78732ff4bb1b17a4fe305627c8,
+src/app/api/admin/settings/carrier-ranking/route.ts,47,12c8db8fa535187ec3bb9bc9fe67c79b17a277ca085a0fcfc995ceff90c9b04e,
+src/app/api/admin/settings/notifications/route.ts,76,fd0a7ac9c0a818962ba4c8c5017d617666dc8ba8aa0d87e7ca49db1dc07b6b86,
+src/app/api/admin/settings/tax-location/route.ts,30,abe6273edf9c9bb90304c5a66495ffd750ad23fbf9fd59ae86075c15f5029f63,
+src/app/api/admin/sms/campaigns/[id]/route.ts,72,cdf85590fb982a25ead500c13d34cb07bfd7d1eb32c55eeeccdedc69889f3322,unbounded-read; db-write
+src/app/api/admin/sms/campaigns/ai/route.ts,18,a84b0ea75c240d926c1dbff0c8f7e749b14f8095f6eb764185fde793987f8727,
+src/app/api/admin/sms/campaigns/preview/route.ts,17,f6e6c0b16095fd7b141b6c543aa05f75fdfd7529fa788bcc7dcce948b565d3e7,
+src/app/api/admin/sms/campaigns/route.ts,31,084fa6b4dcb24abbed81ca12ca5820c53b38ca115667c6747ce05d03fcece47b,unbounded-read
+src/app/api/admin/sms/campaigns/today/route.ts,14,ff5f5063f48bd85bbad49c9cc08de5098aaecda0735d1fad791bc83fc0072856,
+src/app/api/admin/sms/contacts/lists/route.ts,27,2e278f5efa2d3c19ac74c02bb10eb05e8b44d4a3ebe6cfddfbb1a5ff0687197e,
+src/app/api/admin/sms/contacts/route.ts,12,04f6e0fc5a8399ba43475e128c88109e7b8149860a2497cc97e0b1dc68401d78,
+src/app/api/admin/sms/contacts/search/route.ts,51,888e4aed7395a4d18a50ed78f4bad95619fffb9564032be2c78cd4128b1199c7,unbounded-read
+src/app/api/admin/sms/conversations/[id]/customer/route.ts,90,23d9d60407694577cda24b7826a809409015bd71994ddc348f2ee1fd15794b13,unbounded-read; db-write
+src/app/api/admin/sms/conversations/[id]/draft/route.ts,39,fd792ab3ea0187faabd3423cb3d37d2d737b8fc9895c0c6525e61ecf8877232c,unbounded-read
+src/app/api/admin/sms/conversations/[id]/reply/route.ts,53,fd5c2fca51aeb541d4961b876a3c3711936a416dff87caccc8f41ba58c32176b,
+src/app/api/admin/sms/conversations/[id]/route.ts,53,5a4a381cc28b91cecc2f7b17374bf1771328641049a2eb6a5bbb55d7a0972874,db-write
+src/app/api/admin/sms/conversations/route.ts,18,387e9b979a88ef37b814eb93611d48fa7a3d291782d394715ec0c18a880cbe6c,
+src/app/api/admin/sms/media/[file]/route.ts,26,b1e3dfa76aa02324151bb0180be0fb985e7872c5160380a411afbae36a6d5385,
+src/app/api/admin/sms/new/route.ts,29,180bdc912c5b0736b4b7910f8220ffeb40798722ad5bdd9dbd0c32648b4469a1,
+src/app/api/admin/sms/next-up/route.ts,12,dca4b841ad82e06ebc94852f5db87518594e7fe5ee68751faf2c2943439a7dba,
+src/app/api/admin/sms/reps/route.ts,14,93012c73ba5c4b017b033da27ff0f344a2d0a8492f596a2f66e92911e4aaa6be,unbounded-read
+src/app/api/admin/sms/sync/route.ts,18,f24bf7a83825ac0cc5653f3d220213bbea24c62e72f341d549629577f0a88031,
+src/app/api/admin/sms/unread/route.ts,13,aa21289a708337353c0a07782561699a8d2fcb502bf34999c612d91886878bf8,
+src/app/api/admin/tasks/[id]/recording/route.ts,27,53031fd8b8bfbd730bb0fa89a755ca935e0127983927fa03dc2c90eb39f8c4d5,
+src/app/api/admin/tasks/[id]/route.ts,38,131cc92f11f98ba04ebe3b7bac6cbefd7234c766914b920c063918ddef0806e6,
+src/app/api/admin/tasks/route.ts,32,778458ab80259897e07c60f4a848d3b80389d01c32f008a4d306ef50e6a258a9,
+src/app/api/admin/tasks/team/route.ts,37,5d46e7e24fcbe791ff841fe00d4455bf9125890d37c00230e56ba2b6424dc615,
+src/app/api/admin/tracking-tag-standards/route.ts,34,7a2d48aee5faff263548a1c0345b92d3ef1b3d22349749ec2f46400af6d77281,
+src/app/api/admin/tracking-tags/[id]/device/route.ts,65,39d609591fbd8593434d7ce5e1b5fae75847438b90ed336c3c3336ec55844c06,
+src/app/api/admin/tracking-tags/[id]/route.ts,330,0fc42a715549e0335999e2b235036119f6ed5605125b6e25eaa6ae9c8c424d85,
+src/app/api/admin/tracking-tags/device-status/route.ts,100,45c20f40aef173cb570eee753b0e2f7dcccbe501f9db5208eea07262b6d7d28d,unbounded-read; cache
+src/app/api/admin/tracking-tags/route.ts,286,e73126e0eaf11c6f0fb8bbe6a0391a1c010ccb428a16d88086563b7d598aac41,unbounded-read
+src/app/api/admin/users/[id]/access/route.ts,95,1a0f0dc976d8ed04a1302c2f57bf94d50b64a0079e8695163df6300291b70e3c,db-write
+src/app/api/admin/users/[id]/invite/route.ts,74,7e92062ca267f1d90404816076cf289a13d90a00403d784bb615997146029ec1,
+src/app/api/admin/users/[id]/route.ts,345,860b2ce5a1cec92574d36548d6594148ddcf60325f0ab127152976e873c56d93,unbounded-read; db-write
+src/app/api/admin/users/route.ts,74,fa419d736d4bd93ccdf8bbe31802c9319e0dd23c70c4a2a177dcb7d28d02a8ff,
+src/app/api/admin/vin/decode/route.ts,70,2ddb8dddf84473d59f0b849145d7d96cd3425aba495629f6e440543ae2b7f7ee,external-fetch; cache
+src/app/api/admin/zone-lanes/[id]/route.ts,74,6b97a38bd9fddce5d039679ea1e13492b2c79854607bc3c2fc68c6ebd838f53e,unbounded-read
+src/app/api/admin/zone-lanes/lookup/route.ts,46,ddb49018c1a67ab11d778cecdca6ec5133842d5f0901d1eeec2cf38336f99d80,
+src/app/api/admin/zone-lanes/route.ts,68,203af70db6e8938b5637064d85c96bd013df94dd01304dc96cca1ba0856dfa9e,unbounded-read
+src/app/api/admin/zones/cities/route.ts,56,13a70a1ad1b9720aebe61875fa51b400f5d8f5c9e0e44157e8ebc5b88909de4b,unbounded-read; db-write
+src/app/api/admin/zones/route.ts,37,4fcdc154bb5baed1d42df9bfff39c79ab4d9fa86e117217aaed9dfad736da593,unbounded-read
+src/app/api/auth/forgot-password/route.ts,33,9c68b9df481f676c4c0e2895f6521efd1be22010723f33f6039a49d99de28e55,
+src/app/api/auth/login/route.ts,102,06df82afd36d14ec1b43396b8659f8ab9fd96ed9f70b89b07820fff387383147,db-write
+src/app/api/auth/logout/route.ts,35,f4197c040222b67e05dbc957845d7ca426c7e2b1bc3da9877f69522afb8a5162,
+src/app/api/auth/me/route.ts,76,f74c5ad36dda249b250dfcb4891378ebfee0e88dc8b31f8e5db87cde7080eb28,
+src/app/api/auth/register-invite/resend/route.ts,153,957bf4ffb5b5648366a65ca3de48e0290de7d001a73fafbf9a196723d2f840ac,
+src/app/api/auth/register-invite/route.ts,487,a8e8af796f510e753dd3e46acda8a60e5cf01b24cf7c22696b2e7231cbe385ca,
+src/app/api/auth/reset-password/[token]/route.ts,113,b3c4142aa950f8977735f148c2b5fbba8d338462697104254d36c950248bfaf1,db-write
+src/app/api/carrier/coverage-catalogue/route.ts,11,8a7b7f5581a4f9b067949071083d572cdf03415c922a1891756da47003172d8d,
+src/app/api/carrier/onboarding/documents/route.ts,29,429b1bfe316fc363b383338d76850e4fa5b2a7fb07af504e202ba9a6a5a0c37b,
+src/app/api/carrier/onboarding/file/[id]/route.ts,29,53cdc601a56c3ea7c522f55307a8374d78bcff2ba50592cd8719c1fc5d27a995,
+src/app/api/carrier/onboarding/receipt/[id]/route.ts,22,d53ef5818be7ba0448bacc7f5c531da5787d222525de41eb967984c1a6755fbf,
+src/app/api/carrier/onboarding/route.ts,24,6c0a9f213c7f677cdb0c130b2756cee4a6a0cea28cc8167d8231bb0cc5047bdb,
+src/app/api/carrier/query-email/route.ts,14,fce4bb7a11a6e458f4d7011dab59495034964102d9de64d563225af44b3b24c6,db-write
+src/app/api/carrier/registration/route.ts,13,78df0de0016a3ef5d5b31cbcc9cb779244c644965bd5510af8449227b07eea14,
+src/app/api/carriers/coverage/route.ts,21,e5416fafb67baf9c11fdaa1b64b4b610b8305998509a84963b6231f30eb2f674,
+src/app/api/carriers/documents/[id]/file/route.ts,41,793591a7b6c86c8992cdb820b3d80564aad72d4dbfe7b4f22060ea3c91e6ecb9,
+src/app/api/carriers/documents/[id]/route.ts,41,2142af9c50bca7f4bb1b33c932fedca11eb83115c828b086fd0a373b9d842d12,filesystem; db-write
+src/app/api/carriers/documents/route.ts,192,20f872f160b5b89c2c423976d6d84cc08af7f5e75e742435a093e82dfc20a115,unbounded-read; filesystem
+src/app/api/carriers/invite/[token]/route.ts,144,3a8f225048755ffd75bab9e75a625b747e1cf5a42ff2d6ecb6cbd737689283ed,db-write
+src/app/api/carriers/load-acceptance/[token]/route.ts,194,d9fa92e5746498af551a4a4e91d37e90837322cbde6aa7f8d6a840f4eaf017fb,db-write
+src/app/api/carriers/load-update/[token]/route.ts,163,7279b39b63ab95f837e42e91e7a3753d6a60c17de69259b31f22bb74e56494a8,unbounded-read
+src/app/api/carriers/loads/[id]/documents/[docId]/file/route.ts,34,afcc3b4a238f0a993d6c1c0350f4637825a4f770e056769c08af0beb9d7dfd15,
+src/app/api/carriers/loads/[id]/documents/route.ts,80,20f85cc7e421f1ebd56d5d83b3cd1ab2e1c2b9b4e135cca3f21494b38d036306,db-write
+src/app/api/carriers/loads/[id]/eta/route.ts,65,789d13d77e58a3028667cc9bc34079c78ddceda66e672999e816d6da56a29bd6,
+src/app/api/carriers/loads/[id]/invoice/route.ts,157,7a17fa1971fe6180f26f5db73466e57cf0942568177164c0e45369f156788c71,filesystem
+src/app/api/carriers/loads/[id]/issues/route.ts,95,1bca9e01500c9ec681e038e14fd6b677629d71ae7608266e9ed11d9da4b26f35,db-write
+src/app/api/carriers/loads/[id]/live-tracking/route.ts,306,934783f79cb33a8b0a3bc1c8cbb54c3dcd8948edca7a3a5fabe1b24774d973be,
+src/app/api/carriers/loads/[id]/photos/route.ts,152,03995da7461e0df9011a589f46fb05b221c40065dd0aaa8162df066695cd2411,filesystem; db-write
+src/app/api/carriers/loads/[id]/respond/route.ts,311,b3ffe71853a8a4ec3d75ee98c5b7d47b67e0b0e85af4ab5049fb464cd8af013b,
+src/app/api/carriers/loads/[id]/route.ts,201,3a4d8d32d1091e87622b2f5159c3440ed64a02d891535dbc5af7f1084e3404a0,unbounded-read
+src/app/api/carriers/loads/[id]/status/route.ts,334,b017bba98de151a0c780a790f697392fbbf1a0dcb15f003dd3b78c7afc744ae3,
+src/app/api/carriers/loads/find-by-vin/route.ts,54,cefb9f983c4ceff06463d3195f6799218de9068a7b100bc4a0cda55062958d89,unbounded-read
+src/app/api/carriers/loads/route.ts,44,7810ba0126e9c575468aa96d64add7e9d5d5fe21165b80b9e8996d0bf76bc1fe,unbounded-read
+src/app/api/carriers/me/route.ts,17,bfe5963a5b9346018543762f8455360d782e2a247a5fcf90202b9a384f3eb620,
+src/app/api/carriers/onboarding/documents/route.ts,12,74455c683a3357cfbd6129ee1033434bf1b619f57a591c3cca212931dedee012,
+src/app/api/carriers/onboarding/route.ts,49,edaa34f6dd2b3920ce2ffedf0d5dc7e51a974d04ac72d218dedabc9831f01ee7,
+src/app/api/carriers/payments/[id]/pdf/route.ts,92,89e1b0aba2117480df39a6949eb4684e47b005ef50da79330abe2540b12d571b,
+src/app/api/carriers/payments/[id]/route.ts,112,688e98d67fd05b3b9b9492a62ec8e78e46dc916430ea24d7baa038bd91a124a8,
+src/app/api/carriers/payments/route.ts,31,2a38074e4ce4e15553db36fb97232957794cbe92a415a6f2770e1270336ad7b7,unbounded-read
+src/app/api/carriers/preferences/route.ts,43,fd6dfcba15a9e6a57cc593d4222f0c8617884ad20fe6bb89cb7b105bf0ff8713,db-write
+src/app/api/carriers/profile/route.ts,201,da56516a23fa0a7ff7c2f0b5c7f4152bd8a940e81be1b788357e31cfd53099d6,unbounded-read; db-write
+src/app/api/carriers/rate-requests/[id]/accept/route.ts,30,d625179695963dbb7333283c9e3c213147102ec2919fb9e1b3cef6ffe2642dc8,db-write
+src/app/api/carriers/rate-requests/[id]/decline/route.ts,29,0cdc8c4d32c612f2fd144a2bcd64377a20145f8fcd5da4eb5b50b407186b6bb2,db-write
+src/app/api/carriers/rate-requests/[id]/decline-route-quote/route.ts,38,0794d5d02a38d4ac1a1597360e285b0d169ecbcc0e468ba41feecf2771978652,
+src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts,276,a6f05140009d1a704a81b6e7eaef99fae2f504f6b0e1c257dbf56a2084c03485,
+src/app/api/carriers/rate-requests/route.ts,148,18c08a02f7b13f87672c88dc2c4715e75cf9d3c82009061d447c4241f7d9a274,unbounded-read
+src/app/api/carriers/rates/[status]/route.ts,39,efe9a1db554a4cca21f72999c8d3f6f4e0c3252b8c4eb9f204e2388616c4bea8,
+src/app/api/carriers/rates/catalog/route.ts,78,83a209cd8f758809aa4001abba7c03d86ed4c173fc88943105ea3c3bf9086658,unbounded-read
+src/app/api/carriers/rates/lane/[routeId]/submit/route.ts,76,9dbf5a0f23409eff64e22144eb1367571aa5c0c4df6c87964d4a119cb4f404a1,db-write
+src/app/api/carriers/rates/lane/[routeId]/unavailable/route.ts,46,93f2427b1d24a3a57a8d04edb4926931723eeda9d9a790530ed66a055abcdc34,db-write
+src/app/api/carriers/rates/summary/route.ts,11,6a15e0bbbad19001bd102d29fcda2f8d89378cc6bc334d44b4d4431c6a802836,
+src/app/api/carriers/tracking-tag-alerts/route.ts,76,b822f86e3a18c5608c563d15abf4410c267f166ee9d991cbd85907b8527d61bb,unbounded-read; db-write
+src/app/api/carriers/tracking-tag-standards/route.ts,13,e760d33801175fd6902964873772f5b144208111565c0e444638642c06854adb,
+src/app/api/carriers/tracking-tags/[id]/ready-for-vehicle/route.ts,48,c2140040f520630f903e0e1176c377da2e92b0f9a7be8c06ccbb76157aa5773f,
+src/app/api/carriers/tracking-tags/route.ts,68,81ab4ec8326b9942056c27f7ce441e8684222dc72a6763c13a07cedacd5f5fb4,unbounded-read
+src/app/api/dev/admins/[id]/set-password/route.ts,85,479f38512c3e9edf22a106d58c1fd5cda5ea1265776fe7ce29fc095dd5dd95f8,db-write
+src/app/api/dev/admins/route.ts,102,30e445a011aa52148e1adbf3da5167938e23f7e3153899408787967f5954ec99,unbounded-read
+src/app/api/dev/carriers/route.ts,87,d1776fbdd576fc28b1e3bbc82f9aaf318aef0bff61e64275fe80341b1be99e26,unbounded-read
+src/app/api/dev/enter/route.ts,220,1930d6f6f15018272d8fa9c3e67bd43349ea00ebea798fd03c887d6b65cab9d2,
+src/app/api/dev/exit/route.ts,41,214c4404eaf8f4f384d1113a7d55e8b204c150572bbe52468eac0728528f267a,
+src/app/api/dev/me/route.ts,88,55d48a12770a6b4e3cebac744bc20618b4daa054ce6d58e21e914baffed6b886,
+src/app/api/dev/organizations/route.ts,87,2d8357a96f4fa191bcfbb92fd6f10524ec4a1bcb6545deefad17bfcdeee1a9aa,unbounded-read
+src/app/api/google-maps/key/route.ts,16,cfe84f27b82b54f1d9d1321002fd55419a8eb82629cfde951ae79b70827a6125,
+src/app/api/mobile/auth/login/route.ts,121,779ab9bad7457029a66d7c924322142e58899268b8fb4fd47fb293f2d9a1c192,db-write
+src/app/api/mobile/auth/logout/route.ts,26,822358b79d6acae7b9168cb3a04b63a06f031d341e49eaaac3445490b83d5931,
+src/app/api/mobile/auth/refresh/route.ts,89,e06d01ca689cbe632757c3bd5ad04105f4584633ade1d7febdb1a63b98c1f367,
+src/app/api/pay/[token]/checkout/route.ts,15,4b714b10a74ec97e2c20d8ce7c8c133e080d9a6fc077e816015899490dc12398,
+src/app/api/pay/[token]/route.ts,14,5cf09a703ba2e1113ed6106d80958863245daed91fbc327b9b1f28e0b0110906,
+src/app/api/pay/[token]/simulate/route.ts,12,ef1c9bb6d89139db526c915a137ba2b19e1cd726f98b0d6ce63905330170c27e,
+src/app/api/places/autocomplete/route.ts,43,00c681bde00a21bfed6fb2e1d42aad2eaf3e8b2be6e2211613e2b738303bd363,
+src/app/api/places/details/route.ts,31,24f1e5c89d8cd46f6e3a2545b9d0bcb31fa9f4b2b90e23b8a328a8dff5ed1e69,
+src/app/api/portal/api-credentials/route.ts,123,cd8a7e0dda2e72fba71d47a3a02ee8c6b90de8d206ba20c47e010ff175573c48,unbounded-read
+src/app/api/portal/card-payments/route.ts,36,d16ef8b84b2e8e359f957d6909bc1eb44aa71747dbd207dd5e1d71edfe141898,
+src/app/api/portal/dashboard/counts/route.ts,12,d3c894d7539ac176089c17d6073ed07c25a98425d415c48231f8619d8519dc8a,
+src/app/api/portal/dashboard/kpis/orders-this-week/route.ts,12,e56bad8ba22a3b41cdc8d6b35d4a280e6ebb9788024c41f42bb53493ce4c9ba5,
+src/app/api/portal/dashboard/kpis/orders-today/route.ts,12,cf85962e9c494e431379d23f86275ad9e73368013a8ce91c73e2ebc2db560343,
+src/app/api/portal/dashboard/kpis/revenue-this-week/route.ts,12,ea913c43d64f654cd998e9f0b808abac8658bed58df2d1148b598de4db8ca888,
+src/app/api/portal/dashboard/kpis/revenue-today/route.ts,12,c4c1968576ebb2417f14e660fd6977c218794359aff948964de934f6d519359e,
+src/app/api/portal/estimator/cities/route.ts,25,7fe98cee8d0913fcb072a8abd6199ae0fbc0dcf23aa5cc4fdf2f78347f1ba013,unbounded-read
+src/app/api/portal/estimator/rates/route.ts,99,eec0d1c3f80b957cf7da55877190b7f91d9b5a02ba447e99ed343e077ecfc8aa,unbounded-read
+src/app/api/portal/inquiries/route.ts,678,1d4f2d607db6e7a9e62fdc712398320e356e731b2ab5782454aa99c98cf1e6c1,unbounded-read
+src/app/api/portal/invite/[token]/route.ts,120,0e4d5aa235c0b19b10aab6b83246550fee92adf21d9b113f9356a14327495501,db-write
+src/app/api/portal/invoices/[id]/pdf/route.ts,142,8994519b4c34fe759e3e2216365a8484adb63f468abac4c1306c252b69916db4,
+src/app/api/portal/invoices/[id]/route.ts,75,5e1e15ab0dc0822806cfbed081fc3b381e0cacdd9cba9a7689f8f6de54162344,
+src/app/api/portal/invoices/route.ts,83,85b4b4b7f6316b2dd3cf788f633e19728d7de95b0193dd80c20bc98c3c9e5d8d,unbounded-read
+src/app/api/portal/locations/[id]/route.ts,137,78dd679f6194bd488f34ed75171f7db9d14a55dddaf58f83ec062d762d19dee7,
+src/app/api/portal/locations/route.ts,128,8d1d486aa9adf74f9073005b09eab7aef6fefc0ee05cabe0f58100672f623421,unbounded-read
+src/app/api/portal/me/route.ts,196,fdc8e3847ee5bd3de5ed360ce3f25dc6e701888eb747bcaad3fa4d53795ee0a6,db-write
+src/app/api/portal/orders/[id]/activity/route.ts,72,d680f742f77a38c3e9ba801e9214b26ab5ff0815267cb21786e6db51de0d7d2d,unbounded-read
+src/app/api/portal/orders/[id]/documents/route.ts,162,d1d185f023cc59b7ecb319edb30d532691b86698398b2a52e340183560d1ecf8,unbounded-read; filesystem; db-write
+src/app/api/portal/orders/[id]/exceptions/route.ts,210,d048177e20d3ba6f612c601f91d082eb78c594891215fcaf13484663d31b0064,unbounded-read
+src/app/api/portal/orders/[id]/live-tracking/route.ts,20,da341adf41fccbb111277d15c8a2a3c44649231e29ee8948d129d468ecfeac8b,
+src/app/api/portal/orders/[id]/messages/route.ts,98,4d5b37306caee7c77b6ee7ced876f4f71a402d54341e82383d22763ce63f6602,unbounded-read
+src/app/api/portal/orders/[id]/route.ts,72,8b4bf248162b57a4751bd9271a3830a4e0099703b17c78b7f47ddff41e815631,unbounded-read
+src/app/api/portal/orders/route.ts,85,9bf166315b0097928ffa933cdefa7632bd7cc7a195a80b58a8ff073149577759,unbounded-read
+src/app/api/portal/organizations/[id]/membership/route.ts,61,aa55541f3c95beed41c3736f0e20bf03cc03b950a1a3e666f283e910d4946343,db-write
+src/app/api/portal/organizations/route.ts,20,cfb13871e23c2f24aa3657805d13bdc8c449a75855aa7a88217774cbe51ab0be,
+src/app/api/portal/preferences/route.ts,123,bf7e342245e463f957d7dc657180d3ca13fe27bdacf27bae98e738326675c919,db-write
+src/app/api/portal/quote-approval/[token]/route.ts,132,b396969c91081969c50dee8a86c9aa4ef9cfba2fe088cffd9e23d4b7491a52fa,
+src/app/api/portal/quote-preview/route.ts,77,3fdc8799fe636169505ec73465506cc3f3e2e688daa0fbb2f1469c9d71734f26,unbounded-read
+src/app/api/portal/quotes/[id]/activity/route.ts,57,8c9ea681c011157c9e17d33e0e269015cdb8daed3ddc31bb621cbace24dd0a2a,unbounded-read
+src/app/api/portal/quotes/[id]/decision/route.ts,51,43081799d9880fa03f838ba93bf9a22b435b9d93a50005112b4bfaac760bfe19,
+src/app/api/portal/quotes/[id]/documents/[docId]/route.ts,69,9ccaf21c72a7c846e10f8b85a0bcf6dd262ffe1480b8c0b974f2bab53b43836d,filesystem; db-write
+src/app/api/portal/quotes/[id]/documents/route.ts,152,25dafb587f2d21978a6e3b54aad4df26780f77711248acfa7200015dba5d934c,unbounded-read; filesystem; db-write
+src/app/api/portal/quotes/[id]/route.ts,54,dcb1961e4d36657bc14c6346057222ad498ffd53d4888c2f1ea2d792eab37ccd,
+src/app/api/portal/quotes/route.ts,99,206fb3df0636157f0588c0870309ebd987f172687e6106508cb73aff2b2ea93d,unbounded-read; db-write
+src/app/api/portal/route-rate-sourcing/[token]/decline/route.ts,64,29a301a1b73ec152aa90f607995c19e5e154137b3c6ec0ae3364e229e4bee8d7,
+src/app/api/portal/route-rate-sourcing/[token]/route.ts,162,4cb37e446cb21bbd77fbf6ed5a3dd1c0234005b784add362ff7826ba6ef3d6da,db-write
+src/app/api/portal/route-rate-sourcing/[token]/submit/route.ts,232,69ddc0f2c1cf17b959f5228a84dbd96ba1e22044187c31476d37e54de20ad200,
+src/app/api/portal/statement/route.ts,36,b0353d2a6312d77863c3fc16db3bcfdd10e42c90d932b3ca3d529c65ade942c2,
+src/app/api/portal/switch-organization/route.ts,47,c20c8257ab1fe05cb375c39e1ef36a075bd5ee2e0b4a6acf6c069bb3b09dd5f7,db-write
+src/app/api/portal/vin/decode/route.ts,98,06b11ff629ad43018666817676a87c8e5b7422dbfef6404b50f2db06579cbc5a,external-fetch; cache
+src/app/api/public/quotes/route.ts,410,c01760851ef421c2f56041affa0f57e47c4144f05e3ea2f9b5fb123b9e45d8ea,
+src/app/api/ringcentral/webhook/calls/route.ts,6,649623dae6751b79ebfb8f3c6b24fb2a4c525d114e47f4870ecbfc88eba5d81f,
+src/app/api/ringcentral/webhook/route.ts,27,351432365affc0396545126e1958a246859028c6e7e2d28a99492b817a19a582,
+src/app/api/share/rep-form/[token]/route.ts,26,8bd125971fb64a557c22f31adaf6d49f16ab77d82b3cc480e2c0d083bcc59fbf,
+src/app/api/stats/route.ts,213,a9a39a7218174cf8ab7a3efc035714ead54bbc611597fb5e45a686716d6d92f3,unbounded-read
+src/app/api/uploads/[...path]/route.ts,54,c985a9ee26b27327d489f3c2254291eb147f36fc5232c642407053d13a965239,
+src/app/api/v1/auth/revoke/route.ts,28,420a2ac3c7bdc023952d13c079b0e38a248182a616ff5903efccfe7b0ed5ec7b,
+src/app/api/v1/auth/token/route.ts,60,7852c7b00db0dd5b612982e88c071e99cbc4420539123a102187fd4780fc6db7,
+src/app/api/v1/inquiries/[id]/documents/route.ts,32,572648c472976757db06d8f4598f53be7ffa2dc3d7185e5764dc730e2e3f9a69,
+src/app/api/v1/inquiries/[id]/route.ts,33,0678e01e12e8d95476c71828ebd7cf64b6521520b4c9f5ffdd6958b4ddc978c6,
+src/app/api/v1/inquiries/route.ts,114,5092bf5045cab3b91b52fb29dde2bcd2ec270634b42ddc54d4b52eff7b801ef4,unbounded-read
+src/app/api/v1/invoices/[id]/route.ts,62,43b3075fd822e335eefef1a2239e52122270db940c2ffa3999e399063ac1cf52,
+src/app/api/v1/invoices/route.ts,58,f1256218b7b80061999fe7a3c9367336dd96332b405c477cba458e9984142e3b,unbounded-read
+src/app/api/v1/me/route.ts,39,0ad0f4319e4490129b5c7ef14d2c23d4cf9873fcd4454ec233c9969c9039f196,
+src/app/api/v1/orders/[id]/documents/route.ts,11,b25bc60e1aa02ad242b43598769bf56e7371c6584c692876ff779d384ada63b7,
+src/app/api/v1/orders/[id]/route.ts,61,ef5811b9ee01f4ce7ea8bff4edaf30ac69f052744dd1b8449f4bf98ce7538149,unbounded-read
+src/app/api/v1/orders/route.ts,46,05c37defbd988604128f9d932bcc735446d18dbfc79c2df3887a42456d069956,unbounded-read
+src/app/api/v1/releases/route.ts,12,cfddace1e0f631cb0f01c19d7d9a509e8c10562e8ca59e49c7fe104456fb2853,
+src/app/api/webhook/carriers/admin/route.ts,74,2bbd3ab8d0dec563ff663ab6ba924d62b4dd9b820d5068fe2242f3b480b78ae6,
+src/app/api/webhook/customers/admin/route.ts,74,09f2e64bf001c6e68db1f892ee5e62bd8c22e3260195091e3e9161981314c6db,
+src/app/api/webhook/inquiries/admin/route.ts,83,a41cb6ba23063676f72af9af1055cf51f07a0bb16fa596d8d17b0a898be83f7e,
+src/app/api/webhook/inquiries/customer/route.ts,142,4c0496b8093c1757c0b4ede869847ee05828febd2047b717b630b725f0a10030,
+src/app/api/webhook/invoices/admin/route.ts,79,76b4ec412708dffa9ac8859ae02a1e11085f6bcac5a590a77d8bb9dfb0c6da98,
+src/app/api/webhook/migration/route.ts,2128,8dbba414fa715eb6b4f95c9cea421e4cff904a347d63e2bd31b82e8c303bb7ac,unbounded-read
+src/app/api/webhook/orders/admin/route.ts,74,4180b15d6394ab761ffdfea7078d5d0137712a7db61840d08188955c146510ab,
+src/app/api/webhook/rates/admin/route.ts,82,7caae5fc5d0bdd32da1efc254ee5606df2c5f5c3d4faac6ef5e77ef68dada2b2,
+src/app/api/webhook/stripe/route.ts,30,1953d83bf093e505ee69d689c7fe66e580929caf37a06c94ee723ceddd53b08e,
+src/app/api/webhook/zoho/invoices/route.ts,125,e81e481f726d8abd6e2e450973f707440cedbaba1fdf6cb1bcb3967099a8f3ab,cache
+src/app/blog/[slug]/page.tsx,50,da4b1fe9621e5e6c28636737f3b9de715e64af9899871a3fa86b83c366fa6e24,cache
+src/app/blog/blog.css,50,3ba32a89723f939066112818b736f1e072382dde196d5ba4278d4b5e7241ddc7,
+src/app/blog/layout.tsx,13,13145aee25819de8c20a53605bcd0c8cd938e4207df4542038497fa1c150ab00,
+src/app/blog/page.tsx,42,17d4c6e0369063826aae574d9ffc15cdfa292c31b96ec2736868f3118d63d03b,unbounded-read
+src/app/blog-media/[file]/route.ts,13,fad17370d5effc57096090bc16318ec6c6c69c1ca3d317303820e740c419bf02,filesystem
+src/app/carrier/layout.tsx,14,f81530ac9c73ba173a8d3f1e805a6dfdaa4bf0d98696b4a957bec7a96e54a88b,
+src/app/carrier/onboarding/[token]/page.tsx,15,c84265174e2fda9f9f5cf752cffb4013f5ee9dde83903cbfe8a3f561bc0115bc,
+src/app/carrier/query-email/[token]/page.tsx,8,7a996e1ea58bc31ea4aeedc6d7b2323dd66b241bc70eb4519573e761d29b6d1b,
+src/app/carrier/register/page.tsx,9,b1dddec7c7dfb6f8931cb5e37726a2cfbe97b88aa5e0779748d92acacacfe9c7,
+src/app/carrier/thank-you/page.tsx,140,5d26c1b7e3df337565a1fee70636c1615a8f6a07f57d02680ed2cea81fc8e5c6,external-fetch; cache
+src/app/carriers/documents/page.tsx,574,8461f60d3360c410c94dff79c4003535f46180e7e9d300f7ce803412b121a3cf,external-fetch; cache
+src/app/carriers/globals.css,3044,2b42891141eb5a9d2419c2aae943811915f19c82b199a67df5f82df4ff9db251,
+src/app/carriers/invite/[token]/page.tsx,100,fc702eaf111741bbc37051eda2c3be004474410d4bbe0be34684c463749e94c5,external-fetch; cache
+src/app/carriers/layout.tsx,25,3944f2eb7a8151e9ce3d90f1adca884102ebd7a746b5e57b19ad631c29fe69f7,
+src/app/carriers/load-acceptance/[token]/page.tsx,200,f5c0b63e02c1d190a6755e8d0c2683606088f93292d04ed6d4c2c034aadafd42,external-fetch
+src/app/carriers/load-update/[token]/page.tsx,191,225ac8849a4df90da2dac54d5766e27006a481b06f216fcaa5b3878e8dc106ee,external-fetch; cache
+src/app/carriers/loads/[id]/page.tsx,10,483f502590bbbc8f6f8875d02385a02f7ece9f1be19097ed57742659203586b1,
+src/app/carriers/loads/page.tsx,12,51ae8883a22d467e7e93d73acf3e20b6c7d391dd89c0a02a7baecf72aefb95be,
+src/app/carriers/login/page.tsx,5,f7f46f8c6e67fc796f380fdaa9f649cb9830e673124087a01bb40898986fa43b,
+src/app/carriers/page.tsx,7,011fa9082128fc8816d3342581fbb50f772acf373fc37756cecd920a1bc97975,
+src/app/carriers/payments/[id]/page.tsx,126,617ec0192e5a72d05ebfa9575c4d82c6b53a94d9d9d16dddebabe1f050a80bc1,external-fetch; cache
+src/app/carriers/payments/page.tsx,7,7396ac1e38d3ff2ed0af795ad16420f7a19c4077333067d84a94ea3bd0e499eb,
+src/app/carriers/pickup/page.tsx,357,b5fba9db72d42fc1b6b7d2795d636ebdd665401a641f3bb31f972ff633e383ae,external-fetch; cache
+src/app/carriers/profile/page.tsx,505,64abbb7315a5fe94825a633016e2ae99741190293971b2a6c11351031d7f8627,external-fetch; cache
+src/app/carriers/rate-requests/page.tsx,7,5198d4284a838b5f76b3ba6889aa9c3a9b29297e83371631f05ab4f78fe62f5e,
+src/app/carriers/rates/add/page.tsx,7,c94bec7582618c34b7408a4d3c90c6bb01ecf3b6a9616180737e083a17fa89c8,
+src/app/carriers/rates/page.tsx,7,fec65288dbe79ad571a13d45e4015f0732f0007eac9e0fc11d4ff5f2b9b42f1a,
+src/app/carriers/tracking-tags/page.tsx,321,a06237b105e582a3f4573b20d776698df986969c21db2dab48ccd50f14dc7a85,external-fetch; cache
+src/app/cf-theme.css,344,dab61c7a4d2f4b9300e192181524e9414c395d945d5055be14598d608144b942,
+src/app/dev/page.tsx,12,5d9ea4c9ce75f0bedc03df448c24f82b7a44ab4c15a5e3ed57e09f5aefe69831,
+src/app/faq/layout.tsx,18,7c516fc5e9a68ac2ef917d724e9fd244467985b71e74d49a25337d82a98d3592,
+src/app/faq/page.tsx,35,1b795db684856edc34806c0037435457f9ad7cedcc52d4d747c980551d9ef1d9,
+src/app/forgot-password/page.tsx,134,0060636619f3f17a12b3d1ded8b720230448895f1c5c429dde14025b325f1cba,external-fetch
+src/app/globals.css,49,afa5ea34b8149183e335beebaf492c892f88519dd87193db6224a2eb7a19d5a3,
+src/app/layout.tsx,81,c6c7e237776b6a20febe62037a8520e489836f4f7d4e338e70c9ca8c286f2f60,
+src/app/login/layout.tsx,12,848a5e4d397a78daa05650aa3889234be7fcdbe38eb0458195ed74fc9daaf1d7,
+src/app/login/page.tsx,355,3d3b0c554b44ab14d3782f3cc0a69cfd47e3b7ade707498c592ee2781e505da8,external-fetch
+src/app/page.tsx,8,f0cca323f43218cf827b6add0d476ebea4e663f404670689acf3daf220187339,
+src/app/pay/[token]/page.tsx,241,c0a7e04f3a3d4a77de9b0c0b5d4be7dce17c7dd2f9555ac97f27ded27bf7e9c6,external-fetch; cache
+src/app/portal/book/page.tsx,26,4047633d45f1af5d7c25a8cfe446315e6cfa32b7818ac64535ac246fdaa6175c,
+src/app/portal/estimator/page.tsx,7,687085adf676f79f97f747683bf75db7dd9b9fac680903d15b1e0e7c9ca36041,
+src/app/portal/globals.css,3149,0edfa4f50c8d42fe5970980aa937d6ebfaca8138c887ae048f66f7626b94f047,
+src/app/portal/invite/[token]/page.tsx,246,8f02537554ae41c64adab05f30a4698c25be41a84fc9595e731ef4c99ff9f9c3,external-fetch
+src/app/portal/invite/layout.tsx,4,7022ab8f65a8525b3d06971502bdbffb2c1c2247dd2b8cbeba35a69eb3223c0b,
+src/app/portal/invoices/[id]/page.tsx,4,11b8c1c30cd075fd807fc731637ede7fdb36d5fac19284eeb0b051e2f576eca3,
+src/app/portal/invoices/layout.tsx,41,3ae602eb2010ffc6b06f9ae8fa042c595c85c8d92115424588ab1085863876dc,
+src/app/portal/invoices/page.tsx,4,ec758c17d173d78d4bf50cb9e999183535f9e067e7456c99455ab63f94ea2574,
+src/app/portal/layout.tsx,15,bfa6f4643ea4994aa2e54ccfeeaf81034f0b10b250d22dddc30e5ffad6c3a6c2,
+src/app/portal/loading.tsx,5,afbd9e2a6acadfde4c50f181089ac5eff4c32d1d56d8f2ad5874b699462dd04f,
+src/app/portal/login/page.tsx,5,c52d9ca00261e0f6dae7e3931c1839be5024551edc9bf05e0f3916028492ba2f,
+src/app/portal/orders/[id]/page.tsx,10,2711e45561c04ebc0eea77892b0f7fa38c3c8b75f517f2d30bf8a8c80a88a7aa,
+src/app/portal/orders/page.tsx,12,46d1d13f61b9f02232b0a83cc630772b87daf87be0cd36c47f5b7b5828de5042,
+src/app/portal/page.tsx,12,3c5199080eff1fc9a6f9e577647b1e7ab4a489031291aec723e681f85a551d2a,
+src/app/portal/profile/layout.tsx,7,6f1868b49345f66cc4d83db18f28025ea9c980a1548d727bda9725fd6f219861,
+src/app/portal/profile/locations/page.tsx,11,36d6cce4cf604f6450df45e1177ba5463d851aa5dc3f65ff8304cc578a020cee,
+src/app/portal/profile/page.tsx,21,a3766a7598b0f5017a53806ed0d28f930d0b2d91024c253ec0ae3c2e9f7adc01,
+src/app/portal/profile/settings/page.tsx,5,2ce02a2d4e089ef9cddab7cbb2aa590fb154c2f7fcf3460a813aad3857884eed,
+src/app/portal/quote-approval/[token]/page.tsx,215,e62b066ec677f57d6f91f7b67cd530834d325ec63b59e2f1bf08f262b8a48adc,external-fetch
+src/app/portal/quotes/[id]/page.tsx,10,30769d491e91ba5f99a484364e9291e6e6d6a04bfe48a0ecde71811bad39b01c,
+src/app/portal/quotes/page.tsx,12,52374b03037c24cf08b16dda62acdcbbc0e0054c6d39fff383f1b12a462c1de1,
+src/app/portal/route-rate-sourcing/[token]/page.tsx,532,72a84d9061639466093b170f4fae254733b27537250769a2b483a4e6fc03d156,external-fetch; cache
+src/app/portal/route-rate-sourcing/layout.tsx,8,4e604928b80000590034e950e5e746aab05ad4eddda6c7d90d70f5e2a73d4796,
+src/app/privacy/layout.tsx,18,08a7f9b006bd45c71164ee12943e60bd571c161224d35d38e58a118f4228c87b,
+src/app/privacy/page.tsx,5,76266b6bac9481812c44e7409423ff1bca5511923c39faaa7f1ee4c6ad1a92ad,
+src/app/register/carrier/page.tsx,5,3eacaf1644941e84cad3e57fe25641e3790bdcc1105baa07ff7ea857f992a345,
+src/app/register/customer/page.tsx,5,05511ee555279e3233392637e52588ceaf1d8e44280d4d71a0127d5a193f5dfa,
+src/app/register/layout.tsx,12,723ac8e1b76ae3667539dd5882790def67040c5d862484c0fa28f18b2b651acb,
+src/app/register/page.tsx,87,c46ec76c1145cbb3b6a434529c5bd7c5885db40b201f0e6f37bbfc1335d7c0ce,
+src/app/reset-password/[token]/page.tsx,231,96cd6f1e1a4a47244d974ec6dad961d4d66047b06601c9f5e5b9e6ea6ef254cc,external-fetch
+src/app/share/inquiry/[id]/page.tsx,14,2bf3089767e43cdc8c791fa6debdb82954e260439ce0b0278263ba4d0ee4ae96,
+src/app/share/order/[id]/page.tsx,14,37a1cdbf0a01f16a7997c2c3e06da9d936397c83c66c92c16c2df5c0d71e02a4,
+src/app/share/reps/[token]/page.tsx,12,e0fb0834f565d80ffe6b4302c83f7f09d740077174fafbb4956c2b5c592f6978,
+src/app/share/reps/[token]/RepForm.tsx,204,7c97bda4fb5f53f1075c6c24875329eb8265d41389a6df68e8c235fac9acf11d,external-fetch; cache
+src/app/signup/page.tsx,5,ee6a088a7cf83d3868afe6e943fec4ab904c4664b558d6c351266be0e79c39da,
+src/app/sitemap.ts,38,0777ac678b864094be3d67b91bbeb10985a1f2ca4287f3a298f346bfbd36d2d9,unbounded-read
+src/app/terms/layout.tsx,18,a85790cf0d938bd31d70023655762c355f1b6a0aeb922945a03b7c21140df4cb,
+src/app/terms/page.tsx,5,6248a044ce5433144b64f94edd9c5fcbed29e89b903ea98684b7b952d039486c,
+src/cf/carrier/components/CarrierBottomNav.tsx,94,a6d0dfeb7adf0923019bc9caf7993f5c40a8f5dc163962e14f1e74a74eda848a,
+src/cf/carrier/components/CarrierFilterBar.tsx,299,d5c7706cc84db0eb5f2d910f055edc6b534a425b55bf7949bb4f9e6c1c44d6f8,
+src/cf/carrier/components/CarrierFilterFields.tsx,49,0b24b17c69ccc83815e7769e7195b68645d6803514232cd8fd8a810668e0ddfd,
+src/cf/carrier/components/CarrierShell.tsx,471,d14e96488a2e761bb888c0a280f9ebe24852c022dc96ad5135e7dbfc8a94109a,
+src/cf/carrier/components/DeliveryFlow.tsx,283,34d6cc6ee50a95f61d9624a6021bc3a3a4ac0e2abf42e4a1e7035c1bf5eada5a,
+src/cf/carrier/components/LoadMapPopover.tsx,105,8a2bfbaa9f91712f782051f7d9f1d8cf8187d98704655a94f3089ec65d82412f,
+src/cf/carrier/components/PickupFlow.tsx,496,d85eb2e471e0de3821160bb1ca6794f3de16c793c0c5028338f3d7300a8321fd,
+src/cf/carrier/components/VinCopy.tsx,103,8e1b37837bf98a62725ba4b59fdc8f49244ae408a9fe740da862e98c9037d5dd,
+src/cf/carrier/lib/use-carrier-filters.ts,103,4ea42719ce48d2b3f35a1461e2d585e9bc7f00f38c6934a19b8b6f32ca28a4d3,
+src/cf/carrier/live-store.tsx,292,97a1e01cd6b27cf93372d39189663459d1a5b32afe87b29df975c618c4284c0e,polling; external-fetch; cache
+src/cf/carrier/pages/dashboard.tsx,546,235c2da49ddb744864d7fa99c7a5d6c1655552b2ee60e33f82e05e47a27ad5d5,
+src/cf/carrier/pages/loads.tsx,705,9e4f7e722ad750d8753d94eb691c5a0d43c9d4210350ec9c0b793c05fbf78f3f,
+src/cf/carrier/pages/payments.tsx,260,d4621ff32b9170eb4138a268e3e963670489235484574cd7823d716e15da1a8f,
+src/cf/carrier/pages/rates-add.tsx,255,266b5500bd678efe1bd04aa5ce6bce623d0aba18f56e8ee3658d17d37b860f15,external-fetch; cache
+src/cf/carrier/pages/rates.tsx,527,499afea8fa438f0a7e650a7311162f5c73644e6c89f33c8e286922fa00c60c63,external-fetch; cache
+src/cf/portal/components/CustomerDocuments.tsx,232,b276f203a1dc17fc713456777fb32ed0aa78b4a3378183cdf080b4d8c602e263,
+src/cf/portal/components/CustomerMapLeaflet.tsx,154,e230601289d3a22b1da784bbfa4f5e66dd64b227d7d5393d08bcebebd843b4dd,
+src/cf/portal/components/DashboardBookHero.tsx,221,f18b0b79c9ea95766e1bb0fb4ae683b94741af3294ea698a117a8669656cf772,
+src/cf/portal/components/EstimatorRouteMap.tsx,104,676862c8cad631ecdce84186c81c081f2b7b6b9d42b4928c6abc2324452c4ff7,
+src/cf/portal/components/NotAvailable.tsx,67,d47e2e71552dd924ef09cb37c487a1233b5676a34ceb7d9821e8153c4553847b,
+src/cf/portal/components/OrderMapPopover.tsx,87,80d5bd25cbcc39277d67225063a0c72c9d227b42255619e4f42b968765cb3d93,
+src/cf/portal/components/PortalChrome.tsx,16,a37903423f94fe2ab65980a85d083c2ead921f56fa4e3c9d98427ba098afcea1,
+src/cf/portal/components/PortalFilterBar.tsx,336,32285738d6ea7fe18854c4d407e8382b9bffcacaf79e9976a5ff3c4c475792f3,
+src/cf/portal/components/PortalFilterFields.tsx,118,e1673a1239fceb04814062331ef8bd73587ef347f693583ee007dd7a4df23774,
+src/cf/portal/components/PortalFrame.tsx,30,81be7459a3b52e5dd1d30e405dea40fdb6a33f0754193d16ede53fc5f8173c60,
+src/cf/portal/components/PortalOrdersMapLeaflet.tsx,221,e3f4e7a18abe6eb0d3a056baef3e40b0b7fd649f8679bee873265576eab006a2,
+src/cf/portal/components/PortalProviders.tsx,35,ee2768114f09730cdbaa30d4f5012c0368b70825c767f6308485631ab1e8d9cb,
+src/cf/portal/components/PortalShell.tsx,597,19e77fd0ab9316682d5f66ca5ba023af273a5c5205cbd78d406c4a7c3bc5b724,
+src/cf/portal/components/QuoteMapPopover.tsx,104,e43141a8b9ee7e34f01b4c4f3ab60a865a1e50517e90896ca2cd9a74c568d8cd,
+src/cf/portal/components/VinCopy.tsx,109,6d1496bbce50e99461a28179cd9101dbc3519e7e08179f8d69b744ea979229a5,
+src/cf/portal/i18n/core.tsx,172,269f09e8bffc4c4da71f57235c5ec540a4b4595d7efd47ce41329f0902614010,
+src/cf/portal/i18n/define.ts,9,a3e4e7d1b98cb05344a3ba765f2c976c6abbb38b2a293e725946420426dfd9a6,
+src/cf/portal/i18n/dicts/booking.ts,205,fb55e5ef692ca3e882c3ad853ab0ae31775372964677e8cdaf6eef5e53d5a42e,
+src/cf/portal/i18n/dicts/common.ts,412,dbfda3f17e5fd4a5be291d4fae7b6fb259393586ca5add72df56dc1fc26e81d6,
+src/cf/portal/i18n/dicts/dashboard.ts,136,644f0ee2fc0237ef826425108d4668e85ce39e8c4569a9db009cd598b8a3472e,
+src/cf/portal/i18n/dicts/invoices.ts,170,84a75f696f46c5ef10a2ab65fe4d7900024bf547daa7425437e5409776e24d7b,
+src/cf/portal/i18n/dicts/orders.ts,368,93780d76605f32a8afbc8024cb4ccc6d6500affbb2df81cf0435b17ebfc5c44b,
+src/cf/portal/i18n/dicts/profile.ts,210,b17dc87538350673ec60763a45a740c8e272355446a889e2f0e7dae6529ba409,
+src/cf/portal/i18n/dicts/quotes.ts,271,a3df557fb93f680f4456509ffa41489749ca3798f0b1fb82c5496be0baac920a,
+src/cf/portal/i18n/dicts/share.ts,50,cf40e5edd7a7fe0b36c9dabcbd0319ba8d381ab22d6acf7abafb2c87360e9313,
+src/cf/portal/i18n/index.ts,30,5eeefbc39a2e411e46694e8e48789306fea1e6f1f4e7e667cd5323c63f9cef1b,
+src/cf/portal/lib/address-format.ts,33,1d53d4da2ff403ebbde8fab3847d60ca5d791d99fb3b839fe59190b6f14b4f4f,
+src/cf/portal/lib/customer-labels.ts,145,4ffc23cc6e3a41c9d6a5037b6692212f9938c496bee1e215a14860932269169e,
+src/cf/portal/lib/portal-user-context.tsx,79,8dacc65df8e1d01a650483c860495c12a1dcb39c47a8fe29b988c94524ead270,external-fetch
+src/cf/portal/lib/use-portal-filters.ts,130,ae2134e56845721108303b20a8bfa2237710b159bd6474f2aa4d9601c028a6df,
+src/cf/portal/live-store.tsx,321,d3b60315390e3278195934c1febecedc8b27c9d4334644f982c9b5114bbc87aa,polling
+src/cf/portal/pages/dashboard.tsx,567,844017e59be4a66cc0089ff98f333877a47db73c391621e81d290d1e46f4d7c1,
+src/cf/portal/pages/invoices.tsx,515,b1f51bb88cf46229079efb479e170542c914549d961cdaa8a59447a3a69b9e87,
+src/cf/portal/pages/orders.tsx,719,929b79582698f2e741962cb703fe7fd7e622c10bdf2c3835237011b4e7235df4,
+src/cf/portal/pages/quotes.tsx,649,e316b2f8473b15202d7143435f93433d13601c4c6c17621736c69ff993864f75,
+src/cf/tokens.css,335,f40b7e734bc8e281675485f79f98d4fae6e684279c4070d8dc92d342c1ba8f69,
+src/cf/types/index.ts,2501,417203f78ae30cad989c2617f1f8e351f5b17dc667d24eac827408ea2888209a,
+src/cf/ui/components/ActionConfirmation.tsx,152,0afc52de2de38ffa7a0b48b69db6257883b36dded39e7efe30d651b30161c939,
+src/cf/ui/components/ActivityTimeline.tsx,252,28841634432f6000e53038a83835ab042e7ef38dc44ed4cc1564849c7f3567b2,
+src/cf/ui/components/AppHeader.tsx,130,3536a3a25b004a884d5f0a8a0c1a3730fc1624ac575396b5c8d40b8b67883846,
+src/cf/ui/components/AvatarMenu.tsx,303,ec055db86ca93fd57aad38e73a9b6a6aaa6e51890b71c84abb8212e22e14f3e8,
+src/cf/ui/components/BottomNav.tsx,302,d90f474183cf1be53e209709dc150fa06b4a60ade8e228c4c8d61f9decdac0f1,
+src/cf/ui/components/BottomSheet.tsx,278,810309d6f887b847ce685cddba7433d3145a4db8e48f3f4a170d3bdd0fc19cd9,
+src/cf/ui/components/BulkActionBar.tsx,97,4971de6141247be46a5887bd434ddf127ca5221d5e065bc6d0308f63211a348f,
+src/cf/ui/components/Card.tsx,64,87b7117400cb07a3d134680e5c438ef40b2c44a917257bb5aace9f2cfd43712a,
+src/cf/ui/components/CardPrimitives.tsx,578,470b68174fcd0de36c059a089c2735766f8ce5de743432f3bff9f6205f321c23,
+src/cf/ui/components/CarrierSearchResult.tsx,119,a28ae30728fa1c42f8ca8669d97db6f0d0da5a32f0c6972cd2e0d04a360bf2bd,
+src/cf/ui/components/ChangePasswordModal.tsx,464,776509d85c45e5bf137909fe79fbdec3704b88eb559eb79f6a010b226ef9145b,
+src/cf/ui/components/CollectionShell.tsx,925,6507d18efd5ea8107d9b90d92e7f52862a864b2bd38fe4b7c91d643648bfe362,
+src/cf/ui/components/CollectionToolbar.tsx,338,49f1bb346aaa877722292903bfa3c6cda3eeec57122e666b02043b6a7e48edf7,
+src/cf/ui/components/CollectionViews.tsx,1342,566b10c3355713f76494a399f9927d8f3206bac20b87821593c805ef7506003a,
+src/cf/ui/components/ConfirmModal.tsx,180,3a2dacdb41da0db1a625acadf7794f61bb14c738ae9004c45ded2729d4c94494,
+src/cf/ui/components/ContactCard.tsx,281,0e3950d6834b7c01ef7390cbd7bf93076ea71a20aa93c586362dfa3aa9408e98,
+src/cf/ui/components/Dashboard.tsx,272,c00c9ef9f3051fab92036b91476a7c640c0e2e80ce1c0130f531d227935033d5,
+src/cf/ui/components/DataField.tsx,37,d0873894fe6e64c0e432046e28e23220dacfdda3da42337863d5f224c94b21b6,
+src/cf/ui/components/DealerTag.tsx,44,e72d69c8ac6fc40188019ed5908bfa65c717dfb9491569d8c168d7596853cbd4,
+src/cf/ui/components/DemoDataChip.tsx,37,676368ca31470f6295a49ea0ddf40b078a8d88d4229b93c8813b08cebf27c8d2,
+src/cf/ui/components/DetailHeaderPanel.tsx,421,4692349636636235b15e99808180dae6d56ae88330382ffb98c0c0466340ca12,
+src/cf/ui/components/DetailLayout.tsx,126,d70f02336f2c039c34ad77071e2de600dff6d220d45cb51db0c1eb9fa69fb7dd,
+src/cf/ui/components/DetailSection.tsx,52,be57fb45c6a1b48515e0655db4a15984bac3963b39c7fdc9a8b4cebd55575f25,
+src/cf/ui/components/DetailShell.tsx,506,4bc055466ed2eb8f6f5022c4261509868fdf270ee4ef15a2e1d50e5639662e08,
+src/cf/ui/components/DispatchEmailPreview.tsx,117,90e6b25845b95cc4db8f65ad524fa6a93710196c4ed7858e5bf74ec47f2a5c99,
+src/cf/ui/components/DocumentPanel.tsx,410,8292674b1f96e0b8aa1779652ee76c6c248f53b5de43fa77ab5679919a78eb7e,
+src/cf/ui/components/EmptyState.tsx,62,1c03450bf1cef9d543e6c59286916ebebf7d13e2656124daccc7edf2e69cd375,
+src/cf/ui/components/EntityCard.tsx,183,d691bcbeb034cd6ac688bd24059f91a2987a1ce15d93eeddff0cf2fa06213de7,
+src/cf/ui/components/FinanceSummaryCards.tsx,79,8d73b995473a222da13f2e03e8249b02d8b338cd427a1d3eeb32905bfddc0146,
+src/cf/ui/components/FinancialsCard.tsx,93,421f3b7271a017578ac920e57eafec856e89b2649f5d1830d44b12f1f078565b,
+src/cf/ui/components/FleetMap.tsx,393,ca7ed0530b9f376e17c9621d2b35fdec1c7f86c7738792f00274751f2c55dea9,
+src/cf/ui/components/GlobalSearch.tsx,420,46c8fee48db6935f7da5b92e1da3645cea16fcd913a1ea833a4762a8100e3467,
+src/cf/ui/components/InlineAlert.tsx,65,d47dfaafb0b4306cd7e13f86f668e8447af2a0138372e06b15bd8ab5f2f54e48,
+src/cf/ui/components/KanbanBoard.tsx,299,87893324f14c02222e86c6591065930b6d392220a35f3e73eb923acf258ee3ef,
+src/cf/ui/components/KpiStrip.tsx,115,3b497ca0e93514d7f04b83a2f4640f54854d96c55740a23bfe6e00444f33cded,
+src/cf/ui/components/LiveTrackingCard.tsx,156,3f937647e22de3ff27fc3251ea9d8879e303d0d2598271006e11dd7d8b2eb1fb,
+src/cf/ui/components/MapRouteLink.tsx,24,f7fcae2bab96342cfe0981c7fea0b9d07db57d930982050bd40194a381246049,
+src/cf/ui/components/MobileStatusNavigator.tsx,355,9c3e1d466db57c7b8af974e31aed48071ea4b2ee5083c8bb3f4f9f0a35f0082a,
+src/cf/ui/components/NoteTimeline.tsx,146,428ce97690a9ed926b9efc99bbcb12e3498eb97c727c617f5f53656fa3143ef2,
+src/cf/ui/components/NotificationBell.tsx,254,dec65b487a2d7dc741690569a5c1b3e2c04f930322abf920feb9708926652ec2,
+src/cf/ui/components/OperationalMap.tsx,706,a8ac7550912f04c90bd917cb8bd752fd88a2d97b221aeb8a9921a2f7d64eb73e,
+src/cf/ui/components/OrderCard.tsx,261,fe9aae4e1acdc1ce58d40a4c4f39b0c8ae6237fcb969251164f03fb4006abf60,
+src/cf/ui/components/OrgFilterDropdown.tsx,188,9a5721aedd7012dc8e8a3de5ae42a15874c164f0853137c7c9f2b6800bf25413,
+src/cf/ui/components/PageShell.tsx,137,a376f29ccc33186bd2ce432b339875a5cb5a96b93cb976d77c38e94e6030ec51,
+src/cf/ui/components/PhotoGallery.tsx,127,1d82a3eb02ff665f85b456d98b70ce2a029274572647339b21a8720e7062c7e1,
+src/cf/ui/components/PortalDesignB.tsx,123,4077ae981123db33aa586f893f04fbbafd37566c20402e62df2861e458b70a24,
+src/cf/ui/components/PricingGuidancePanel.tsx,199,8f9f948768e63eca07cd29bbeb786e29b18833a25002536bc499665d190a5535,
+src/cf/ui/components/PriorityBadge.tsx,37,ef137bedb295c4b672e419a7cf9632b7edf7339f9353cfc4cc54d7fd24b2e777,
+src/cf/ui/components/ProgressStrip.tsx,261,17d0c480bc25647df6dc35ba7296d10dcdb151c1e08a20714ce3125fa03cf8df,
+src/cf/ui/components/RateComparison.tsx,930,24fb78772692ebedb24beda836b77348f2e0f8a92003654492d654c15d4e6b68,
+src/cf/ui/components/RateLayouts.tsx,521,7d9504949d9cef86a1ed43e89ab427695a774d631de208682917ce0b71f5f99c,
+src/cf/ui/components/RecordList.tsx,350,4c85fff3ce574c1af8c36525cce00c4a2abdc6c3877b400f1cfe106514af420c,
+src/cf/ui/components/RecordRow.tsx,175,4e60f9c300e0240cc8c061e4e39c4d4c215b75e005ca501753911ab92d540292,
+src/cf/ui/components/ReportViz.tsx,547,41e82ddba7083447832f758f35f808d1e2146c18a49c30e46703ddf53b100167,
+src/cf/ui/components/RightDrawer.tsx,124,3aa1599e5c76723959aaf6d9a343895134bb55b4944b724b217c1a35ad456baf,
+src/cf/ui/components/RouteCard.tsx,223,ad7f18cddfd6aee639c66c9e2625dee1a11de1625cefc6cf3af75e8317869dc0,
+src/cf/ui/components/RouteSummary.tsx,188,3ab13fb9eedefd89285ff485490d843611cff0a4aed6ecf48708ea2f7085655e,
+src/cf/ui/components/SegmentedControl.tsx,56,c5567c6337850c011b4cdf22ab3cab9e4727bb7f1bb3a8696c93369c9080fc9e,
+src/cf/ui/components/SelectionCheckbox.tsx,35,95da0eff5088a9562f8e10a811ade2062917a9f24425544bc03e6263e3d8290b,
+src/cf/ui/components/Share.tsx,349,e2b0bed01d310ba46ad1068c00da079d1490bbd23cb4f08f15d9fc07d331d03e,
+src/cf/ui/components/Sidebar.tsx,447,f31319fa10620153f9c530c30a8316fdd8e459d9a4fec1d35695b4f097e26a9e,
+src/cf/ui/components/StatusBadge.tsx,165,e077b18eca620a0060213c44fc2bdeb7734bec1723330033c565896dd0ebf2cf,
+src/cf/ui/components/Switch.tsx,109,1e542219496154f8b99675d2a12f8479e2c075a4aea6da4647e2722fd165822c,
+src/cf/ui/components/TagStatusBadge.tsx,113,15d8b202f3f0d670a0e6e982bbb75fca088a0a4caaf4bb72d108621f1062e64c,
+src/cf/ui/components/TimingRows.tsx,140,7df3b1f75e6f12f6dee641fe01c94ac32c3e62b18c7c546aabe890006b156f99,
+src/cf/ui/components/TrackingStatusBar.tsx,61,c40d49ee99a4508b70e942c942b2d498bb5282685dcf09a7a98f987a9f14523f,
+src/cf/ui/components/TrackingTimeline.tsx,73,50635034fe1c7a0ce9026d5ddbb4c368c56049e2716db3d6bad646ba12b310b7,
+src/cf/ui/components/TransportDetailBody.tsx,90,c4152478e046bfceb161f4732b62e6db5bfae66aa651f7ed909fe76d5c7f6964,
+src/cf/ui/components/TransportTracking.tsx,126,85fb6935cfdaea587147909094398da4fc6840d5dde33bd324078ec0228fa186,
+src/cf/ui/components/useListScrollRestore.ts,172,8876f160f1cacb1bf7a6017fbdcb8a76037804753e07b5b04b8a0854f587f81a,
+src/cf/ui/components/VehicleBlock.tsx,110,84729be462a9ed368751b2a273aab059367232e029ca1a0bb5bc01f3e328b2c0,
+src/cf/ui/components/VehicleCard.tsx,148,9f309c4704c45b2db044c192dd0a5ff4f1affd897a81487fae48a1173e36f26f,
+src/cf/ui/index.ts,350,495f7a2efcf7b28ba2dc2cbb2259e6b0e70c7d98c82bbc533d3868d763294eb3,
+src/cf/ui/map-style.ts,173,3ea33b0a0ecd041edae37249ab90fd8e8bbf05aa71980f0ee917e3f8d70b56b1,
+src/cf/ui/route-distance.ts,32,889dbfc4c30d4a00f2f6eef6983bd1fdc74cbcd19c4beb3ff2d211268c936146,
+src/cf/ui/tokens.ts,121,270c388b30baeb9586e9be63cb6cebe18b1cf21b559621019233a6fd6d5b06d3,
+src/cf/ui/ui-strings.tsx,134,0f28b0ff3113e0dcbb72e61a48ee42c5cfd99d409dfc6dd95e5122670c13a04b,
+src/cf/utils/account-analytics.ts,436,97173a90c8be6139b15060e5184ecafca75aed46a83c36d2a354869189043c4b,
+src/cf/utils/activity-visibility.ts,174,850c2a44e03bdcf31f2e34be21b65be6f4d3ad9d8f23c3341ac61de5340c8eaa,
+src/cf/utils/assignments.ts,127,0b0ceaad5f12a24d19d6e6763b4cc5459d6a5bb3d8c33275569dfb5ef4fb186f,
+src/cf/utils/canadian-cities.ts,107,8c2977d059e3c7490f4333d71f58acbc2d36aa62b1a5a9b74f5910f491710c20,
+src/cf/utils/carrier-invoice.ts,121,454515b879d232c41004c8d8198442e0af9f922e9617958134a48c81b2587d63,
+src/cf/utils/commissions.ts,398,42a67977b65d2204f2a2876838bbaadf2e05688ef31a66bf621505e852c02a6c,
+src/cf/utils/common-routes.ts,181,1711b92c94c7d248a15d0f0b24d16293825fa87a0124569722c34d44b901a906,
+src/cf/utils/contacts.ts,112,8ba50de678d142bf4fa6793046c406b198dc6191327156768036779f2ff56956,
+src/cf/utils/customer-credits.ts,95,ab94553bc1d45ae2ab27c2390c157b0b60e0b0f7aacb6fcd3dae9b6ab003b872,
+src/cf/utils/directions.ts,58,96d9ad2a492dbaabd6ee18ddb1162decf6a0d0901acdfadc3edbf4d0475eeff0,
+src/cf/utils/domain-rules.ts,208,4b8667d897013c714f1e91227da6a2de6effeeaba53004196cd95d80d03bd5fd,
+src/cf/utils/email-templates.ts,413,ac9289d76274b22f0e2f3b6987e32d8a92a7ad3d53cf6455e9d5ef543f7bf060,
+src/cf/utils/exception-gates.ts,54,2c2477ad91f559c468e7c3198d2cc97ba7d090f0c172c6be756ac123bc5f3b4f,
+src/cf/utils/finance-docs.ts,233,a85826a46218cb5c09d08140260e0c5edc04bf3b0dd0b99e59ab0e0f5f5d8961,
+src/cf/utils/index.ts,244,5925cc8232171880a903d443d910d52b9890bcf67e89fea21f151c0cfaa460d2,
+src/cf/utils/inquiry-conversion.ts,58,2ac26e07a9005ddc0c7ce6b936b618a6f30402ce39d7f73954a16083d9c27913,
+src/cf/utils/inquiry-pricing.ts,106,cf048f416e43f06b4aead41c00f994e855423e321b91fd04ef23fdbb3b0f19b7,
+src/cf/utils/inquiry-workflow.ts,328,f66c54029665b120e98b2d52b13f2e6d8945763880ac1dc988bf9718b3d85051,
+src/cf/utils/lane-city-key.ts,66,26d67ff283aa2e015f6f721f8835bb295689b88309e04e246e1154d635bfc52e,
+src/cf/utils/lane-intelligence.ts,669,9ebe05614c1db233788fe7508dff67abb67dcb23e8205776a07d8f8fc0694a5a,
+src/cf/utils/lane-pricing.ts,370,a042fdaa40a50b4e07def3743b9420ee4469f333a62c888ba1b8acad2d3a27c0,
+src/cf/utils/locations.ts,99,aa07d4beb9fc7e89307ae62d566cb3488d6cbbd66a8d26c879640058a0d35dfb,
+src/cf/utils/notification-rules.ts,534,e784f0b653e048c29b24efe549ff0711699f16c1e7b408e97d13d5b04c36b3f2,
+src/cf/utils/notifications.ts,66,66ad57113343943bf51773eb429d28d5aa7a2e8c9e798e1310a50c2847354c95,
+src/cf/utils/ops-status.ts,124,928aebb1dca362bb378890ef732cdcb7ceda46e160c5ae02a8416ad3756ec253,
+src/cf/utils/order-copy.ts,214,40d0f48252a0223563333db5092b3288244d6188b2c6914bb2bfa87552f9f480,
+src/cf/utils/order-lifecycle.ts,363,8c972e41d4ed5af1eb62b6e17221594bcf0b320e1ad55b70e926ce058030df8b,
+src/cf/utils/order-timing.ts,206,e9090f7ba23336b2d12dedd276f634b6f7a2fc365b5cbb3ed17b1fc474745cd7,
+src/cf/utils/permissions.ts,403,87e72bd77c6198fe27b57a479ee857102d60d8fe97ece1df59c909910ce6c10c,
+src/cf/utils/pricing-guidance.ts,177,e4b694528d72e18da96196348816a6ec363c175ae685e7479a01bfc029216f7c,
+src/cf/utils/provinces.ts,105,f5ba2b7baab725ce42e0dc1128b75d6e47120d8447109f6ef7b571ac7964d354,
+src/cf/utils/quote-geo.ts,54,6a3f4bc943915e0141fdd9f4b8f4d41d2c5fec0c558436aa5fc143a5643e92b4,
+src/cf/utils/rate-intelligence.ts,340,c7a16ef47aa5670888b5dee7c5ad2a59e7a690de8cd5e919e18cc6f3ff6613f7,
+src/cf/utils/rate-requests.ts,217,fb8feecf6c01be6920d5c4d150b7f36c9a32c6b24fd0ff3b55fd937834d32f8d,
+src/cf/utils/release-form.ts,62,61adbdd39330fe08bca76938dbdc7490939864a33ddab788a404c1e7579f89a8,
+src/cf/utils/report-catalog.ts,534,f75161b5a24e5d16aa78ca5db7b35f22d487cde09493e34c2a3e6a490b832c64,
+src/cf/utils/report-documents.ts,746,f2f197b3038495b56ca1d73e0f26936c850e1495315069925df3974fc48c75df,
+src/cf/utils/report-email.ts,88,c8bfede332979c4004434ea789b9ed0553c8e50c5dabba59897ca9e1d33f7fe5,
+src/cf/utils/report-engine.ts,468,33585348c9ee461677eccdad38eb7d09eeefccd90e3f857829522b43554f2d28,
+src/cf/utils/report-facts.ts,363,ff2f336148ac73698a938d64e2ed671a17fe8f1af57b818d70e3f349f81e63df,cache
+src/cf/utils/report-pdf.ts,554,f12916814f83646ac0760e7141ff16895d1f141823fa989a042df1124fe03627,
+src/cf/utils/report-periods.ts,272,f41cdb1176618e15a1c89e40f61ba1ad14be6ee511abf3a773c426a6cb5a8d5b,
+src/cf/utils/report-schedule.ts,278,455ee3c161319471885fb12adf2b7b1d772d2dbdb6f177ff866404054c1bf7d4,
+src/cf/utils/request-status.ts,133,9e4d7be4f3255bd8341625587f8c18fb245334e34579f1161e8b860775642f7b,
+src/cf/utils/route-search.ts,127,16ae8ea415940027f8203d1f9de88b0517aae5aeccfe07d2e9290b699e63a3f4,
+src/cf/utils/routing.ts,88,8dad09c68c0cc8133116c9574ef4ce44caf96507bfb9c2184179fe6b70756069,
+src/cf/utils/safe-next.ts,45,56aa0ddd544b7c806517e4fe08b8405e1f7be0553962c4331417a96b0518fb43,
+src/cf/utils/simple-pdf.ts,103,5247784ae37b297f88c36ef7d58df1b10da84256eb67b6705c88cbc8808cd4e8,
+src/cf/utils/status-display.ts,367,3d5e58a28ee28c32822cbf9a3ba0b497f4c658d83cff12789086fea77e70f18d,
+src/cf/utils/taxes.ts,103,1157632ba4c11fcef1d06e01ca8dc4182ae0f590dd0cd4e9c12c4b27ec881f16,
+src/cf/utils/tracking-freshness.ts,58,a68f0cc839fdff876027974e94a2a9dd817603a5c44057bda356b41d144af826,
+src/cf/utils/vin.ts,186,1c51657311aa1f7c75e8c58645c53c3915ee7c3962bf28aee690fdd5ae135087,
+src/components/admin/AdminAccessGate.tsx,54,2aa9dd2f214ce68a58bf4604bf5cad5327b0833c76099db3e18f01f323fdbbd6,
+src/components/admin/AdminCarrierOnboardingPanel.tsx,336,89428bae7be1f61ad36dd634460fe4e234b21a9eb1be0bd4bfcab050071071f2,external-fetch; cache
+src/components/admin/AutoRateRequestSettings.tsx,73,48831898442482f0d5585b2e54e8ae3a0acf433856fd4728e1ce78ffd45d3d21,external-fetch; cache
+src/components/admin/CardPayLinkButton.tsx,49,63cd924da28890b3e8f54dfefd2e1604c3aa7791ca4bb57e88576a0ad8350bf7,
+src/components/admin/CardPayLinks.tsx,390,8e659e84fdb9d9e35dbb9b60b07712bfa58dfdef27b55a1149a5fd070ee90448,external-fetch; cache
+src/components/admin/CarrierAgreementSettings.tsx,93,fe1c4ffad98196a5be54ee1b483acc2aa882e11d3f079b8f2bd8795844d5902e,external-fetch; cache
+src/components/admin/CarrierBolImportReview.tsx,81,5179fe27743a29a1c45979c5e39c7ce7402d9b3d3bc46cc166e99a294eb2af00,external-fetch
+src/components/admin/CarrierBolSignaturePreview.test.tsx,36,d12d980f4483b49a97186b724481cb01e901c7d0089e898e97be821883465827,
+src/components/admin/CarrierBolSignaturePreview.tsx,11,4adfeca33c7b90d34b353503331241d5df31800ad4a7d421ec63279123dd4255,
+src/components/admin/CarrierGradesOverview.tsx,112,a958f7107852059037c737f8ec56033670f74993a62f32d2845c0aff8907b414,external-fetch
+src/components/admin/CarrierGradingSettings.tsx,108,3b25ea313a0a982ed6a397bb14b621fa1417da427222def483160fd6ea59da46,external-fetch; cache
+src/components/admin/CarrierRateCard.tsx,685,ad1fbfa1b8e23708674aaa298782094a82e911197c7f3f7878ce29e7e71196d6,
+src/components/admin/detail-b/DetailB.tsx,591,f721afb03e97ec00e7426b71a9397fd3f707a6c011a2f98cd3b368e05f89e90c,
+src/components/admin/EditEmailTemplateModal.tsx,408,e36146cfb1a62ad7beb0ab4f1059bf42ac81d68bfc3b38ce672c76c0792395be,external-fetch
+src/components/admin/EditLaneAddressModal.tsx,349,9e503bf450f71e1485e5cfc5e975b2038427d0c27623d86879b282d0a1621aed,
+src/components/admin/EditTransitTimeModal.tsx,165,d9ac7841b851f9c4bf30673cda7293a234ba43c49a84940d92c5dba8dc59945b,
+src/components/admin/EntityAnalyticsPanel.tsx,780,47b7be04e9dda877fd530dbf0a7e2af23ff534348e0a7bd8f868208abdaff5f7,external-fetch; cache
+src/components/admin/InquiryManualRateModal.tsx,920,877beface1cc171222bc38262619bc9644dbbc031e670bb22d59197d3688a2eb,
+src/components/admin/InquiryVehicleDetailsEditModal.tsx,213,26477d2cf66ff570f118530c2af24267179f27cb180633e753beea2aa4defd2d,
+src/components/admin/list-b/ListB.tsx,127,ddec89c20d3912a71bbc6dc87c3bc58b2952f0f7e285dc2c023a3ff53aa7b62b,
+src/components/admin/MyCustomersToggle.tsx,60,f9dbc6c45012b70e62463b600e7ecab50ca5b1d21abf78fa8104dd6cd8403809,external-fetch; cache
+src/components/admin/NotificationSettings.tsx,156,ff2f7acd19c148cb1f5bdc8cf63d719d2121022b5305042c64f1de6d48236c56,external-fetch; cache
+src/components/admin/OrderBolPanel.tsx,217,0e1c63802d1fe34be0d5ad74ce4bbf10164abb296f19d63b79a89a5a34046806,external-fetch
+src/components/admin/OrderCarrierOptionsPanel.tsx,894,046e9f2837d9918820fb48c69b08a428a12f35fa0a9f9b3655c58e0dafafafd8,
+src/components/admin/OrderManualRateModal.tsx,627,fd26a7bca1c79c4bb0598b0f3fc9ab41cbf23e7aceaf50ccb9c9113297d3e761,
+src/components/admin/rate-modals/CustomerPriceModal.tsx,116,b02cd6ff311ba0483d8da38859e30450cc9e5a9057551b4312b7d86b0765120e,
+src/components/admin/rate-modals/LogRateModal.tsx,357,b2007ac41d6a0b82e2e914156d2c106d4cc93cecfb354e5951c31a77d857fdfb,
+src/components/admin/rate-modals/RateModalShell.tsx,163,6ac12fb63056e1e1bf4f4fcb0f23301be01b98ebb2a40fc26c766193379e2dca,
+src/components/admin/RouteRateSourcingRequestModal.tsx,250,b82baec4dc38143c0b7bdc8b571a6cf4de36a883f5b3cec44b047a7c8301e67a,
+src/components/admin/RouteRatesPanel.tsx,479,cb0ac93ec085595bf45bb0a072523de96b010a38f57936eece759ebbc00f8da7,
+src/components/admin/routes/RoutePricesView.tsx,243,90934856d4718510af2f378f2ab9f2d4818a40f1efbe4d9831b9d78fa69c6d8f,external-fetch; cache
+src/components/admin/routes/RouteRecentOrders.tsx,276,70c12d1e70142731be4bb13399c8a9723ee3bf934221eccdfa8ea56a68185dff,
+src/components/admin/RouteZoneSection.tsx,277,397fa537f5f2faa4634148a594b8b482e4b3ec1f031522cfff9dc3be7a49d27b,external-fetch; cache
+src/components/admin/SalesRepAssign.tsx,321,c1803e1a2ef00ea9f3d584e7570a622287a63503029ea23ae1507419ad8ac91a,external-fetch
+src/components/admin/StaffAccessProvider.tsx,81,1d6d9ef9dbdecc7cc8103e57e65261919bbfa275dfef6c9a58acc1380c6c3341,external-fetch; cache
+src/components/admin/ZoneLanePanel.tsx,143,33dc7b9e7573d4e56b172d0a7cb53b9acecf55fbf606bc858f0e6271fd459fe6,external-fetch; cache
+src/components/admin/ZoneLanesView.tsx,290,8d38838e3362a907e1496e329f521376977d5758a78ffd95e772fb758456758a,external-fetch; cache
+src/components/admin/ZonesView.tsx,185,b1c303302157b7ff865c8101b882726150cefce1fb7d5be277bb69e5a400dc4a,external-fetch; cache
+src/components/AdminHeader.tsx,604,ba6b55b82dcba5ef3cbd4ebeb7eeb1e8b3942324cf4a9c9d5b9f15f3ad585738,external-fetch; cache
+src/components/AdminMainContent.tsx,58,ca98d5b00ed2624326ab5d86a87a7e368b35145b50712e9b0e20dd3eed7f2bd1,
+src/components/AdminMapLeaflet.tsx,183,18e6b5cda0038831d14076799a132a4d6b6165250aed86d837e1a25c2a61467b,
+src/components/AdminMobileBottomNav.tsx,872,5b187865b9d8f1ea94d7adc603382144fb30f308c179b8262df28afc00c2979d,external-fetch; cache
+src/components/AdminMobileChrome.tsx,99,f6d1e8f7263f20390f69505fa7fd2abe5387e6b1dbb89e2bb9206a4d7e4e5fac,polling; external-fetch; cache
+src/components/AdminSidebar.tsx,524,a6e0728b132c1a1b39f6c0700eaaf3fac3307cbb271e560848e796215aa2ff3f,polling; external-fetch; cache
+src/components/api-access/OrganizationApiAccessPanel.tsx,240,967231e5fe9dda03668a5fa9ed2362f44fd9e51cdd2f5e073604332bde96be2d,external-fetch
+src/components/blog/blog-tiptap-extensions.ts,20,40425c8d0220f3e358141762cf2e2df9858645df42a22f12a5f4a122c0d83e9d,
+src/components/blog/BlogDraftShareButton.tsx,27,15e62d7e6e7c1140bdeab51420186e8015a1bd6bea978ac8c2c28156eb29ca72,external-fetch
+src/components/blog/BlogPostEditLink.tsx,21,a914806749cf4fb7e9d95e5f2cb584561dad6ca8f3101e71bc96fb94692997df,external-fetch; cache
+src/components/blog/BlogPostEditor.tsx,226,c997ebbe7bee2a0a2fda01b3b58c0b9360069448f2cf8b219e15d6ba4ef7008a,external-fetch
+src/components/blog/BlogShell.tsx,25,2ecb92951af9afd27d447f6a5646cbbbd3c3e9fb2fd72cc941187016e15902b0,
+src/components/book-now/BookedToast.tsx,54,f2825b607465ea668daf0730d7b61821b2cb2b903bac7dcc84b6a771f5389252,
+src/components/book-now/BookNowEntry.tsx,39,b14a9a6c4f2b45e54d095c9c0f2a2439b04954eae94ca094089f048dc0b99707,
+src/components/book-now/BookNowForm.tsx,633,7e77c6d8b99a436e65f17ea13ce53e61944f637249a302abb866240cef8e873a,external-fetch; cache
+src/components/book-now/bookNowStyles.ts,127,54fc7a5c27ffcd5e6b306051580a6f0ffc53f4ff516e404e2fed0d95a7254107,
+src/components/call-desk/AreaBriefing.tsx,298,6df4f94a6fb86cde5bdafb4639f956a9da8a04a416295d0efe192b26536f9b89,
+src/components/call-desk/call-desk-dialer-shared.ts,152,82d47f97eb560aa7193ff9ecae0696f2d2b709ebae19f403ffabfe12ec726b16,
+src/components/call-desk/call-desk-manager-types.ts,65,fd82c7f970cffcb34afc76e1c9231d82da570e4ece5ed94baf899217217f0f66,
+src/components/call-desk/call-desk-nav.ts,115,00ae9564434d0e7ba4a9a01c7c67e9a09f6942e08ec326b2a6cda74cad061d37,
+src/components/call-desk/call-desk-ui.tsx,241,20822eaadad7421223648f0d13696636a589945afd710462506b97af317b710f,external-fetch; cache
+src/components/call-desk/CallDeskDashboardKpis.tsx,53,e86be0cb4e70df7d8e92b57e3a78b4cf56a52376a757cc50d66aa6e144a09971,
+src/components/call-desk/CallDeskDialerContext.tsx,18,2d7d1dd4f424773160934caa6e19a8df201a9ec0226c7c5978cc372d65b567a2,
+src/components/call-desk/CallDeskDiscovery.tsx,271,7745f847fa1e652f7b532b6015d29c4764d842427aa0599fe11dcfa7608526d2,external-fetch; cache
+src/components/call-desk/CallDeskHistory.tsx,148,38ade7c3b9ab0e440959d2d70aad780ba8d2bfc85efb34aee667999c9f2af212,external-fetch; cache
+src/components/call-desk/CallDeskHome.tsx,460,1bf13f293efaf8a3b20cbb290bb4b1b3ba34c715e42f15aef462ec066f869bbd,
+src/components/call-desk/CallDeskLeaderboard.tsx,91,3bc9f6a56deff58697f974fc4f87dbbbbffee325c6b7cf0e46718736e09e13f4,external-fetch; cache
+src/components/call-desk/CallDeskLeaderboardTable.tsx,96,acf018112df084aeec6a9f43b8676f695d192f0dc757ad6befcd9fbb5debded1,
+src/components/call-desk/CallDeskListTask.tsx,188,8ae9b6ce98d926839728c950d07223f0049bd62dd577a6578b3a0486825dec66,
+src/components/call-desk/CallDeskManagerQueues.tsx,112,59dcb840d0480259aed3524fcb9e1c406c9f0d3eafddee16a945beb33cd54a37,external-fetch; cache
+src/components/call-desk/CallDeskOverview.tsx,118,d01496ed5f043b00af69f394a1fdf176fcae29a9175c61d71b741631500b1a95,external-fetch; cache
+src/components/call-desk/CallDeskQuestionChecklist.tsx,80,dafa586cc947cd8e107e4867925bc2761f81ae7bb07c154fa057f19dbacbde19,
+src/components/call-desk/CallDeskRepLines.tsx,110,ca89597badcc9aa6a1738b5aff406cbac1a8809d652e7a5cad0531c6b179666c,external-fetch; cache
+src/components/call-desk/CallDeskRoutePrices.tsx,268,f63cf9f427cfa95fbb34f088e4af03b1112e60f3a28e36e7896170711ed40192,
+src/components/call-desk/CallDeskScriptsEditor.tsx,123,b866bb26fc16e353f7f441c86b7bb2fa20fc6c888bb2ed03581489158310adce,external-fetch; cache
+src/components/call-desk/CallDeskShell.tsx,90,c293ca4a3133c718e848bf460e791ee14d4b6dbf4d60fc85b1400ca2b143c92f,
+src/components/call-desk/CallDeskTerritoriesPage.tsx,248,d4ba442059d0300410d9339bde02b8134d40fd9bfe913c3c9d2b8821d952fde2,
+src/components/call-desk/CallDeskTools.tsx,60,c801864567f243476696749915f64f65e7993d4f289239de8a869e88abcb03b0,
+src/components/call-desk/CallDeskWorkspace.tsx,13,f108fc996af3fb6d64311c9353c0646f27e8ba39a7b74eb646a359e170669575,
+src/components/call-desk/CallWindow.tsx,398,8858c8357f0e70ee90df1b58432b0d197efe1f3b56759b6da8f770e3651ee100,polling
+src/components/call-desk/LeadForm.tsx,134,ab767dfc1ab079f902f73751a8dd83369b801050fd9aa9d1b024572d092c3e49,
+src/components/call-desk/LeadProfilesPage.tsx,155,d820c3e07c9a850d46722c41704b9abf90ffff700c6cdc11534d27c98d75c15e,
+src/components/call-desk/ProfileModal.tsx,223,4ee4bfa6e8c173fdea4249bac8a605110be6a4dd5e9954c27749600480fba6da,
+src/components/call-desk/QuickPrices.tsx,134,65352dc2fc6f4cb06982f9d16fccdf24afe7b314ce46e68e96b69086c418e6e3,
+src/components/call-desk/RateFormModal.tsx,109,2135b93cb428eae2bd40002d333cdeacca448778c1ec0fee3ab72dac257f0f42,
+src/components/call-desk/RequestPriceButton.tsx,42,5ab7114157d6bb515a0e4bcae7816498a619a9a6fcd84a4e7ebab3c10c39535c,external-fetch
+src/components/call-desk/RouteReportsEditor.tsx,100,cd834cb52f887899d7edae7223fa9c769aacfd21a2403ebd98dc134116f35dae,
+src/components/call-desk/useCallDeskDialer.ts,436,486a6ff03d3b65e8a2635665f5df9a668a487d55d4b189db1b082a9b898988f5,polling; external-fetch; cache
+src/components/carrier/CarrierAuthenticatedLayout.tsx,40,e3ae3e87f586252ffffed06885e54a7f64d8bbc235d588c73c6c3138e04e46fe,
+src/components/carrier/CarrierDashboard.tsx,460,f91589bc190597b23469922478752ef62c2d8ce790eab29d1a639385d73468fa,external-fetch; cache
+src/components/carrier/CarrierInquiryRouteRequestCard.tsx,357,0a49adf0ab85055bb4410b2bdfc2624b4eac7c3afa10eb1fe1906c7437334abf,
+src/components/carrier/CarrierKanbanOrderCard.tsx,37,4309d7038c4c50095906493f3046a47d33718646970ed2891814285ed4e55e76,
+src/components/carrier/CarrierLaneRateRequestCard.tsx,188,7560be5778323d95d3952d566cb9b0180957bc431b79ff6a1dadd633f8ba4ee9,
+src/components/carrier/CarrierLanguageSection.tsx,66,48957fdc8b40b4780a39abf9c79bf998ced2ef336b286f6e5ac6e1f7bb3f6151,
+src/components/carrier/CarrierLoadActivityList.tsx,79,20bcb690a63ad7fdf52bdd3a30d2e0fa8bc84f836527726a4e10c2475ac25c2d,
+src/components/carrier/CarrierLoadDetail.tsx,2448,da6ff9d9b55a70d87dbb420aa8d74e905ddfba7d2dd781829fab20a94382043f,external-fetch; cache
+src/components/carrier/CarrierLoadOfferCard.tsx,151,fa0877da815904eddd74861fd33380eef2bab125a1709607114975dc7aed50af,
+src/components/carrier/CarrierLoadsMapKanban.tsx,180,0aa0df3a3dfc9a6fc228a1059ccd302af57217c68c2ad668c0066079a2876356,
+src/components/carrier/CarrierMobileBottomNav.tsx,181,890d94f621092af11f9d30890e985ec549c83eb025e74305dbd408424054d03a,
+src/components/carrier/CarrierNotificationBell.tsx,175,67a9c729b6a9fae671d4b0fc0a0521d613ecfd9ff19393bf534cca0c15294f52,
+src/components/carrier/CarrierRouteQuoteModal.tsx,363,604721064381d63ba1de8e481ba729ed1db738600f48f1f19841c5ca33032706,
+src/components/carrier/CarrierRouteRequestCard.tsx,30,b6fab043501c82e243dbfa699af26f857f3a99d70110da59425d8fe8b11f0dde,
+src/components/carrier/CarrierRouteRequestCardShared.tsx,354,b070a6b45ead802db9c6d0f5164c6295cea65fe681424a06e30de2db12580ec4,
+src/components/carrier/CarrierRouteRequestsPage.tsx,929,2617bb474bdd31b678d0c9595494158014661652d70108b147ba8a0a29c2bf7b,external-fetch; cache
+src/components/carrier/CarrierRouteRequestSubmittedCard.tsx,108,c49bad95d0c07026519ea098c3adf79d9416304b4c0d37bd894ca44779c02115,
+src/components/carrier/CarrierShell.tsx,530,14eb7e47968d6ae79e80f662e68cc61070f453e1842ccc41b275819f4672b8eb,external-fetch; cache
+src/components/carrier/CarrierSidebar.tsx,205,15a587dbfb7dfe81b4b2df6d04f058bba40d13b2508c7f8110340fe6579a7c6d,
+src/components/carrier/detail/DetailHeaderPanel.tsx,285,dc5ddc0072f8b858d06d91aefc3838c981c3b723264b09a225f179be34599acf,
+src/components/carrier/detail/DetailLayout.tsx,115,14e5b7618a1bbaa96afdcd27de273086bf7bf40b3e10a802bdf05ede9e9d33dc,
+src/components/carrier/detail/ProgressStrip.tsx,253,257a5d3f57fc6a8c1162a54b6ef2279c0e482c314b13ff9aae176ae004de78c0,
+src/components/carrier/NonRunningVehicleNotice.tsx,177,b0a60b68107cc3f7c4528ed07697ebdbf5f6d70176f560371020213b60be9414,
+src/components/carrier/VinScanner.tsx,383,c815fc236a90e4122b4985cf670b303c68cba88af989f204f31316c8a5b1045c,
+src/components/carrier-onboarding/AgreementSigningStep.tsx,337,bb14b6ad7547e887602ec919bf2c7707c190b2aa58614f6402115ab0a0a45ebc,
+src/components/carrier-onboarding/CarrierOnboardingWizard.tsx,685,e6e801a074488548516a05d2dd89d509a119ba31a35928db93e98a8ba8215846,external-fetch; cache
+src/components/carrier-onboarding/CarrierPortalOnboardingSection.tsx,76,46e8cd65b9d9edf12d713378c8c552ee5cf8dc96e40885d04e167a2a386a4010,external-fetch; cache
+src/components/carrier-onboarding/CarrierPublicShell.tsx,45,95a6f6015f647a693d11af04c1a4f67a42761c35b1c3f613fdc810243b15b5b4,
+src/components/carrier-onboarding/CarrierSelfRegistrationForm.tsx,140,790353747aec329869ebbae11665f6e7d2b2e41c6ebccd086b13e78c5bb74d5f,external-fetch
+src/components/carrier-onboarding/CarrierWizardShell.tsx,153,214d11146c8bf38cae01d726de4e96311fc46ed439d5f35e7adfb0e50a507f3b,
+src/components/carrier-onboarding/shell-styles.ts,44,1d39e62c27bab27ac1c649eb4b6e43e80a9cd379a4f82eec8787700eab0b47c3,
+src/components/carrier-onboarding/VerifyQueryEmailClient.tsx,43,f90209aff7d2f39ca589c1af4e778f0fd47e953c5f71eb3ca21e5cbb644739b0,external-fetch
+src/components/CarrierBottomNav.tsx,181,43c4b056ce4a199b4d44f265314d6e428d7de271ff48caa3f7d597c7e724af1f,external-fetch
+src/components/CarrierMapLeaflet.tsx,154,67a26f12fdaf87b3b479d23de08748b80a19a2a6dd3d2020d484119af70cab70,
+src/components/CarrierNav.tsx,89,adff60254edfb1f4d3669d29535be66fc0c32486daffc5614e3097244d65a11a,
+src/components/carriers/CarrierAnalyticsTab.tsx,372,7132c71e277774222bc0cc5ab8d3cedeead73044ba244f7784636ccea5192846,external-fetch; cache
+src/components/carriers/CarrierCoverageCard.tsx,227,f3fe40f06adeb72dfe809ec0916f850e7bcf58e5e8ab380ad8fd47aa43557307,external-fetch; cache
+src/components/carriers/CarrierDetailParts.tsx,261,0a48aa98e80a14c2376bdbe31072f53fcc766ae5852501f5507329517b89b5ee,
+src/components/carriers/carrierDetailStyles.ts,260,39a7c1a804366166f19d9d3d36e94bcb03b2998859083d5053aeb1c4ae477f2a,
+src/components/carriers/CarrierLoadsTable.tsx,373,c8aa4f8febb319096e948961728e15f16a3b5eff45079117d69c0d9721cb18f2,external-fetch; cache
+src/components/carriers/CarrierRequestsTable.tsx,178,e161ac6ab4a0d73f6ed2e760012705a812852ef6b7ea919891e74de9db2bae33,
+src/components/carriers/CoveragePicker.tsx,402,ee62250224d60792d0205c54e2b7311afc1ee945b9cceed6b2d5169750cf7a08,external-fetch
+src/components/carriers/CoverageZonesMap.tsx,62,f33b284008d07151e5226f1ba165f0117e776b393fc629178f3a9dc4ed1a928e,
+src/components/carriers/InsuranceUpload.tsx,113,17cfb4fb99fc4e46ebb4e65c203ef32136fbda02167c8253f2b4578e0b39e898,external-fetch
+src/components/ChangeLinkedCarrierModal.tsx,319,7a96e67b7aa71fe59763e9088e106c67c83d20c2d85d7ee6cb56738d1060bea8,external-fetch
+src/components/ChangeLinkedCustomerModal.tsx,295,ec7ad0e6f7c0c2efc336a784a840051a35ece9213929909e2a5a74024b3eda5d,external-fetch
+src/components/CroScript.tsx,61,b193d719c275e6f976dbb81c079c460b0187463d0796e4931f6e9ee02bd1f890,
+src/components/CustomerMapLeaflet.tsx,102,3d30da66a12be33c15810fd12ce19f0110b3a2de934229e16be1f0e5ea25fb03,
+src/components/customers/customer-detail-styles.tsx,189,e3ef799c4cd969fa764369dbbf527e2663d8c68bcb500ecd57551bc321941ac7,
+src/components/customers/CustomerAnalyticsTab.tsx,578,5ef284f4f7f69ad4cb67a29b25240a7e944c2769f2e416e4aceabf9457c2c3dc,external-fetch; cache
+src/components/customers/CustomerInquiriesPanel.tsx,193,6b9a4c6af3e61bed47ac6079260d1d80a7665fa6a45c65f697b8b3e0c9655c05,external-fetch; cache
+src/components/customers/CustomerOrdersTable.tsx,448,f5cf4be5abaf2910ba323582447e9fbb6816a3b6a51bc7fa1aa34c823916ee6e,external-fetch; cache
+src/components/dashboard-b/cluster.ts,21,d981c90acc165a8dc8f41d2a3b67f2acb9e1bba31ed9d41ac5c8fe7081c7433f,
+src/components/dashboard-b/DashboardB.tsx,537,67cc4ede4dbf80543e3ccfb45e6aa3ed00362a845d512378275c44f8f9282b95,polling; external-fetch; cache
+src/components/dashboard-b/data.ts,100,51b12867220d78fe059c3bd53d33632ea96096ce881abb1de93aab9be79448bc,
+src/components/dashboard-b/list-points.ts,113,cc3760499decedb777ffce201575877352a6c92fffb0232e19cd173f984a6004,
+src/components/dashboard-b/MapPanel.tsx,157,369f300e7cbb9002e7f4774393829e80e888f7f89887046c47600ac60343d6e4,
+src/components/dashboard-b/NetworkMap.tsx,223,24e47b52ab274edb8761cae645b4d691f4cf185d5d1278f1798f528a3f10f0ff,
+src/components/dashboard-b/styles.ts,255,c409d3e3adedd946007c393f993d04715fcdb458b85f307b5319a931093602c6,
+src/components/DashboardMap.tsx,757,afa75528aeefd45df132e2929a79118e7f0d7cc609932047c3652d47b47301bf,
+src/components/detail/DetailHeaderPanel.tsx,373,af7600808c6f07219e69e94018df9f5f11b930671ca4ff040a1eb05e54ca39c6,
+src/components/detail/DetailLayout.tsx,118,e0c196823e98797193d62ec536ee1bd9d7d8501d3edb99b07abbff9ddc4af2a0,
+src/components/detail/DetailShell.tsx,112,afc8cbc0bc5a03307267e2036cc995ee366db0d6a0d03e45af1eee37bbc8b188,
+src/components/detail/ProfileChecklist.tsx,103,00e7986c9541910342b29c9f0167fbcc6cf5da22a0c4bc8537175598aa508f4d,
+src/components/detail/ProgressStrip.tsx,225,452c598c9a503fbccf3ece3ab24f1979cb222860199bf2cd0f0cecb9551a1199,
+src/components/detail/StatusBadge.tsx,82,2a49428c7b1e227248e72adf2879208c2ed9e362cb77fe1255dafa515a8a8937,
+src/components/developer/DeveloperBar.tsx,129,d4379d6b59ad7fff7e045f40becb4a3aae9edda4ce4e6ebc584372cd40f26db7,external-fetch
+src/components/developer/DeveloperHub.tsx,1238,540574b354e11ebcb535280f9bf5e34570104f09f1b95ae010f658b63fee6784,external-fetch
+src/components/ExceptionResolutionModal.tsx,836,341a2d6c3f2c38a8333d5459b64ffd5c901f072e22c3bf7b4b74df54d801d9be,
+src/components/expenses/ExpenseWorkspace.tsx,604,530e882051667083bcd2377b121e3b3d558567a41799bcc16edd05dfd7c5f9df,external-fetch; cache
+src/components/finance/CarrierPaymentsListView.tsx,497,de06ccc67f5586b613f836e0fd4212c4c8eadb2ef9b24e569ff937c9dbb5837f,
+src/components/finance/FinanceGroups.tsx,300,e487e266aa46375816ee27f801d481b6d216e4c0fb41953db952a84835f17412,external-fetch; cache
+src/components/finance/FinanceMoney.tsx,1383,4949cad6ffb8cb0e7167239be8d14ce83144a413325168df727c10573d08165d,polling; external-fetch; cache
+src/components/finance/financeStyles.ts,123,9ec9263d3c4a0799ecef73d965fd293d0a73d213146112832b3e07f2ad89d946,
+src/components/finance/FinanceSummaryCards.tsx,48,5316532492513a1bf03c64e0be039138aa8a2358a70dc1c652500467c2b2beb3,
+src/components/finance/InvoicesListView.tsx,615,17bb942a1fba10af148a888d78624f095ca716bda2a69ec9373664a01ae106f4,
+src/components/forms/DuplicateWarning.tsx,38,b6a7423f54235674c2eba1d318c6e78edbc2f7f592984af30d672c02ed0acb8f,external-fetch
+src/components/forms/FormB.tsx,204,0dbac310a9485b6796d95c5bd0cceaa12f2ffd7743dd0555c2a52146ab76cd08,
+src/components/GoogleAnalytics.tsx,46,4134ddaaa84a919e96e09d78cc3816c5903369fce9bf57ea05fcd37f98d9d5f8,
+src/components/inquiries/GroupedInquiryRow.tsx,354,f8f82aea4621b91662fc7cc44b87bb93f560242631cd8361c96288a811a4e635,
+src/components/inquiries/InquiriesCollectionHeader.tsx,485,bfc225a74eac2af12ae3fd09d188e76baf6aa31d19f61d4589b969d52190e5c4,
+src/components/inquiries/InquiriesListView.tsx,606,3d9ae52b909661ed3c5c34450bb1449d8215a9e4db4b251818cfc7555d14afd6,
+src/components/inquiries/LaneHistoryBox.tsx,277,649ec7f4b5478e7d94c5c9bb1141211540a0a0564f21f77dc390c5c2f0a9346b,external-fetch; cache
+src/components/LiveOrderTrackingMap.tsx,261,e148ca64ac7b049f52bd1bb47d2944a13c94f0a8565c308c631b5b47ec5d715d,external-fetch
+src/components/LiveOrderTrackingPanel.tsx,258,066cf501bac30ba517d4f1bb7f2bd48b742043c806c1d69e537ba7916d0a0691,polling; external-fetch; cache
+src/components/marketing/marketing-lang.ts,93,bbc9eb113c0aab2c599d45a2d11d7eb6b0223f45a46aa4a4ebe7b6b814177183,
+src/components/marketing/marketing-phone-icon.tsx,17,1425d8dd54f41e576913e66f8b403b53ecbe6b1b49f9affdfecdee0f3815a1c8,
+src/components/marketing/MarketingFaqAccordion.tsx,37,0076564ba57bea4243ef731874b113466091c068507a087679134efa5f0625fe,
+src/components/marketing/MarketingLangProvider.tsx,38,98fbb0cb57cd26f7b5f210b74ac5aa157bfca7e47da199b17b75df0f94890a6c,
+src/components/marketing/MarketingLangToggle.tsx,33,38b2a089b21ea2ae83367342cba0e1cbdf6f247ee674019c5c4132763dde4a7f,
+src/components/marketing/MarketingLegalPage.tsx,66,b52b5332e224c195c1728e211766f06c91b2570f017cdd972b96a72b72d432bb,
+src/components/marketing/MarketingPageCta.tsx,30,3415b552e0b733762f5f6338401c1dcec35117e16f3f298e493eced3c055e046,
+src/components/marketing/MarketingPageStyleLinks.tsx,17,6a6ae80d55ed0320b151106cdec7cd83b2bcaee4d79a509269eafa5f53ad4934,
+src/components/marketing/MarketingPublicShell.tsx,37,b298f05dbcaa16ed42371e5f8113838a5ca5d635cf4ba267267648f6f92af234,
+src/components/marketing/MarketingSiteFooter.tsx,95,2fd039075cb57299cddb3f2290d8e6bef4c5b79f724d209f2383c64620163c84,
+src/components/marketing/MarketingSiteHeader.tsx,155,979b52be0dee3cc2d148cfa1f85601414e55938e18cb63e64a1b44e4acb7802b,
+src/components/marketing/MarketingStyles.tsx,23,b6c7dae33aa079fb771a2886a8e80bc00e8d2d5281143f024a43462d9c6ed670,
+src/components/marketing/RegisterAccountForm.tsx,423,bb6286c4ee38b95e5abeee2d06b147e9e6aba6d07738979987bfe50df843e17e,external-fetch
+src/components/messages/AddListSheet.tsx,186,d686c4fac2b3135de8a7b593a0e1d213078721daf595a5f9f768b168bd2cdafa,external-fetch
+src/components/messages/campaign-icons.tsx,15,0561cf6843656d5f2ef6750c99b6d477cba95eebc72e375e028053a8c6a6ab8d,
+src/components/messages/campaign-messages.ts,274,2e3aad085251704b38d01c2dda7ae5d769abb92a4308f41b143561383f46cf69,
+src/components/messages/campaign-styles.ts,36,804c31579753077d140122732e0e303c88a400978459cb67c7f426ef0dac8a41,
+src/components/messages/CampaignBuilder.tsx,442,b1e6725ac9065563992866bd5f05d34e060b1b3bdc0b68537f8d6b0557537406,external-fetch; cache
+src/components/messages/CampaignDetail.tsx,223,ce07c6fa553486d4c3c6fdf62592575cbf4209a18b5c7eda28cc59bba24f262c,polling; external-fetch; cache
+src/components/messages/chat-styles.ts,122,7f1ae3b4ac49a92db2df939dffd8ae6f944576e67e80d43415ec4e7ee729c58d,
+src/components/messages/chat-types.ts,59,90416e34f5e1222e60c0c043704f4d4013697a9023150b78b7e279f2b5f626ee,
+src/components/messages/chat-utils.ts,89,cf9bba6bb087a1c007b4592a7f253b798c419ad235df6ecc791873636a05961b,
+src/components/messages/ChatList.tsx,171,0c1015cd35c4d456ad5dd8a6617f48a87f65191374b04ccb387f641468a02d31,
+src/components/messages/ChatThread.tsx,535,3a45364557a3e71d50b52680194b9f8b73e83cb0ab1e2ddc6577bdf41923658f,external-fetch
+src/components/messages/customer-intake.ts,70,be959266442d8445efc2ec8fcc1be803fc291dda0d6cda680f01678211667d67,
+src/components/messages/icons.tsx,127,8c1e586b24defe09a35710d2057a48a80b5e04e1aed99fc2b8073af24e7ce128,
+src/components/messages/MessagesShell.tsx,188,633a5258591bdcb078cf576bbf6cb75a38e133053b53b30b37c465cf49d0629b,
+src/components/messages/MessagesTabs.tsx,63,25facf339eff2dc8b84465acbec499ea3c3b147baefc179599c738fefb1f90e9,
+src/components/messages/NewCustomerSheet.tsx,286,1a9445e29fc4cadaf67b4168ec0514537455b2002ec0c105f96277170d288344,external-fetch; cache
+src/components/messages/quick-replies.ts,13,c9635a6c53627cc40e87c48d3925e6bf29a31ebe728b9c8689305273bc8ce75e,
+src/components/nav/MobileTopBar.tsx,379,fae3ff84aeb5c7fbe4f23dff7683c7ce8b9e8833f6eef422b48634966a5ceacf,
+src/components/nav/SidebarTheme.tsx,161,fed7c671c318cfc17dea3b7fe774af5d403d22c2866c00ea47902bb356e33f66,
+src/components/NotesPanel.tsx,182,87a0ff7393bdad98ea18ea042c05d8820f1750d58e05150f9f8ffa0e95d3a2f3,
+src/components/notifications/NotificationBell.tsx,222,37a175ac4e6aefb1a08dafa3ba612fefaefa9793aa7407f28a064d7e7910c815,
+src/components/notifications/NotificationItem.tsx,161,201b49734b3d3171d8e435b533ec2c93cd79e7968ceab2e99f4793129f3b09bf,
+src/components/notifications/NotificationStyles.tsx,90,8c526fe5dd7559bf3af7b0712d337b5b3c5e1d6420add8fa7b42c22b3489f271,
+src/components/notifications/useAdminNotifications.ts,158,96b5023a1317b8eb73241d04aee2d2d136ddb85155707361328360e5c425cf57,polling; external-fetch; cache
+src/components/NotTrustedCarrierConfirm.tsx,73,2c604e148dc2f746d3f52fcb1afcf84d5bd887068e9abaac3dc0c7ee1baa6748,
+src/components/OrderDetailMap.tsx,181,2fd8cb9ce1f246a7c9534bda2ee24c304280193d123c61cb55794a0148c33adb,
+src/components/orders/ChangeInquiryCarrierModal.tsx,257,81c9ddd3b69ba82f3475c644ba8ea925e9861b517e299fa126c9b83c8211673b,external-fetch; cache
+src/components/orders/DispatchCustomerDetailsControl.tsx,232,46cfacc94c5315ed646575024d0732cf1de15d1bf23faa64c02b2011aead5795,
+src/components/orders/GroupedOrderRow.tsx,522,3be8f72c7300c6fd2b5e5938c81f4e967a6923664476aa8a75bc29c171e08f67,
+src/components/orders/KanbanOrderCard.tsx,297,44b46af2fd3fafc060ac9f6c9dadbbeab83739e68db587c9d4ba0756ed9376fa,
+src/components/orders/MobileStatusNavigator.tsx,320,f9b0dc25e99deb559df58ec7dc879a2e4dea7fed5f6d3aae0c789dc3ce422a62,
+src/components/orders/OrderCustomerMessagesPanel.tsx,219,a2266974e47b2bbde5cbb6ed5a734a15e67c9aded165bed188ff63c1307a2de9,external-fetch; cache
+src/components/orders/OrderFinanceTab.tsx,226,b81c7efce8471b51f6878601e83f68f2a4107fb1c07d2d94a667695583497c29,
+src/components/orders/OrderPartyCards.tsx,1275,186e821c3697781b649c1fb3a43249befad611462ac3f8e089c6af96134fa756,external-fetch; cache
+src/components/orders/OrderProgressBar.tsx,162,cec19fde4fe6e6c0362acd8334b3389699648d9e6868ac4cda002f4b2310beaf,
+src/components/orders/OrdersCollectionHeader.tsx,504,cfaa839841aca1a8822e82d9b0113c41e6d3ebe94bf4e8c91cb2e59340b6a0b5,
+src/components/orders/OrdersListView.tsx,690,eca05c52fdadb97b9b24b4a67cf7397dfae507cecbe9b7c7254d13bed97ea8d9,
+src/components/orders/SendInvoiceToCustomerModal.tsx,487,9e0850e7ac7fc7cf2e726b72bbe3574eed1575d2d01e9853a6d143a95ada5304,external-fetch; cache
+src/components/orders/status-navigation.tsx,262,47652e8233ec8550ff9bded1c9cddadbe5057f093b3145bc9e0f0bc7bad76338,
+src/components/PhoneInput.tsx,59,1ffeb3e16afd41d1c0f7e2eb76827526706014dc1416bddb64b9a5bfcf489932,
+src/components/portal/book/portal-book-form-styles.ts,22,874310746e14a1aab29245dcce7d17c63f8d14ce14f04da2783e5dab65aa3b19,
+src/components/portal/book/PortalAddressBook.tsx,34,508e81beb23f03408568d163affc326c69b09c50e1c48591cb9761634aa59d03,
+src/components/portal/book/PortalBookAddressForm.tsx,258,7edb99da79ffcefe021337da9b2b6f73b9800d48c95e667bb34f8892df82d9a8,
+src/components/portal/book/PortalBookPricingPanel.tsx,204,8bcf699a9db9235d96aa2b9ccf7b56774a4effd3b52b7f1aacead113f8bac415,
+src/components/portal/book/PortalBookTransportDrawer.tsx,134,9a1254972956d04db1c01d30d2698371cd067372eb582d7e3175f2f3107d2a4a,
+src/components/portal/book/PortalBookTransportPage.tsx,1066,903b30734f1e78684ff55610a42298851d5dfe87e9257a09b67d6ea059b5c396,
+src/components/portal/book/PortalBookVehicleTypeSelect.tsx,222,15d39d8dfddf509b57fc53c187561f6c75804234f4ea46844c34f43908ea0a43,
+src/components/portal/PortalAuthenticatedLayout.tsx,49,dc3e805d7aac0148664b73356a3bb8028896e9b88053b89d164e515379e6788a,
+src/components/portal/PortalBookTransportButton.tsx,48,2587b196dc9b67d336b8a8a3cfd8c64e89307fc3e078a9114549d29a84c6125f,
+src/components/portal/PortalBookTransportOverlay.tsx,17,e1c105023315d6c47bb5dbc974b51e29cae3c4eda9c20ad68dcbd8f5c578febb,
+src/components/portal/PortalDashboard.tsx,680,2950db08e96903d4c3f27864661421c928c1bac48b0781ac96df72441bafffbd,
+src/components/portal/PortalEstimatorLocationStep.tsx,180,5e5f61710564655a6a2182657b81412b882f868f3ca70621dd4c9332f99294cd,
+src/components/portal/PortalEstimatorPage.tsx,317,1eee6afe1662ae92fcac48e471fcd0ec8e0e21b590b85096dd7c641e570dfb39,
+src/components/portal/PortalEstimatorRateCards.tsx,234,8c78c04c166dee76c7f6dc8d23b92d5037993ae441196748e66ff5b0c503ea49,
+src/components/portal/PortalEstimatorRouteMap.tsx,82,313d344487cc2c67f3ee143c9ec2afdb21bc4f730af98b5858abc9a101f7f70a,
+src/components/portal/PortalFilterBar.tsx,344,1b2fc917e4e19df3be0a84a9ca388cc1abda08607b6a78f4a06c34d7ae66ee10,
+src/components/portal/PortalInvoiceCard.tsx,139,1b47ff52e823f32e8fa355d43c257fb3f3d92da34408a8eea91fda77c9c947e1,
+src/components/portal/PortalInvoiceDetailDrawer.tsx,337,1a5f85b4fdf81ccebfc55c6d4712d8812696df456f8b9d8b426b5733161f6205,external-fetch; cache
+src/components/portal/PortalInvoicesAccordion.tsx,213,62a56747fbfdb2c55d8671c12e902855b3ccb3a19c39f4281e3f8f6b24eb7490,
+src/components/portal/PortalInvoicesGrid.tsx,42,d9c804bb38beeee3ecb5e28a3d65bdb3822789a1990e41d0aeee670a50dbdc6a,
+src/components/portal/PortalInvoicesListTable.tsx,272,d3c82292f4dd137d011d2068faad55cdc9b4b61404ba495f3249906fbee9cfde,
+src/components/portal/PortalInvoicesPageContent.tsx,234,aa267e8d4b042fc46df782d0b62677d34aee2e9bb49a5af525c36bbc9709cf05,
+src/components/portal/PortalInvoiceSummaryCard.tsx,254,54d2467fc21eeb40f85d1908ad65bc9e3f2db0d497f73fd9c63443facb7234be,
+src/components/portal/PortalKanbanOrderCard.tsx,25,84168ad3acde272f07f0deab493b65306ebb466976d50111578ccf7ec63e4eba,
+src/components/portal/PortalLangToggle.tsx,57,46e4592b527548a595ec3b61466fb0e4413368dc42069f40e7d5cbae2b2290a8,
+src/components/portal/PortalLoader.tsx,84,0002997c224173e2d9818c1468b35a716ec28472bd0672ae91de5a409ba727d5,
+src/components/portal/PortalLoadingLabel.tsx,16,2d8eeb6f7773308a17e2f61ec398404bf7abe5891faea995f21230db4317fee5,
+src/components/portal/PortalMobileBottomNav.tsx,391,a624965c513c968ee949463114743f66ed0f4494370ffe74ea9920689723b7ab,
+src/components/portal/PortalOrderActivitySection.tsx,103,52348aa89909f442119c9f91f601a518b3e03588620c7709f5b8316ef8450836,
+src/components/portal/PortalOrderDetailPage.tsx,900,98a8e836f48809524dc0e205579ca8b41484c1ad151b8e6d8fafc2d8466812bf,
+src/components/portal/PortalOrderDocumentsSection.tsx,297,0ee341cca29385795f7f5e36c662d0fde9f66642ac2a9c9baafc6d893fc451b2,
+src/components/portal/PortalOrderGridCard.tsx,182,70afc98f40cd8d7b4048a4d9b26166b6bcf18a36d026a1dc122afcbf0875f74b,
+src/components/portal/PortalOrderProgressStepper.tsx,160,5ef2233c6843e74b1ad0dd46407131962345537b351a321acb043f857ec3a6af,
+src/components/portal/PortalOrdersAccordion.tsx,199,db076e3900da3e7a0dbf339dfc9dfa771e6390cc7079b44f2c5153eb469b9eb0,
+src/components/portal/PortalOrdersListTable.tsx,155,03935ea75bd3dcd8ce1a55b10a70258c76705f8fff3ff8df7eba76068e7eb169,
+src/components/portal/PortalOrdersMapKanban.tsx,187,2aa75f911a13dc1ca55a172fe16aa7a52d1f265e85d0385f945466f50a10d92a,
+src/components/portal/PortalOrdersMapLeaflet.tsx,279,1486ab5e85fecc67f83c17648f6f28bc84781b8b7cb02bca7dbd4e7b3b068c29,
+src/components/portal/PortalOrderSummaryCard.tsx,255,44de77cc176d3c47157ae3168409778584384de81f23620e9263d67e9ed314f2,
+src/components/portal/PortalOrderTrackingMap.tsx,82,af63cacec44b44195635a4030bcda3711cd07c02d4e350889f908b399a52cf34,
+src/components/portal/PortalOrderTrackingSection.tsx,266,733e26b87a3cffeb4a5abe7d79e5ee26ca5a80abf727f1585c1df2f37d19e9bf,external-fetch; cache
+src/components/portal/PortalPayBalance.tsx,181,cf4fe86af76bebd5c481776acd796288c745c324302692c2086915b655597158,external-fetch; cache
+src/components/portal/PortalQuoteActivitySection.tsx,103,d15c35bb9c65e00baf07942e2cb532e93f9fae3339db1d6d666fa165ab4bdd96,
+src/components/portal/PortalQuoteCard.tsx,165,8d5485e875038e510156da71d2d4b9fb718b95340c9228d5a043c8d1f2334a57,
+src/components/portal/PortalQuoteDetailPage.tsx,555,28f7fc2c630807fdbc53b9859809bbe71ae7d200d2c19d963c29a474a0ad2615,
+src/components/portal/PortalQuoteDocumentsSection.tsx,329,46f7ce44ef7ae17cea2546c41461d09b0f443f88e28af415b52592cf8bed92c3,
+src/components/portal/PortalQuoteProgressStepper.tsx,133,f03da94cf9032d55358431b26e19026b04e0b2437f3ed3646c86e03ad3c31e14,
+src/components/portal/PortalQuotesAccordion.tsx,204,704dca19cba13594da8b5ff17c9047aa6f1f5972ac18533a9d6cbc696aed834e,
+src/components/portal/PortalQuotesGrid.tsx,47,d9e0c93ea67263991f55ccdf551b006d70fcd4a972c62b94f78a74bc89de4f46,
+src/components/portal/PortalQuotesKanban.tsx,119,626b989757a088e0c6497dde8896547059c0f5c77953b0fd117b7a78698c0bc9,
+src/components/portal/PortalQuotesList.tsx,253,56d9a79128d0750aba94b82fdb72aff3ee8c1499a75eda32d971c78fb70e8cc1,
+src/components/portal/PortalQuoteSummaryCard.tsx,214,2909b20d51c1b95434cdb7fce87c7e473d2cc0ef1943104e68394119a302b28c,
+src/components/portal/PortalShell.tsx,614,50cd7f643332837a18aac2923bf9ebce0ac41842fa1bae280203ffe23e0badc0,external-fetch; cache
+src/components/portal/PortalStatusBadge.tsx,46,1ee422797cc6ac3e1462417ff0e0d470fe44ddcfabe91721e72423a66a18c3e4,
+src/components/portal/profile/portal-profile-b.tsx,62,feda9792401376ad98e2e7916b0baa7f8c8609318dc86906a003daba8bb6075f,
+src/components/portal/profile/portal-profile-styles.tsx,176,e9b1e1a9203b07584490843bf19bb07e37bc24ea1df18af998ff2a67a6fcda59,
+src/components/portal/profile/PortalProfileAccountSection.tsx,154,f328c4e4407cd5819feed98ef635a772709bb0f9b4a5e8a165df9fb12ace386d,
+src/components/portal/profile/PortalProfileOrganizationsSection.tsx,100,3e1c0fc912aca1d58c9e30f2ef652f133a8b3d8271806ba0f26d6f4a8b82cfee,
+src/components/portal/profile/PortalProfilePage.tsx,167,403b61b0c2cf1fc1685bf975787f95ffc7c07db7c319eecad9b18d62f4eb0db4,
+src/components/portal/profile/PortalProfileSettingsSections.tsx,306,ff4408b8c038adfaa81471b36c87a51f7c638b30ece6c46ce9a3b949e89e63b3,
+src/components/portal/profile/PortalSavedLocationsSection.tsx,693,5644cb86b123c417b6629a22b16fe250380f07847a939457813d704723abd497,
+src/components/portal/VinCopy.tsx,85,074d72abde49f72b7ceebb6cac9b3107427c229165df732b7ff9b4dc6c747614,
+src/components/PortalLayoutChrome.tsx,39,53d6654264950db041ffb78a76ecc358d605b9cb81dfbf51f7c3ffbae4f4ecdd,
+src/components/PortalNav.tsx,141,949fcc595f565b5c154bc00bb78a478d0abc75eb615d33501e3e420b4e48f74e,external-fetch
+src/components/PortalProvider.tsx,19,834a8481b43a00be048c5c9238e61e42635f1a366b0b70beb2f8878ed929eb6a,
+src/components/PortalQuoteRequestModal.tsx,439,1732613b015ed0dc0461cef30e6986abffe3dd43d29ea672ef452092c868aab3,
+src/components/RedirectOnUnauthorized.tsx,44,af94fa2aee738d833491cf6a7f596e20cfead6e71d35db5b14c099363714a90a,
+src/components/reports/reportsApi.ts,24,59abf56ba21a1732e4f9b914d4ecefc3bcc22d3e7f9abe58eca59697d503c68b,external-fetch; cache
+src/components/reports/ReportsKit.tsx,310,30b9f85949e0dba524ba20991b3e9e94c19b1d186e107e57051f021813e465bd,external-fetch; cache
+src/components/reports/ReportView.tsx,481,2a5846e1b4242b4f78a58bda2ef382994b3dc407b6ef893d682a0fd4e3268c13,
+src/components/reports/ReportViz.tsx,547,ad1a763701a119fbf364638c75005423a25d3de2137118f196846b1850343939,
+src/components/reports/SegmentedControl.tsx,56,c5567c6337850c011b4cdf22ab3cab9e4727bb7f1bb3a8696c93369c9080fc9e,
+src/components/RouteCoverageMap.tsx,229,70eb6d1200e767bea901fc91b8fb62d9b97ada798c535c989757f25435ae3cda,
+src/components/RouteMap.tsx,176,f457922b7cae354274f9fec2c0ebc246533fe86d96b5cc7aacdce731dd929185,
+src/components/routes/AddRouteModal.tsx,608,bfcb148c7cff798c049959eddea139e32785e7b04c2b441f92dbd87672546441,external-fetch
+src/components/routes/lane-format.ts,38,e360aad6d49d80891273cbb4c58044810190647747a086bc2e75d63be7661c7d,
+src/components/routes/PlaceInput.tsx,323,06bd5161e88f4f5518e2187ea1da6b23655c29e231cc0c693ad713d3e9dd48df,external-fetch
+src/components/routes/RoutesCollectionHeader.tsx,352,56d513e34da67f61162f24d6b630f533825c38989d3391a9b34d0eb60bcdc595,
+src/components/share/PublicShareCard.tsx,110,600e2f940453a9d4e3b27621e5453656818639c82ccfa115d5861c0f8d382409,
+src/components/share/PublicShareMap.tsx,21,c94ee14ef70de159406a9acbb26cbe84d60800e3126e36c87b5f08036ee6a80b,
+src/components/share/ShareRecordButton.tsx,217,aa6b057e58f67f25a86332a2316a8a7ad9be4e3fc08476a26f75b3b5e22b870d,
+src/components/shared/AddressBookButton.tsx,472,3bd5834527f5c2d875e03c1a209e723a8ed34163dc4b74c522505fc45d5242f9,
+src/components/shared/AppLoader.tsx,61,734e225c512e82847559045f4ad098207e24348117c9d25b698d87066f131858,
+src/components/shared/CustomerNotesBox.tsx,67,8faae3e84c986ff57c756667ad422b73b64f0739def5490c4a1c98454485a8d4,
+src/components/shared/PaginationControls.tsx,84,df8169e0718e5a7466179bd90eaeb79eea0020c49a367685bfc6f2bb7aea5633,
+src/components/shared/ProvinceDropdown.tsx,138,087f3bfa273dbcc77f881c7dbe8c4dbce029039fbb554d4ae1bf9eb43f915b67,
+src/components/StarRating.tsx,67,658726b98598b8f2797cd2e7597cd2e14006bfc52aaab5ac8f94d91f75e29021,
+src/components/StatementPackageButton.tsx,237,6a1afb21ce89c2faa4d3963c4c8c21057c521cc44b3c40bd8f31621a06b6156c,external-fetch; cache
+src/components/TrackingTagsMapLeaflet.tsx,133,86654c49f3c8b02c96f80418e62b602d04b9de1f365e3df2293876620fc9834f,
+src/components/ui/portal/index.ts,4,43ef67fc9e370616b649c165f57300340bdb91b25d7c270bc2d3e7fa2a088ca4,
+src/components/ui/portal/kpi-kanban.tsx,221,5c145ff957037f0edeed2406d854b52339184db8181aeb2e6b1bf3fbf9b368c2,
+src/components/ui/portal/layout-misc.tsx,451,6e90ffc8583ec46570fbdcf4848a6349b096a5576198d552875159c3e3705b1b,
+src/components/ui/portal/search-notifications.tsx,423,01fd7e20fb6d85c89403a686cb427f8ae368530f064944e112240cd46272d63b,
+src/components/ui/portal/sidebar.tsx,223,25f0e35e27fe55cf9c1bf9439a4f9b834c9adba4b52313eb22a9dbe497496eb6,
+src/components/users/UserAccessPanel.tsx,336,3b47fb04e091afdf12bd69ad136e1d66666b1a039c40d55112ee02072ec3b9bf,external-fetch
+src/components/useSwipeToClose.ts,56,55986eef94b8a76b86ad88f141d2ccdeec7467f8d0b2dad3d9d43254b176f603,
+src/components/VinInput.tsx,34,5997dd30439897251e5f2a6c4aa50272b608a7d21a714ae43971aab993822a7b,
+src/instrumentation.ts,49,ec8aea96b45ed43f4a2de7b2e8701e34f05c222384d466e5cc97b0ec15c9de2a,
+src/lib/account-auth.ts,177,3e1c006d964a6e5f6ad69c32194c60f7f7681ca5342e608a1a03ed6ea546867a,
+src/lib/activity-noise.test.ts,13,75e9f272d6715739b47fa3b9c1331d90d512abe3821fc6e6bf52868a8629c1c3,
+src/lib/activity-noise.ts,16,6a264affe7142907492e88de740968c069cfc18b2cff2e6dfe2558b5eb89819b,
+src/lib/address-format.ts,21,f17abcd3522325c4275694931546728a56d9da19676c10058a3b6c064af84387,
+src/lib/admin-auth.ts,61,94c495df93bd4285c892fb03b2bfbe68f783e834258ac854fb1fbc03d48e032b,
+src/lib/admin-counts-events.ts,7,3f61d9bd52ec0c0facad2e05eeaf8f6f27fc4284da0b3e196210240894348bae,
+src/lib/admin-email-logs-client.ts,86,902c936f2b567c0aaae0625c598dde58e0875fb7d43dd9677d9ecdb18b78492f,external-fetch
+src/lib/admin-inquiries-client.ts,196,a1170a4a5d7dc24a45c1edc2acff1543f4269996d8ac3dd31e170a886dfbb273,external-fetch
+src/lib/admin-inquiry-attachments.ts,150,972da960478a35cdf1b393ff2e8c0548df782ef32a8f5dd646b423e44ec55e40,unbounded-read; db-write
+src/lib/admin-nav-history.tsx,280,64cb2760e66f2014f66c7a4d48d28b6ed5bc766b0013172b92c4dc646aa165c8,
+src/lib/admin-notifications.ts,97,a99f26cbcff983c8e912a7c8b1adfa13db4e01e802e995a0fb712f8dc51d3919,
+src/lib/admin-order-assign-carrier.ts,295,a6b7295ec8ffd37726cca845aaef118bb8b534f4a65b455c51e7d9d4b8bcb0cb,
+src/lib/admin-order-board.ts,171,e9d3c8441e0bbf46db8cc43b75ce405e70c4860fe903248f8e357cf9dcfe3ee7,
+src/lib/admin-order-create.ts,229,9f6971facfdd9530232ae64360d1a70dc837bbfff95ea2b8e59c3a9a1a239511,
+src/lib/admin-routes-client.ts,389,8ec6d60e843ff04fbe016c895a7134379b20dde0dbe878946a8bc2f5042f752a,external-fetch
+src/lib/analytics-aggregates.ts,487,bff627c9e23a4abc034046b4aef26f3507d905df759f8c0cae299fdc27a91f9a,unbounded-read
+src/lib/analytics-types.ts,92,b6ddb4eddaa826165fe606307418934c9fa569aad57cf345087181de0791206a,
+src/lib/analytics-v2.test.ts,179,cb8dbd77f6009ddbe2fb9e3a5ff0fcb4c27ed416a2919649b6bc40dd7a58047a,
+src/lib/analytics-v2.ts,605,7b4118dde163a716bad149484f451edf83a60a1e8a0d5e01542dea3d4f808410,unbounded-read
+src/lib/analytics.ts,25,85789d5162bcea7587d9df9b4ad802ac7e68a9acaaf0ff4b0995c4c9db4f7ab4,
+src/lib/app-base-url.ts,55,2d6b8aff8efd2fc9a3b6f0a3443e2f3e79238600e134e743cca3d0f751cd3d64,
+src/lib/auction-locations.ts,43,fbb5ef293752ce5b317cd98548e39f49ce7bf4ab4b075dd6e5ebe7dfca2f5a30,unbounded-read
+src/lib/audit-log.test.ts,129,c111a8330fe490638a832ff559c8aa805be7fb0dd8979df9fde3bc9c27f84774,
+src/lib/audit-log.ts,760,e1241e7c287e4273ed775fc4d24d2b5ae529e5d7662bd9f378cc3ea7337292d0,db-write
+src/lib/auth-constants.ts,5,83746f339177c8592c5c05ebd7950923394295e7d4ae56a60109b39da1d69a69,
+src/lib/auth-cookie.ts,29,44e89e671d0089a87c7aa89e79fa694182af86e6d8f4ad5fc206eb5b744e5502,
+src/lib/auth-redirect.ts,72,f33ec9a8a614d8965807b20217c01bf37afe3691a0c1786c457cf080b448ef70,
+src/lib/auth.ts,243,6a5cc8325f680279bbba2961301676c4beffecc9bf78af715d348087e3522526,db-write
+src/lib/auto-rate-requests.ts,139,f4eaf5b6284531f0c96e7397be3eeada14d9e90e354b7412dbb8740e37a10bf2,unbounded-read; db-write
+src/lib/bill-of-lading.tsx,455,ed9668eaed6e2b503c1c49b33f964a2a83089fa897a6e6ba95632405e0b8092e,filesystem; db-write
+src/lib/billing-audit.ts,309,3d448485be085c7022c6c93f79da9a0c1fca66b2faf5b9fd99b5b81b52a98e2b,unbounded-read
+src/lib/blog-auth.ts,20,729f558c19f6ebc2c5a8963b00cc7bf35347bbffbc383cdf5e83286f45999815,
+src/lib/blog-docx-html.ts,170,8ffbf5a7559c5fedf91bf5872478090ac37d7c903c40c313b27318d7682da0f8,
+src/lib/blog-docx-import.test.ts,31,4222dcaf65bc2e1b1da5ab0c63ffe4462c5412964b6e303ce951e2745d0b7785,
+src/lib/blog-docx-import.ts,157,f81cdd75748cee265bd2ad3985b6ef03796738efcaeb0049f4877f5a36e278b6,
+src/lib/blog-docx-styles.ts,11,3408661e3580047bf99128c12a9f1826aaeca20aa53a6a5bebec21c898d6e4b6,
+src/lib/blog-draft-preview.test.ts,48,3f45c71cb4f1f4942f56f2ed470b45e32e6a5be5e98fb4a72a705c7200904bc9,cache
+src/lib/blog-draft-preview.ts,27,5a121ec2f24e738edc910b0216528fbf037a2c4eb5b432cf751134a2a9ccc4ac,
+src/lib/blog-errors.ts,8,0c21c4cab5bba5951b4e7681732a840d7597532c15eb3c5d4aca6383e2e441c6,
+src/lib/blog-heading-shift.test.ts,8,3a02b086da29047b30102a1646d70482b2848c331ee8585edbbe8eec5147d321,
+src/lib/blog-language.test.ts,62,0e6f9876fc4643d0da8b7096f574f3797a0fcce0307941b164de1f09b29e82a8,
+src/lib/blog-language.ts,66,648636c9f2eef3d3f2009e0ddec1cda8d4ec18841624a308be500e0e1e03c368,
+src/lib/blog-media-storage.ts,37,6f922b8fbcbf48c0df13db82d2740fd880a3bcef24cd1de69da62c7a0817f98d,filesystem
+src/lib/blog-publication-date.ts,32,36c5e58b60e9cce985ead2998ddbab5c06f3d03211a23da20bc9ab7eda06a083,
+src/lib/blog-share-route.test.ts,45,9138f284d25d82266aff6e64c7399860e14e0e2c8c67e849a9c6a907f9e6dad1,cache
+src/lib/blog-sitemap.test.ts,55,308c4bed4751d222f6701a39a6758751f911c6e6d94c7b623f2e73fc2056970a,cache
+src/lib/blog-upload-routes.test.ts,79,e57fcdd160f67c09b3ffe6bcade81dfda6e47f8436c703f6e617b247b03c7b01,filesystem; cache
+src/lib/blog-visible-post.ts,11,802937b9439d38260748505ef432f2ca81409056612c588fed3b96d6dfba3fe8,
+src/lib/blog.test.ts,88,924e52bf4d7eb58813e2374ec777c7238204bd98225c26fa6c2b723400b86233,
+src/lib/blog.ts,86,93264f76db166ea46f38559547eb32b89397ddf693caefc6979ddccf19635269,
+src/lib/book-now.ts,223,30e54b7a7b7c5ee0449b0664277f9c91f4f0e12bf46f77a1480164e16cffda4d,
+src/lib/business-day.test.ts,73,f46382176ea5e25e65627f42045b41d7faf14bc9867076a2d50145959623c03a,
+src/lib/business-day.ts,165,3ecd0c709bbc65122ccb0e1f0bae130ba410b898ef2eb7a8ff76fcf736ff8da4,
+src/lib/ca-places.ts,70,1238e21fa856f1cbb935847ae41d747b46b42521f185b9532db7679829768b06,
+src/lib/call-attempts.db.test.ts,473,151e6136752038791a277509343fcd3f1766997672a14934db1e93456f4e7b94,unbounded-read; db-write
+src/lib/call-attempts.ts,549,7ad3e51002fd1b166757cdb943c870482b3ef1bc5612d288e42dfb8500e9572e,unbounded-read; db-write
+src/lib/call-desk-changes.ts,20,e6a517fc36ad5c12ebf4458211f8e888ee033d318ca7146c490e53627fd86f9e,
+src/lib/call-desk-checklist-questions.ts,58,5f14f981585cbd97f04f5526abd4aeccc24f449844dffc0e13bcf45e7208b9c7,
+src/lib/call-desk-development.db.test.ts,419,9dac7d91eabc53b6e3f151fac03b630eb04bba8ce5abf26f605f55c815092f9c,unbounded-read; db-write
+src/lib/call-desk-error.ts,7,3a48f2968dc8d43a12c3887e51c5ef0d53c01050fb9db27d6c44209c4dda1690,
+src/lib/call-desk-history.ts,61,6a11a1f331f3e5eb1ddfc8e996927932689feb4a4ce2e6ecdd6499d2b66d7bc5,unbounded-read
+src/lib/call-desk-http.ts,51,fff221657bd4359950ceaf2279742aee064743e2927a2a721693ccf3694d1b6f,
+src/lib/call-desk-intake.ts,62,efd9ac3482e8ba064c9821508956b22cfa41e09164649579d09f7e65bad5159c,external-fetch
+src/lib/call-desk-leaderboard.ts,111,ea509241fa89db1e7be44848a8627e66344ea6fe363bf5907b10be6610bf9dfe,
+src/lib/call-desk-machine.test.ts,130,61680ad15a30c946625839e3080fa67186f350475d297d17edf530f560bbe257,
+src/lib/call-desk-machine.ts,164,4fda86fdb8ef2aa1094e0b6263fb1c76ed8373b0a0774e712affd7da37b4f310,
+src/lib/call-desk-notes.ts,20,5b522589e3b7feffbdbf1e441ba2c1ca7b32913bb0d8fc0de6caa2ef2e9d4e53,
+src/lib/call-desk-outcomes.ts,54,bb610a40b0e9e32a688abc385de1345ddd94fa6b47c8eb57effc614fd287fcee,
+src/lib/call-desk-pricing.ts,113,44d421d95834d279878f5661ef33b1017b5f5e87f3a0637a9afd85c3d0e058d4,
+src/lib/call-desk-rate-rules.ts,184,0e8e4bc863b22af94b130bcc70d0544897849fcdc56e1e8133139abbeb5aca22,
+src/lib/call-desk-rates.test.ts,205,4d98eac0b0c8774c7c73b45eb70375afd15485273ff21a1f5411572cdb7e9c89,
+src/lib/call-desk-rates.ts,216,1b4492ca955f9cf3ad56a6ddbee0c291fd1d883e13d5bd487f68d692eb2fdd23,unbounded-read; db-write
+src/lib/call-desk-reminders.ts,55,7376ca1017884652314642dc556feed3b1408a2fe15348344fe14d332d2bcf91,
+src/lib/call-desk-route-prices.ts,71,985efc4224213093a294a74c1f2182179cfc5b8f708a83e4f9583ec6663a4d54,unbounded-read
+src/lib/call-desk-rules.test.ts,65,6fbd800c11a138d30ba1409915a95771003cca14370990bc61cc7e26e69eeba0,
+src/lib/call-desk-rules.ts,40,b6bf1d6f4655d0d5b3fbda316019e3fc3263d241f39752118e2c83b99df30716,
+src/lib/call-desk-scripts.ts,61,adf982f8c6e458d9e53de9806b465c02bb064d10c907f4adee9e6249c941cec7,db-write
+src/lib/call-desk-territory.ts,74,ed3454704471ccfab552f765f0a37fba9aaaa6f3cd3867a2912e4e7b8c47d121,
+src/lib/call-desk-vehicles.ts,15,93a8e821e518b83853f26e6b642301efdb8fdd9eb6151956691f25a4b76c6f20,
+src/lib/call-status.test.ts,93,05c908ad6378194b47cbe46589e4df67bcd0de5452ee0ff6d927ba08aa66aa7f,
+src/lib/call-status.ts,113,513515bd75a4f52a3e2dfd4dc854476092ad70f27e9f2b1f590081c21916f75c,
+src/lib/call-suppression.ts,81,7b862750ba7be417d2e5e8ef73a422452907c18ea789ccd0205b03424588e09c,
+src/lib/canadian-cities.ts,130,e5b8266f0b59ecea21998d1fc95476735274ca87b828e358ff2111abc8c7c846,
+src/lib/card-fee-split.test.ts,15,5349dae4cdba26a1934610525622d6f9fc302329f10b210d7a6bb298a4239598,
+src/lib/card-fee-split.ts,15,5f337277f6370f95934223d93656827ddd4c40067beb82132fb76077e8e618b3,
+src/lib/card-payments.ts,499,dd47081b2e14295b19cdd427c6251a0264d8312612abf67e8e7a5afcbcfa21c6,unbounded-read; db-write
+src/lib/carrier-activity.ts,95,eb0296f88eabeaa4eba2e4d5f5b2e9124e2f59cb80562a5c251f4b8c96b4fae2,
+src/lib/carrier-agreement-setting.ts,28,c96425d56c34f46fcbc4dd8e36a2f96fd384749ca1641ba58ae26d26b039810a,db-write
+src/lib/carrier-analytics.ts,622,ba7f1fa6fd873252773c04f266175af11787ca08b1c13e9b5539d966cf2e8780,unbounded-read
+src/lib/carrier-auth.ts,111,7b25bf0d40feae8bb94c58f9ffe0439b8f3a86bd90c4e56b1102c7ba333a821f,
+src/lib/carrier-auto-ranking.test.ts,43,949034c36fc3283b5ae684783a1ba81d60ce76bf3ea704097e0176ddd333a428,cache
+src/lib/carrier-auto-ranking.ts,61,7b058073183215a06dd268e0828e51fdaeca4ed177375b57f193c5b81d5c8554,db-write
+src/lib/carrier-bol-ai.test.ts,170,d99b2c43e4fd62175bac626ca3ae30e3cf32cf4b901c5c4f57d876dac4925298,
+src/lib/carrier-bol-ai.ts,188,f029289887a065a901ddc9297a2d954ffa4e936b4f5c1640b8ff7eb8d706fdb5,
+src/lib/carrier-bol-details.test.ts,18,b70a9ac901979a51c5971da5e763be1e2560542062c8977ded0411ef0c4506e5,
+src/lib/carrier-bol-details.ts,32,f8c926a79aacb9ae0635f8a9913e5ea09ad3ef537ee7c948f1c895fff52d4638,
+src/lib/carrier-bol-extract.test.ts,145,98d820c316ba0df1e35ab92ea6cf02b7216c10ea439b5cbcee8c0992d5dea341,
+src/lib/carrier-bol-extract.ts,352,501030d0bef9da2ceeb83c322a9d829538cc4224bd6ca71fc9e47ae17b2a32ac,cache
+src/lib/carrier-bol-import-store.test.ts,58,017afb65e3773c665475976d2296f667280b2fa47fdf259dffa4377190f70c64,
+src/lib/carrier-bol-import-store.ts,30,7eefb92dd31f22e5ae5c4b2de58051765ebd2e2141c4c4e9128709ed669f7bd2,
+src/lib/carrier-bol-import-types.ts,54,ca5f3801243f40036309f7f0dde59c1b0204a9edefa2ee8bf245e2bbac37f85d,
+src/lib/carrier-bol-layouts.test.ts,74,4b809b26088f3d8a3b46dd3b3bab7e5af2742dc8e1f904e11bea29aa1e9cb1c5,
+src/lib/carrier-bol-layouts.ts,96,71f204c53ac600c05ec492c18cd1197eb826472d1f2c55738b49db01fd858aca,
+src/lib/carrier-change-po.test.ts,135,c62e3b41ed90fadbf49e60477742c119238fafc22bf92ac75f4b79140315e3c9,
+src/lib/carrier-coverage-ui.ts,34,46f25393ba50f0788f183854328a81d04b9b9caf69bdf9bf01a9223025be8c03,
+src/lib/carrier-coverage.ts,250,03368c4dc74cc2d8760d95a853fd2ed54f1e4144b92aa2932318f096f5227fbf,unbounded-read
+src/lib/carrier-dashboard-config.ts,31,de6ac6df8455f8ce524b3e5981ad50c7d326822a5c324d98b9d2c036608d392b,
+src/lib/carrier-document-types.ts,35,3aaed4f58473ff3571d8fed1bfa7defe12e7187c0528803bdaf4f522d1213404,
+src/lib/carrier-documents.ts,110,1a71b42093f3b198bef3e481b1ec4e12dcba428ac83c8d411125ad54a7061eb0,
+src/lib/carrier-features.ts,6,f1221aa10fbe99da2f9bc7cdd02e5fc7f1fe4f4c96bd383db087e548ed8b9adc,
+src/lib/carrier-grade-api.ts,69,c07935baed1fd345951eab3dcad53cd211279c2137663492be37a514da9a7cf9,unbounded-read
+src/lib/carrier-grade-hooks.ts,72,d206fb3836d3267cccfd2751053594a035231c3dc641090df29632c2cd824f0a,
+src/lib/carrier-grade-jobs.ts,57,afedc1d592cea5e69a682f6ee94a8dd06c65b3cf55254cedd27fbe0fdb8fc1d3,polling
+src/lib/carrier-grade-store.ts,373,3c732d790a71b7a3e6af808d7f646dd2e502b1355a1e9eb3da10138021a98f65,unbounded-read; db-write
+src/lib/carrier-grade.test.ts,223,d8f61b98324b34b517c0a81aa0c0ae81878f134e3d3f14d9b8f7bae4cf140748,
+src/lib/carrier-grade.ts,346,7f470d43d94e4a68aec17f7bb8fe9ea8fe91dc3ebe6db88a0ed63df66130e72f,
+src/lib/carrier-id.ts,15,30ecd18ffe2b6ed3e4c0242d43f50d4b2879a3ee34517175db28e730ff78ee6c,
+src/lib/carrier-invoice-access.ts,30,88f3943388021112f05fce86d952dff2e09758f603da185a5a00f14c9470b479,unbounded-read
+src/lib/carrier-lane-rates.ts,158,ecadfea89f6ff88a53005b14d9d7cc207534de0a68183c39b59a3f243d3d7a2e,unbounded-read
+src/lib/carrier-lang-context.tsx,71,fe2878d1f6538277c26eb3080c35f35db869a65dbd3406e908f24bce0e95530a,external-fetch; cache
+src/lib/carrier-load-detail.ts,107,0f147f11fdc2eb0248648cb1239deeeff0890d57eda976a2199196368778563c,
+src/lib/carrier-loads-filters.ts,135,64f2c9c39805692bfc60ea5d8eae29de206dde78633278e0dd4a043e58427ad5,
+src/lib/carrier-loads-kanban.ts,42,86277387985947800494cd3ad61d93bf6c9d2064583192129ce2526070935a53,
+src/lib/carrier-locations-api.ts,22,1e563e13cf75fa16933d00a29d735122a4e0095797437859770e4b1f1068fdde,
+src/lib/carrier-mappers.ts,173,d41393e14a4d0a1aa0e7cc9d3512e870cd78efd3ad86257d78e6a6a508fd553f,
+src/lib/carrier-nudges.test.ts,18,405c26beb550a0350a2a48d3d3ac8a2a6b9f467cdcd20036acd482f50054eb8f,
+src/lib/carrier-nudges.ts,338,16ff85b5521b6abce265efc58347f5e96c24c900036da4ec795d8260b7d8a58b,polling; unbounded-read; db-write
+src/lib/carrier-onboarding-fields.test.ts,36,353e08f9a4728d0b48a2911ccb3195879eb1f1044c08f85d59de4505d46317f8,
+src/lib/carrier-onboarding-fields.ts,165,58b1080b0d0864c5f9de99f13ebf702b180fabfa36f28b43fd1d2c5751ea1ca0,
+src/lib/carrier-onboarding-http.ts,15,958d97177de97e52529f36763b54b4384085533b1972c6346c6c06ca0518ca9a,
+src/lib/carrier-onboarding-jobs.ts,50,3a95fdceecfbbed0c9cd7f1e90db0b97a34fb60010284a5bbd2ea4b3d8802cf9,polling; unbounded-read; db-write
+src/lib/carrier-onboarding-management.ts,67,e69610f58632f63c66dc385c68b320e6dba46ad83d0819c134d3c71d3ee606a8,unbounded-read
+src/lib/carrier-onboarding-pdf.ts,556,48584708da2300709eccd1a21ce1cc4b208c2f4012c0f700d9a38d1ed43cfbec,filesystem
+src/lib/carrier-onboarding-rate-limit.ts,11,c21f2c5e674964afd5ad532496526b0905fb677468efc57d125c794fb914d0d5,
+src/lib/carrier-onboarding-storage.ts,95,a8f348691979e5b379f422595d0368e55ab8735d15ddaf44dff6b03db800db71,filesystem
+src/lib/carrier-onboarding.ts,581,2253cf5c5c3507486050b379df65bbc3779f3ba9eb55a0e21c1aa533ea27502a,unbounded-read; db-write
+src/lib/carrier-pay-to.ts,19,e14427025a54c6e3584540bc39a8096f66af39a1ebe85378e7d3ff13ce47cc0e,
+src/lib/carrier-portal-labels.test.ts,20,2fbb497c8b45f03de8cf97bf426a88f8d600873696ccf57a1d73983653ed3edc,
+src/lib/carrier-rate-display.ts,85,b66facf223efff3d813840fa71a54454b242f578da33cfff580c4eeef23f0a8b,
+src/lib/carrier-recommendations.ts,167,eab6c30d7828a197d9906662f3071199c7837373d23f50e537ea14dd91572943,unbounded-read
+src/lib/carrier-route-quote-validation.test.ts,39,8cb55e67e227cedcf3b56afba7fa8bf932d57848f4869773323d88d50c5fd7ef,
+src/lib/carrier-route-quote-validation.ts,148,e8220ea4ddd565ea748eac517baabf44c0895ecfec84533c9295a7b7e7dc951d,
+src/lib/carrier-route-requests.ts,409,546f912c1231dcb613a5cb71554b467ceec8e76e45bbba9c1a872ea1342caae3,external-fetch
+src/lib/carrier-search.ts,137,c57db14a65e4f4b82503e7109541e1bb6c4ef4fbcb2304995428cfca92240f92,
+src/lib/carrier-soft-delete.ts,46,a8a7620c8d4229a55191296f0e79c1f0200a24c7d410fa02a6fccbe958a5d1f2,
+src/lib/carrier-status.ts,88,e5b44e20f7cd1bcd24214c4732f16ab49c475891dd645e4aec915b5f327bb921,
+src/lib/carrier-user-context.tsx,63,819d139d998635f090fb66c9f0deed3ecdd2aa5dec8a86e690fc71682e3fdbcb,external-fetch; cache
+src/lib/carrier-webhook/actions.ts,77,7b2e37bc399cb4f083e44f3791a222b0a79251d07abc3f8aabc9e10f237f4b19,
+src/lib/carrier-webhook/auth.ts,4,c9d70380c88508bea993e0800018dd41891af3a9e54bd578f01cec58edd5d580,
+src/lib/carrier-webhook/dispatch-admin.ts,51,8491c1fb616d7ddb44f9e0c87c45d07824a0e2813771707ed150678726dfc42e,
+src/lib/carrier-webhook/get-carrier.ts,90,d1bbbab9b07998a4b9799a251f112cc7f0fea152c6717e8b4028056abd24ea18,
+src/lib/carrier-webhook/log-payload.ts,42,b0e04a980d0d44975b516adc161042f4a1b6cc7364f7f402584eabbec226e26a,
+src/lib/carrier-webhook/normalize-payload.ts,214,77f0258bb25919844b6ff533ff47f68ecc35cad68704f8f82032c3e9951df401,
+src/lib/carrier-webhook/upsert-carrier.ts,345,4bd72733d332f8ddbf6380a5bfa6600b09e346ccb3d50201201c4168494ec344,unbounded-read
+src/lib/carrier-webhook/verify-database.ts,36,6c0b1a2e31e6a570a1e0b75ae4a7c8189f560bcc212431b8f175cdec05be14a0,
+src/lib/carriers-api.ts,243,3982dfec46be3eb5fcaf2cca1d7477a5579d5721b1a0d160ff4b4ab47b94a88a,
+src/lib/city-geocode.ts,210,8d6b61e27dd6863447fabae461f84a8a0ac0d1ca8588e585f9a4840755d199e2,unbounded-read; external-fetch; db-write; cache
+src/lib/config/canada-tax-rates.ts,39,a4e23450ff3092d10f9c3579d532d7a47f1d55737419626c5f6338663c905cbf,
+src/lib/copy-inquiry-documents-to-orders.ts,196,c76f3701f4d38406e1e5f576cf908a4c9c66c94a254cb524bf8e68e74fb66fb8,unbounded-read; filesystem
+src/lib/copy-shipment-details.ts,139,22b619520ec179040b078f120e921e09340cd08a42b4d23abb11c3b34145e26b,
+src/lib/coverage-backfill.ts,169,6a45c78993d30237bcd41846579a1c0d1fab8b50e8e6cb298cbcaf9a6bb875bd,unbounded-read
+src/lib/customer-delivery-prefs.ts,35,eee96e7bd41a70dc18c48de3b8095a48cbc5d830de838a4c583e28d8da0a58da,db-write
+src/lib/customer-notification-recipients.ts,273,f8e0e42c84637573f03300042f911163bfda9a656bf71f5f20e2d95f3dcb5053,unbounded-read
+src/lib/customer-payment-terms.ts,105,ed289ec0ef4c686082403172b0d21258cdacb703abfff1d9544b33e392eb3674,unbounded-read; db-write
+src/lib/customer-portal-access-email.ts,93,ee1a186b2d79e32980b8b210bf57a42fa3de05a9ab49312deb1f5c3766fb8d69,
+src/lib/customer-portal-exceptions.ts,51,09098490ce9f099be3f785e59368b9f22373ff44c9e54cc104955a1ce7498c8f,
+src/lib/customer-quote-notes.ts,165,2f5381a04e7d2c9225c79ef297da8a85af1a429b74e84e995759e00223a3c20b,unbounded-read
+src/lib/customer-search.ts,124,902ef2759b4d7d00c57ed1e4e4f53d7ea2a4db4e7dabf5f930843544d9021459,
+src/lib/customer-webhook/actions.ts,78,ba1ea5bac01e91b3dcb260ff5c2f392389da58f2234991c9a26c4aa77785bd4a,
+src/lib/customer-webhook/auth.ts,4,ea03d80101e2e28aa30bffb0b1ffac90b73346671ce2a58d69f541d40285f8f0,
+src/lib/customer-webhook/dispatch-admin.ts,51,e2a185cd573019e6dc031c239a8fa8b7a50095e5912af3ce59a8d6defc0f18db,
+src/lib/customer-webhook/get-customer.ts,88,7b4c73cfe2e453a71e69eadeb31a999f2c9f74babde64173ad734095fd5e1898,
+src/lib/customer-webhook/log-payload.ts,42,d5e1e168d9b21962542c1b65437f37f9b1a538c0761961319c7b26f3ca413b70,
+src/lib/customer-webhook/normalize-payload.ts,209,4260d5f053d727584b64a657d07b9cadab73fcf4562fea8160cfa291228185c6,
+src/lib/customer-webhook/upsert-customer.ts,382,2d41f336d2711dca8e96aab2750f1230a4c3365b71fcf5e85e92544355335c75,unbounded-read
+src/lib/customer-webhook/verify-database.ts,36,6e715cce05f29426eecf9a4ccc37ac14861999234446646527ec091b6e5f5027,
+src/lib/customers-api.ts,324,ab7ab75e53c376886abfa8145f32d3ba6f5db78cf9e4e9b21d488638c49e9cd0,
+src/lib/dashboard-aggregates.ts,55,d1c2042a371f982fd3683256823e29b830bf6267913fb55feb5a79abd65a8f90,
+src/lib/dashboard-api.ts,139,918b815ca4f64a5deb84deddcfd6467d61d7fb43886dde09976e9f383f49816a,external-fetch; cache
+src/lib/dashboard-order-filters.ts,37,c10a3dee6dcb3b0c07a4b03319b3934593c9aca7cb58eb1b2d8d7cdd489ffb4c,
+src/lib/dashboard-overview-api.ts,84,64d1090ad4c6dad606d2ff176d5037a666c29a69d2f7298e035451933d13b0af,external-fetch; cache
+src/lib/date-validation.ts,43,61a4f97d54766bc532bfedd4ae939c2d11a23d97f9f8bd52c57dccd499ac10cc,
+src/lib/dated-document-id.ts,45,c2dd56c5d57055574af399883f810ef1a45e00db9f7a189237bd04c646819f1c,unbounded-read
+src/lib/default-theme.ts,9,07af413a1a034c562f592df3e0a2bea4a7553abd6949a0cfd2d4f92f7afcbb7f,
+src/lib/delivery-promises.test.ts,26,8d329f8d72d19ab5db727b5a756cc5c001769cda03b6c9fecd3735f582355294,
+src/lib/delivery-promises.ts,308,cb7470b60c34f96583e9c6875b7e6a320c46e27207a7fa37c6647bbee0bc2de5,unbounded-read; db-write
+src/lib/delivery-report.ts,85,475b8098f4548279bd92b931948fba5877c1598052dec5edf6796a7546cb45f6,filesystem
+src/lib/developer-auth.ts,93,e4e33d8d7b4e88370e5dda250dcd6527e46aeb4ee9f175d61418d047d839e641,db-write
+src/lib/developer-portal.ts,23,d76a7e97fce064b7abea57859e68f038579235ecd694c16055d908902c033b19,
+src/lib/dispatch-customer-details.ts,13,6e6d80897c7db17f7622fe4313f73b1815da42c27cca9e8c1cd5d898e1f41749,
+src/lib/email-brand.test.ts,99,1c2cbad75d7640c8b0b9ca2fe7d7b3a486f90f2e9556487c308c0651fafea521,
+src/lib/email-brand.ts,448,7d3b03ea6b38213547dc9dd35abddc82d798dfccb3170e5fe17a0cb629d93f71,
+src/lib/email-language.ts,22,13cea90cc174c41b51f1ea7a05be55524b0122c19402ce7cf29165e8ee2caed3,
+src/lib/email-log-types.ts,39,00961eedc577967fe67822296d5c8e4a1f2ca7107ea6b2de8c319fe6ab6ebdfb,
+src/lib/email-logs.ts,328,609ffd2162e2fd8b52594e83e6d12e8a4250a30f6998042b321cf4ede84eefdf,unbounded-read; db-write
+src/lib/email-service.ts,297,5f570cf4d7890b1e4b8e64865744b39f4c24564f102418948a0ed38f91d82ea4,db-write
+src/lib/email-template-defaults.ts,902,6292b22fa08e69f63076f0f2ed9c1af73579bd60ce96308a4a5fc8b2d3d99d88,
+src/lib/email-template-fr.ts,294,8eb1cab85629209b924a8a3fade96f0bb72400a2e24368f9397083dd9607f23b,
+src/lib/email-template-html.ts,142,395ee766b5f51477c6fafe628e7b50d379d28ffaceeee5986a0def203a2c1a2f,
+src/lib/email-template-labels.ts,20,cdf3a415079605d4e52011682c9e67aea08f135572002f3f418a2db7d51fc3b4,
+src/lib/email-template-renderer.ts,307,e25ed7dacef9216bd5a4fb4c3f7df40a0780568944ccfc8eb87569580c89a481,
+src/lib/email-template-store.ts,90,f849bed40eb2861bd7d8a6ea82ec48870ca7d76dd2dafb572761f6b9c935bdf5,unbounded-read; db-write
+src/lib/email-template-v2.ts,378,4625f07550ba81e6ff70f2572fd17081861fc17f3ff4be8fdcd597a144fe65b7,
+src/lib/email-template-variable-catalog.ts,67,a3f10527d96c7eb00abc9f23c79948605ed0ee4bc55d7f811fdd63f1bf7d6d82,
+src/lib/email-template-variables.ts,213,e330910b6388ef2996e17ea7d2c997185b2a4cd2ec50f3950472461496d74449,
+src/lib/email-template-vars-helpers.ts,33,92f69979aaf560fb7640046349db971f2d1c20267b82e85ad061720d1671dacf,
+src/lib/email-templates.ts,19,52c1542b65495b11fbb2c1495d326cde627179266ac213b94be493da8ecfde9a,
+src/lib/emails-webhooks-fixes.test.ts,341,ee7f281f747c90aa5c8a89f653048eab698377d3303bb2c33d7b897b4988002f,cache
+src/lib/entity-analytics-types.ts,105,61f11a5feae7273c5ed8b8317baa9d4d0fe9c3a222c8ae7eeecff9db03e3e59d,
+src/lib/entity-analytics.ts,895,a7e5bdf9a31a6ab075b754095eb816083cde88aa5843d4559a6e6c9247d44a9b,unbounded-read
+src/lib/entity-cleanup.test.ts,92,e8bfad35b49d3ad6b76909bbb77c29881c7a63342e02ba3c1c1b67d517f07e96,
+src/lib/entity-cleanup.ts,687,4b384f8d17b771834d270eaeb3e27a7d6c25f96d2d3e63e716b977cc88bbe797,unbounded-read; db-write
+src/lib/eta-label.ts,37,e61c96395f8e1890ccfba5f8c9bfa8ecde6f1f226a1be7e3f441bd54fe53beae,
+src/lib/exception-resolution-handlers.ts,214,8514177a346c6972c42c9329614d2a574924a02c18a5d13e299a1af284013a63,
+src/lib/exceptions-api.ts,46,353fc18c3ec3fec902d42969466cb8245e4969d7486a00bee38033efa4644c80,
+src/lib/exclude-inquiry-carrier.test.ts,330,0b352457032e0fcecadaaee89ddcc7abc0cfc85038c81ebcb017b4cc8ddb637b,
+src/lib/exclude-inquiry-carrier.ts,161,a6a509d29c8bcb48638d64dcbba8387b8831065991ffd19d73260af96387c869,
+src/lib/expense-auth.test.ts,22,f3cdc811d2424c50398bc304fd5876ca0686aaeb3920904bd2c4bc57a5113b49,cache
+src/lib/expense-auth.ts,13,f8cb6b59aaf9187f1b9e5b5c9134676dca37b0fa358c445eb4b21546d53ab12e,
+src/lib/expense-reports.ts,107,fb527988e11a25933176d21815d27219599cfc98133697b874f8765dd0838c96,db-write
+src/lib/expense-storage.ts,34,e1af38c283640292016660a2f6fad93b1c965dee4858d3a737c55293bb294454,filesystem
+src/lib/expense-workflow.test.ts,91,d536ed9e075ed5311a11987310272477d3b1e2cdf4ff71089904feaf7080e5b8,cache
+src/lib/expenses.test.ts,78,88e5c49531790911f4590c19cd6c0c9c5ba8c4b3d2af4ff3386daac053abd56d,filesystem
+src/lib/expenses.ts,104,db08ac126a4fc784b34ee5650cda6898075f03a34c8d1e711ef142570a53ed09,
+src/lib/finance-filters.ts,58,a76938b682e78b993605bcdc4a5edd48948b7a38f4f125273cc42ba2d12c11b6,
+src/lib/finance-payments.ts,306,f84db61e440f895707b64d9e5ccbae77329552f011ee2d04f3af98e0d2957f38,unbounded-read; cache
+src/lib/finance-sync.ts,697,b0a86da735af011e21a32776839004325d3feaeb65744d4be69e04cd83a90505,unbounded-read
+src/lib/form-data-upload-file.ts,58,f45b80e335b475656e7842becaff2bf9834e295adef1404745987e88ca896e5b,
+src/lib/format-day.test.ts,43,e4c75430aed2c67d70a50e3058784e21b8c2a755c99f3ac29e0fc995fafc7042,
+src/lib/format-day.ts,43,59df45426daf518d379e9ece225fb1dae2354be44107f07eab22c3dc42065359,
+src/lib/format-stop.ts,15,f7dd98e370504eadc9cbde9865198a12be4e64add634d5103e6e935e68aa954e,
+src/lib/fuel-surcharge.ts,39,73a121c4203d0a17a68b0839525e6abc0975e5b4b1882faf1d10b65ea78fc6ec,
+src/lib/google-cities-server.ts,132,2d743ba53672b96902b42fb4f1d761232043b185417394dda790262d80f0391c,external-fetch
+src/lib/google-places-server.ts,242,de2ee9d54f8ab32c3507e4e8f8e24bff762f6844ff9c7bc34c3380e52b94b2a5,external-fetch; cache
+src/lib/google-places.ts,287,f0286496c271dae828ace048c01331a306726c5793207d07b0d6365d42104513,external-fetch; cache
+src/lib/inquiries-api.ts,277,f112ab8d143c45df0037ddbc7d666f40204eb62055d655855c8464733af205f5,
+src/lib/inquiries-table.ts,305,3e6e692bb5baa2f7f4155aa4c2ee158afab583946752f7b7edf108d3e92a3124,
+src/lib/inquiry-attention.ts,175,eb4dfe28857d42be928544c2f1eb624f6fb6ddd12d852c3d9a170cd55468c373,
+src/lib/inquiry-carrier-lock.ts,32,040299e98b6e9a9dd61cf4162f720780d47246fc139937bb07b257aa21b6946e,
+src/lib/inquiry-delete.ts,77,95f874db6c9e2c1886f6134e5a528efb951c564887f288ac082594f254598a1f,
+src/lib/inquiry-order-carrier.ts,84,f46ff33f1c37095815fa8e589c6463b8ba71fbeec3824b219e74ba704f608f20,
+src/lib/inquiry-rate-quote-from-sourcing.ts,242,4e0e55869e215a9b4578f471c75d8c7331391e32d0ae185ba9a9f3dac457b1c0,unbounded-read
+src/lib/inquiry-rate-quote-map.ts,95,09eb906dc8f7df75d8d06525c6477a9a3fbd1fa089213532a035a67c9a2d7d5e,
+src/lib/inquiry-send-quote.ts,294,b58306449bec6161f4e1d768cbd9b307cb97ff8e955e03a3224895638dca65cc,unbounded-read
+src/lib/inquiry-webhook/actions.ts,66,8bc577d3aa16a03902695cf3ed1ecd7a3d999838b23d3beb15439bd4534f4aaa,
+src/lib/inquiry-webhook/admin-create.ts,534,df69bbbaff6b0ff17bbfa2b9b2fb1d3c8bd748e9bf8a495c3b0d085f0baa7d06,unbounded-read
+src/lib/inquiry-webhook/adopt-bridge-order-ids.ts,187,ddb3a0587c52a6858b3d18a538e19cc91f2a1378965e9a5458a5e82ee0e4f8a6,unbounded-read
+src/lib/inquiry-webhook/auth.ts,34,a38dbdbd62d434da80da4dbfb5494b76aed526c2004e1d5da42284b28d0371f5,
+src/lib/inquiry-webhook/bridge-ids.ts,17,ac45406ee3bb8011d79d8241be82c9b3744bf4eff59af66c339a4a045e1d120d,
+src/lib/inquiry-webhook/bridge-inquiry-id.ts,76,d6199c7d75f5b15ae1ca81c018d4865c7057fa0a3e863c18c54ee2257e36e767,
+src/lib/inquiry-webhook/bridge-pricing.ts,43,a71afae3c492c54991ba176220c1ae74007c0a5b10e4f876c8491a69e0bb55c5,
+src/lib/inquiry-webhook/bridge-status-map.ts,59,8cd4fa20dd1d150bc776e256ab10cad8e78b7128ba6c8aa4927cafe40a71eeb8,
+src/lib/inquiry-webhook/convert-inquiry.ts,354,ac5cd9ec1f55e64391c733df0bdd5bba5c85302bb039a0a5e2c97060f787306a,db-write
+src/lib/inquiry-webhook/customer-create.ts,387,e845f9c1289baa41ff7c117da75a882ecc76d731f5f5ca8a9fc3c869ab4819b3,unbounded-read
+src/lib/inquiry-webhook/delete-inquiry.ts,47,b0a8e91fa5428f95f8193b700283fcbb57d033d4e72c20d4ba8de35e38254ad4,
+src/lib/inquiry-webhook/dispatch-admin.ts,174,2f52bb0bd8790da071ecd7cbaa822c327234409a423d6bbca0b9083ec643b4d7,
+src/lib/inquiry-webhook/ensure-bridge-route-carrier.ts,47,d6d23ca5d1d9cf9d249772ea402a7a6f8a4d8cbad07a48842e456d818c7dc179,
+src/lib/inquiry-webhook/ensure-contact.ts,172,ea356e491434e9742d2fd3fb3c9115562c69b1fec86f723dc1de93d62e16523b,
+src/lib/inquiry-webhook/ensure-customer.ts,262,edb31fa2582fcfd35b90deb42652c7e9218916147b88302fead3733421138351,
+src/lib/inquiry-webhook/get-inquiry.ts,39,2ff535463dd57c5c9ad53ce14ae86c3123573529529169df5895d4991b1acf60,
+src/lib/inquiry-webhook/lane.ts,77,71b2f6b75e78957324d4bb4c24250039f0e450024a96a813698912ea6c2972b5,
+src/lib/inquiry-webhook/log-payload.ts,31,ac56fc37df5afc0bbc1e9660c1f3962d45f8d17f5e7ff11a31cd47e4f7e30e44,
+src/lib/inquiry-webhook/normalize-admin-payload.ts,210,021d6a1e18240c95f8619a3e3b7fffb17511a04a774d9e06326c5397ec26cc8a,
+src/lib/inquiry-webhook/normalize-customer-payload.ts,76,fd75a6fcf82fa63823ddaf7f93b692eee4f298d82cb6ac81d0b5862f0c9c37b2,
+src/lib/inquiry-webhook/normalize-update-payload.ts,175,dfe09f901675bae96e1b5efe1659dea0035fcf68f67bf1836a2b1d8e32badf29,
+src/lib/inquiry-webhook/pricing.ts,199,b4563e9fdde6df785f86d0fbdd8d566899a0d1592b5e908d103470df65ee0db9,unbounded-read
+src/lib/inquiry-webhook/quote-upsert.ts,134,c4f2c26aa90473046baccc3d6661713b8ca775c37fd429b2503910e25a36b9d4,
+src/lib/inquiry-webhook/sync-inquiry-quote.ts,108,a8e8e12a87fb1799b1074ba96564a7240ea22369d21cae3b15998e3a83589fcf,db-write
+src/lib/inquiry-webhook/update-inquiry.ts,362,78f216123c0d6482f1ba60199bfdebc0ab4ff69506480883e4ae295b37e6254a,unbounded-read
+src/lib/inquiry-webhook/vehicle-type.ts,48,80bdd64fb8bc04a15bec453369c33bfd3845809488d6dc796aeb46087e8633ba,
+src/lib/inquiry-webhook/verify-database.ts,36,6d928b314fd213a5610e77d620bec672ede9031415ff47c0bc296e61c1a07c5e,
+src/lib/invite-cooldown.ts,15,e2ca455232d119b22111a30072ef2abe330e7baaf13ee4bac4fbaa4b2191981d,
+src/lib/invoice-amount.ts,91,24c8788e6492fc370ec6f21502ebb521e728e27bdbb5c6bd62e8236b1fc5f90c,
+src/lib/invoice-pdf-document.tsx,141,88dd6922ffb5531a5011a54400cd2ca04ff9388059e0a9ad8fc65ef21f68f9b2,
+src/lib/invoice-pdf.ts,226,db1e74a92ac7dfb6878817ff2bfc16808de9adf8438b699afddc62c95ee21296,filesystem
+src/lib/invoice-reminder.ts,63,529cf9f35cfcc26f645f0fcc5d707a49e914f5a0d7c2c2a4ce16ece6e0459243,
+src/lib/invoice-template.ts,203,8e564421646dff78a83daf377c04e0c317dd7140f90829ad0cc32b22f05607e7,
+src/lib/invoice-webhook/actions.ts,59,bfd4cee828c71966341f55265d15a4d64ab977b3ceea67a11311d080d42ae0c0,
+src/lib/invoice-webhook/adopt-invoice-id.ts,73,1b1f2dd959d3a8f643b4a085a8a2c55a53f68af6c50ab57e8e8a5e4858572fd8,
+src/lib/invoice-webhook/auth.ts,8,3ef467034247a862ca4dbc239b66b6c3a3872ea183b94bd98be4f24aea87ef96,
+src/lib/invoice-webhook/dispatch-admin.ts,54,eaacb5b0ff4edc2c0146eeac42596c8c7b82b30a5c9c61234dc44cb699457762,
+src/lib/invoice-webhook/get-invoice.ts,35,088ae0e9ee99ab3b8d4e0ffb38b03b8d28dced86ecdbc580eb832f09e651f79b,
+src/lib/invoice-webhook/log-payload.ts,21,e2e102585d8a794e971d66ab0bd6fb29fdb3637904e277dfae45b8d2ec01aa5b,
+src/lib/invoice-webhook/normalize-payload.ts,137,75a1346a207a961f73e76cfd7c5affee0b1fbd78d95f9a98f81a0d966f0c63e0,
+src/lib/invoice-webhook/upsert-invoice.ts,380,11c3ccd957ea294fbfdff73f8deb73d30db710e8aac8852aa0c0c0b7d2a8215f,db-write
+src/lib/invoice-webhook/verify-database.ts,36,48a31c70c553544885be305477a975d5b73f0680b72737d48bb92d5db8e5103c,
+src/lib/lane-city-key.ts,182,83cfad3a28ebf58667fdc80d2d3f67127926da290f59075a3b8fffb44217c8e4,unbounded-read
+src/lib/lead-profiles.ts,286,9212096183256810ff5c77106209856054a1550dd3920f69be9ec2f5b18ffdc6,unbounded-read; db-write
+src/lib/lifecycle-emails.ts,718,b768d9f339155f60d54f707202f7c0ac9206bb14d8bd21442fc0d261869f79ac,unbounded-read
+src/lib/linked-carrier-reassign.ts,463,dad62909a9449c481234c7506270ae894203ea39271678402ec36e730af67d29,unbounded-read
+src/lib/linked-customer-reassign.ts,399,6853765a3acb7b935698f3c6418b4e8b0fb585c743f65edadf49daab5b5ade42,unbounded-read
+src/lib/list-page.ts,28,39777c32dd281476d512ab30a5e672f969785184c128bcafcd15804d896bb395,
+src/lib/list-return-url.ts,42,ea30bb1c74c1b9918eed8c9cf708a884bfb54d10eb143e378d9da03da528e428,
+src/lib/load-total-guard.ts,84,b79e0feb5942084e4b7e083c86860781c6e20394aaaee91cf361309d33ee0b2c,unbounded-read
+src/lib/load-total-rate.ts,27,d2249f7183219354430d496473c4d1537fd44de9a338f55696d4a29a20894813,
+src/lib/load-total-response.ts,28,081a3e5af119b1ebc58199f611c1919c05bf1966255a2fc8d5fac7052e989729,
+src/lib/location-normalization.ts,235,477f8d7049b9fc9b7a43dadb26fc05ca1b965aad2e52c794632b83e5e9df6060,
+src/lib/map-coords.ts,250,1bf031eff30d0efc76f4964949bd392cc0736aa9f45e042332afd37b4b75e49b,external-fetch; db-write; cache
+src/lib/map-route-line.ts,153,00405a25f97ac0ff430874da97d36c6120029b2a74b847edaeced41f178afda7,
+src/lib/map-wheel-forward.ts,34,15f496c566dac85ad0cfb24ff47ced2dad748c06a965054898f89d0fbbf9868e,
+src/lib/marketing-faq.ts,89,b269786298c4094b3be346d8691eca62ce224d28da65afbf75b92843e2e74adb,
+src/lib/marketing-fit-header.ts,35,8afabb872041f7b1529693b5982d6c38789e74e3c438a54698ab4b819bc68b6f,
+src/lib/marketing-legal.ts,308,ec47db943a374dc567ef87df083f3c95a39457823e3d76dd733c220a785674eb,
+src/lib/marketing-public-styles.ts,7,ad7afbbca565385ffdbf748b3b09aa385b8c3dd6809d9a6106d278a9134f34cc,
+src/lib/marketing-site-shell.ts,108,d6b1a5772fc726a15eca5ad6590df344160a75a40eec7ff8f7429f2d6745998d,
+src/lib/migration-repost.ts,58,9d4cabf19d1a5d836c64ee27905d96409bb9d2d21f342d56a4d77785b16d52c3,
+src/lib/mobile-refresh-token-store.ts,92,ebc876506d70d34a34a23cce76710edce73464eb780f9f57b2256561c5e3db67,db-write
+src/lib/mobile-token.ts,107,b18f9c16d5170689de9a5e073c59dc512ae531c924f84e9611b78a3040809541,
+src/lib/my-customers.ts,44,80fa20f1a2398a0a9c1d9547c6a0f520ab32b2e72aa2c696d01b661757674a7f,
+src/lib/non-running-vehicle-messages.ts,66,b1f27d726e8dbbc80061bf6483c7e1f8488880c98be74a766bd6d2a74b26f6f7,
+src/lib/notification-switches.ts,120,a209e96e6f9f39cd58e216247b312a4494f0a07af157e55103d9656bdc55d8e0,db-write
+src/lib/order-card-timeline.ts,171,3ae89f1fafafa40fc229536a4be44ecaa375862ff0e99243361a1b611938d281,
+src/lib/order-display-id.ts,26,79a12288fb9999e02b8368e5b65a3a37abb1f75c7a48430e58534706ff87e85e,unbounded-read
+src/lib/order-display-status.test.ts,37,81abd9280aef122a40920aad16f15c712c095ed9545e2524511ff78a8781f5e2,
+src/lib/order-display-status.ts,55,afce328097e9d7564eb02548af167921580c461befceb3879b2eacbd38d7f6fc,
+src/lib/order-document-id.test.ts,19,721249f23ba9a658049d6b672ea00c94a5349ca4d53511a3400b05e78c5b2057,
+src/lib/order-document-id.ts,35,b8cc2835387a76d09744d9124265551291cfb7e38b64fc6fea0936c8e7b046fe,unbounded-read
+src/lib/order-documents.ts,104,a99158b0dd40084746f3e6843347323d8481c402f447c951ccf97d6f35c3bdfd,unbounded-read; db-write
+src/lib/order-late-rule.test.ts,93,7a5a58e640301bfb13b8d51004c7a8eee1e736ffba4a17a2cae9256e4f625dd6,
+src/lib/order-late.ts,203,2cb4be728fc82e5be5d05540d666332e0f8ff935cf027d556d09d8e7dcdb5b5b,unbounded-read
+src/lib/order-live-tracking.ts,312,a72e09fd9d7189faf64b1d03a9563425ac32c0117661dcaa1f5bc34221c03780,
+src/lib/order-margin.ts,216,befb756ee0f7aa5b23a427bb34f1f00abcbf2fdbe099562e9ce58523eaf61969,
+src/lib/order-messages.ts,33,b71affb44058d85be71227cc056f467059bdb833a5d04a4eebd1cf5b065d389e,
+src/lib/order-reopen.test.ts,185,8c2c01012603a76abe592d9b6fc32443796a722490d59d719b1351bb1bafb9ac,
+src/lib/order-reopen.ts,129,a66425083fdd996584314bd0dfe9dc5144877808ee93c002174666991265d3b1,db-write
+src/lib/order-search.ts,188,f6f7b25f2a8b4c9f710fd452e2f8a021af1683ac35c7e82fb4fb3a59140141ef,
+src/lib/order-status-transitions.test.ts,20,ef261c52b77e9f0a5a66bf5d75baaebfc580150d50b6ca9f4009894d30e421b9,
+src/lib/order-status-transitions.ts,43,177aefe28027b4b32015441dd5c6f35c57b8236b2eb63921b1b48380fd378b2e,
+src/lib/order-transit-time.ts,285,a73c57fae760256d340ba1bc34389c24232bc24452fd703264832e7faaa385ab,unbounded-read; db-write
+src/lib/order-webhook/actions.ts,79,bd9998987eb0a698f6f5da09587c22995fda43e9fc22a13cf112634c76ce9c45,
+src/lib/order-webhook/auth.ts,33,1e6de47d44dae6fb678fd51ee1e7674f45d6d47a451cce79c99684de647305f2,
+src/lib/order-webhook/bridge-order-id.ts,92,ef6490cbbfa0cd9ffc3aac5bef98f2837bb497a33c13eca458052e7f440ceaa7,unbounded-read
+src/lib/order-webhook/bridge-status-map.ts,83,486c0a6a70989060d02986612fbcfc4067444c4bd6ff000d8b6ec02fa5336013,
+src/lib/order-webhook/delete-order.ts,35,e3069f4d210f82b1f34ca0c42e0799f49acb44ff06d6a88139b844f27059ff71,
+src/lib/order-webhook/dispatch-admin.ts,58,579146f7dc563ac44d140601a2084323ccfea54084913aed350aca92f615a101,
+src/lib/order-webhook/ensure-carrier.ts,378,f37758bca83fd72f17a95ad17de438716d571ca61f298f2c8092ce07fe907902,unbounded-read
+src/lib/order-webhook/extract-party-payload.ts,170,001915d13953a344a29d99fe824259e276c446de8eaddf1705d12bcfc4981ac1,
+src/lib/order-webhook/get-order.ts,155,39e77de47e0db5303ec0ddaa3180062eaa6e87e1f78f99ebe92947d08f963182,unbounded-read
+src/lib/order-webhook/log-payload.ts,22,068e68e520b473288680aa6cb0986025d60a99807cab40d4b914ead1338b05dd,
+src/lib/order-webhook/normalize-update-payload.ts,238,bfbc6d099c6a26dfbe7bb415891de9171c5d94b9a0b0f4a326921d2d731de1ad,
+src/lib/order-webhook/update-order.ts,900,445dbcdd3e968ab91d594f73c60489fa04e381c25dd8f5083565c84293252669,
+src/lib/order-webhook/verify-database.ts,36,06721019282330f4603b9db116ec1e8ff1463ec30f234253948aef8599078a1d,
+src/lib/orders-api.ts,130,66e8cfaede008af1164ea0314d9d08ba2ad1a3fff05cdffb9dde760e0aedea85,
+src/lib/orders-table.ts,278,48062039704e88bc9b7cc66f69c80760149945e31879d83e58474bbcc44e571d,
+src/lib/partner-auth.ts,75,ad29c6f2065efe214abf8234c0f8cf8ba8c02c379c56103896b1ed4a2df616f6,
+src/lib/partner-credentials.ts,190,ff36ea0f7fc5aab4c86887d8c704b3b6fd60654420c6b01192a4c2f3d37feb84,db-write
+src/lib/partner-refresh-token-store.ts,160,289eb0f739f618881eb47f3d25ec4f9b016e1ced448eba5fd4e60f59a6a9815f,db-write
+src/lib/partner-release-route.ts,51,60dc3af3374aef4b8189c0340f2286dade9af8ecbdd75296fbe531a9d359c848,
+src/lib/partner-release.test.ts,22,d64eaf86d651331b67f81d127cb3c6d2c8d890a813b80bcace942c3bced429d1,
+src/lib/partner-release.ts,256,f3e95044198816f01a01d5dc6f8b0551ee9d5b83b1e5d989dcc3bdd966086c94,unbounded-read; db-write
+src/lib/partner-route.ts,18,7d58f07f28791f385e0ef35390909cd82c97b0b19bea4703e3b5a7a144c5efe1,
+src/lib/partner-token.ts,164,f948aa9acc3bf9d40b0b2eadc0fb154ba95c7dfb9b8c54d5c1641fe84142623f,
+src/lib/party-webhook/ensure-contact.ts,245,d1cc89e1cf7278139b501851293880c4024578f1c9f13ea5509e5101c48abf3f,
+src/lib/party-webhook/parse.ts,46,7af58cb6963bde91ee4565b9f11a84752ea332bf5927042821f20415a138f028,
+src/lib/party-webhook/password.ts,110,705940f51b7b8c5a4cfeefaac5be2dead8d558d0b4ea16cce79c2ab029a502e9,
+src/lib/party-webhook/sequence.ts,14,f106ad2bd877a3ba0917a27d78e0161e5e7d5e293cd736de0195dbe73b00d90c,
+src/lib/party-webhook/tx.ts,5,7bebba3c17d76a2e727c7f754a22b763d4b4da35c7fd0f4915dd6322cf07e652,
+src/lib/password-reset-email.ts,35,af06f35e2691930c0ca9403833a444c6a0c7da57cb98b673af9f9b387052b406,
+src/lib/password-reset.ts,165,b6add13937fa2bdeca2b784a3da6821eabe4e28b3ed10cfbbb6866efecd3c7a8,db-write
+src/lib/payment-terms.test.ts,39,be84bea06ad31f6ec68f9549a2d572c6fe946c6a9b1cef9dab4fc40f4f69dfaf,
+src/lib/payment-terms.ts,79,d319d6148e3283d9c53a1460b9417c38e34bd844b4e0b1ebc9d672264b141e48,
+src/lib/pdf-browser.ts,60,978f5ca4e67a00508705066680ecfa37ba9abe6c94d0309e05bd6074d25ce0e9,
+src/lib/permissions.ts,466,9bbc83f93c6ffffb2e3e668cc1d02a0298c4ca6dc763712868910e1f10f533e1,
+src/lib/phone-search.test.ts,28,be3d0a436ad6bfacc18f719c81cd86b6f04e560fb1559e3902ee5af628fc4b90,
+src/lib/phone.ts,94,d2cbe490f5eda83fca949c021c2400723c9fcfc5d3f0d4c6d81f93feac008ed8,
+src/lib/pick-route-carrier-option.test.ts,75,861b48ce37a5730059e270315209819aee18e78bb29a98f4b521453ac1659ea4,
+src/lib/pick-route-carrier-option.ts,115,6836c3a485ffc4c8bc8c57497aa3a158fed07dad606fd014d6fcedd66e0a55cd,
+src/lib/po-id.ts,13,3b084f67b632bff936b7cc2b9d243138aeb22479a9e94934cd7c1fc0f1c57e69,
+src/lib/po-paid-and-quote-guards.test.ts,124,fb6c9d74e3c135dbe580732e10539cbd1cf29107daa948e43a54328cb77a94d1,
+src/lib/po-pdf.ts,126,18163dd442037a2658afdf4174f29db23619f212ffdf9c9c1f87ee3c77be261c,filesystem
+src/lib/po-template.ts,22,814faa5175b893103eaf5e7f6cf54a13b52ed166bc49bea574dc36f623577303,
+src/lib/portal-activity-copy.ts,84,c70d87cd92397162babdb5338aad457fde1f9d6b4e514f23c9369321670cfc6b,
+src/lib/portal-api-client.ts,64,7f88ac93e2f70c383fdc273437746910ec674727888e36c70c1228a9ebd42385,external-fetch; cache
+src/lib/portal-auth.ts,113,f5559e0a0b38ab4c40bced5de5ff152f98932d1464f7596bae7e8bf8be5eb89c,
+src/lib/portal-book-prefill.ts,146,162b1edf2442a645aae968df559ceae08be9ba191dcc8dcb963644c7f97bb248,
+src/lib/portal-book-pricing.ts,57,c1196bd482327bfa547c9d328150d2b0e109cdc0de7ab08d6907083bafd21775,
+src/lib/portal-dashboard-aggregates.ts,64,13832669a1cfaa68704e042929796252cf5332a18dd40fd43974a6bbcc98d47e,
+src/lib/portal-dashboard-api.ts,177,9440ed358db9659df946b984f10906ea5e561e44b2e00758d195b323a78c71d1,external-fetch; cache
+src/lib/portal-dashboard-config.ts,14,5f1cd9429b35038b76617d2ba6327bdbcd9e1dbd4820dd5c036ff1ca812e055c,
+src/lib/portal-dashboard-scope.ts,78,7eb835a3038c69d0678f83d802c882c4ec881004fd190c3331d8027b53bc0f7a,
+src/lib/portal-date.ts,79,ef1462046cb627970ebe9467e9375e9eb6ceb4a9e8dd0caf2eba8671da076488,
+src/lib/portal-i18n.ts,1163,e2ae0d53958511faae376d62ef48f1fa2a02f5894a9a975b6cc88096263bc4ac,
+src/lib/portal-invite-contact.ts,51,3afd38a7d489b21dfc25fead2d3c488fd3fc0487ea86e2770337727439c6ccfc,
+src/lib/portal-invite.ts,75,d437d4363a1b4492132fc324f4e6a7c8d143d8e1dc33d2ed3d3107b3433320f5,db-write
+src/lib/portal-invoice-download.ts,35,072a7c7d31f99074194d3689fb3bfa7d733d1144628ee301bb6b494b3fe385f4,external-fetch; cache
+src/lib/portal-invoice-filters.ts,107,f63ffa9b57fac309903994edaac99184a28fee629446c740b66dd1df9fb3f83e,
+src/lib/portal-invoice-html.ts,87,90f69f177b34f13c6a56b9fa572d4d4bc597bc2b7d6eabccd103aed50806f14e,
+src/lib/portal-lane-scroll.ts,19,6c40fd6a4546f27dcdb8d8d8a6d906e55ff79a66a24d9413862bec37e1ea34b2,
+src/lib/portal-lang-context.tsx,74,de32293133d7e6c6ca94fe0abbf053a7c17c0364ac66dc694b2e6f04b0fd6a99,
+src/lib/portal-location-access.ts,156,a73023aafcce41db7fcbc34ab3e2e2b501867c4f0f6c9636b1d1eeb5584f4458,
+src/lib/portal-map-kanban.ts,70,db34e9bce59ccd1dee3b5954ae4a00ee2368e9967b5cbda55d071555fea70f4a,
+src/lib/portal-mappers.ts,177,f3a6b6abcc702683d3ba089dc2bccb61c6c46b29955431d443ebab5378ffd33f,
+src/lib/portal-order-delay-status.ts,188,5014b5caf284d7869d810211d0e9ef122368a2bcf1dc3a787a8d91fe19248706,
+src/lib/portal-order-filters.ts,128,0939ba8238c5b5ae1ce43557e1777e720bdf0048e9746249d30ec67ab0d8ade8,
+src/lib/portal-order-groups.ts,33,63f7969d0e063f95f063c02fd1e8e022424a8e445e6cc451cc6f465aea6b239d,
+src/lib/portal-order-map-coords.ts,25,d48fa550d99b26caeb5bc24cf22a485f5a903bd8964f0a097180af81849a814b,
+src/lib/portal-order-status.ts,122,45aac4e6ea0f72a97f1ebe44ccf0ba9c3992476f8730c8b197ffc0d9891c57a7,
+src/lib/portal-org-memberships.ts,30,81f8f7c9917864b4ba0bd1443788a1b1d926f8d61651d28d78e74c3b66d76d37,unbounded-read
+src/lib/portal-org-scope.ts,15,3648c435ad39641572d0bd292be722b392a1a681ee461fb0491fdaee9d52adef,
+src/lib/portal-preferences.ts,166,b8181ecb1561521095855d31acf47a67acfb644fc759170f81aa40af98de23d6,unbounded-read; db-write
+src/lib/portal-profile-orgs.ts,100,6926bef9e893c64313e257bfb3cd6dfb267ab6c9a57e160194d824a34780e4f5,unbounded-read
+src/lib/portal-quote-lanes.ts,171,b5e50fc495a42aafaec2d261679c49cfb913ae1c6811b306715509b065126af2,
+src/lib/portal-quote-sync.ts,221,5b82f4d8bae2b9d2bbf5e1cfe8f0c2f6606cb221c0e176a024f721677409ba4e,unbounded-read; db-write
+src/lib/portal-route-cities.ts,32,ec211af5bd7d96ff1a2159ebde9251b1a6b7ff52ec4800f1da6bf9ea50532fda,
+src/lib/portal-route-lane-match.ts,50,67f99be6f2ee9897e752417a3716b20e25123453ff3682e41fd5060d1b837cdf,
+src/lib/portal-services.ts,551,bda84f52e2685ca0d36ab382b80ef8b1005b9d7b785011b41415e1e9b7fe3a8a,external-fetch; cache
+src/lib/portal-user-context.tsx,121,f177bc0bc3cfac4e68730a95b3ed7265f1f737cf97731eb686687f4277f898df,
+src/lib/price-finder.ts,798,893cc3753ab84d9ad4c0a08aa6498fe72d3246ce948f7c001df97289916fcbf5,unbounded-read; cache
+src/lib/prisma-database-label.ts,11,2e257ed37e4b04e9caa80d70dd2aa47b93c4f47635e8e0a003988a4c0eb62a65,
+src/lib/prisma-errors.ts,16,4eb2d1c32ecbc1298510bef75ceaba17d0c57fd2511736e0cb55ce6fe4eb7160,
+src/lib/prisma.ts,151,16802868e68bae27c0ed17a629eff2e2ffeacea0b602d38c1a7443f13225aee4,
+src/lib/prospect-leads.bulk.test.ts,36,8456a0d7ef59a7c64bca323b6735022ee34a6719a818c4bffc818d8e2e840b55,cache
+src/lib/prospect-leads.ts,239,93a2eaffc7d1b85d21583d64623762aba101309d8d22e094cd2375559b87b7be,unbounded-read; db-write
+src/lib/quote-approval-link.ts,155,a060cb2ec9060c60fcfe1b5932fb1d19f66aa184ec3f8e32258a275c3d336ac6,
+src/lib/quote-decision.ts,141,464abd60b95e1d83c8c62c6dd9010717e0542b2368a484a9bf864c9a414f84a1,db-write
+src/lib/quote-pricing-fixes.test.ts,44,4052f2b2be3aeba296e19ad957b1f0c1675e525ea32ceb76cf844f9958a1b9bf,
+src/lib/rate-import.ts,231,a19af3ee6c499eebe5f47daa6804187366cb0a49cb33ac505e1f1989509662f0,
+src/lib/rate-limit.ts,50,5f7cf33a358b88d86e5efe396f3927b23128969fab4f7372e3cf547bef82310d,
+src/lib/rate-request-decline.test.ts,73,057ea7d9cd51447d2038a518a9afd0930be587101a5b94a657c32b329acb5023,
+src/lib/rate-request-decline.ts,140,29bcab8eff7eab6b418a09609f6ee4a1015d10712bb365cc0401e63cbeac38eb,db-write
+src/lib/rate-request-send.ts,287,1db5b7f1354b5783e14b1097da37f76f41b62673421eb8de19f7f002b2597c52,unbounded-read; db-write
+src/lib/rate-sourcing-request-display.test.ts,45,01d7dfbe2462b87f220b7a0f689ecc0f7d920ee21773f6c5db87661d0cbe9396,
+src/lib/rate-sourcing-request-display.ts,45,d87ddd52bdd4bab1a0bc64c4f36321341599b53e07e5223d5a04bbbe8c97f4e1,
+src/lib/rate-webhook/auth.ts,8,6422ddabc20ea8b0e443557a63457cb7da47284dba12744f14a1a5da517d0190,
+src/lib/rate-webhook/dispatch-admin.ts,30,56b521c184a12f25598528f2ad55827970c213c7db3efce2e38a9d0c3e758c1b,
+src/lib/rate-webhook/log-payload.ts,22,8021eedbf3dc89c31022307154235089715a0620717e199af9cd9522c97ec150,
+src/lib/rate-webhook/normalize-payload.ts,267,49ffc97379b462fae4fdf6e569ab157e7d223eeeef1a05134097ed1931ea16d0,
+src/lib/rate-webhook/sync-lane-rate.ts,651,95b69d7ac1f3943bb190f768400883100d2a7bff882a0d921a3ae775852fcf47,unbounded-read
+src/lib/rate-webhook/verify-database.ts,36,07805370f4a90025329f9c50b6c71b1967a7eed0abd28821549eaba6cd1bcb2a,
+src/lib/release-form-reader.ts,102,4aa324b683b78d9d7bc4a4cef199b740c3fe7b0317304f28b38d26d9c93ae9c5,external-fetch
+src/lib/rep-form.ts,130,ba8468f7e9e5290936b8b2a3ca54b3a398f60484812663c6d7da17de83a57496,unbounded-read; db-write
+src/lib/rep-numbers.ts,141,bb93b2f8ba570d55f30e6955411a80c91c002987dff31253444e32918a9f51f0,unbounded-read
+src/lib/rep-tasks.ts,385,a1bd852331d0172beb3092af6bf1a4a9b82ecf97bad3bef054f5012cb8ea4c01,unbounded-read; db-write
+src/lib/rep-territory.ts,79,4ac2e52dc6def7aa29f1cc35da87320fbb99e3ab0b3d1acdc6cee0d7cbd2b0f7,db-write
+src/lib/reports/api.ts,47,353a6f3ca80a0a42a011183a8ef35ca3d083e8acfb899805a20679ebc6cdb278,cache
+src/lib/reports/catalog.ts,523,707c2dca6f4740ae5d6d97d42436035ede8eec6c1a08d2171e8093d6f89f597f,
+src/lib/reports/documents.ts,741,0247f0e8a24bd13cfe6254a7cb393cf2348e0b2861a075dcaa1abd851eead4a4,
+src/lib/reports/engine.ts,468,339ad385c91af4eff57591dd47d56c0182bfd8dad5820d2b7627b25c8ccd2178,
+src/lib/reports/facts.ts,459,c02175b2ec0c99a7eb07db8f839b081feb84e5cf631b79a0e4b22b037c57d568,
+src/lib/reports/load-facts.ts,198,c5afcd79218813e8ed06b4486649b5f25f4aef00d945ab9ae4a54635039240fc,unbounded-read; cache
+src/lib/reports/pdf.ts,569,f4a5e346d7faf8043cc21bfa92e5f42bd576d95ae94d94662c90c64120beb8ff,
+src/lib/reports/periods.ts,272,f41cdb1176618e15a1c89e40f61ba1ad14be6ee511abf3a773c426a6cb5a8d5b,
+src/lib/reports/server.ts,470,e7a327b9227bc9cd2bb56913b03c318bcfefdf071434565f207b11241151f940,db-write
+src/lib/ringcentral-calls.test.ts,91,c83f901e65edb6447982c5dad48bdd05b9e5d46bd1e96e843b23f90ad5ef75ae,
+src/lib/ringcentral-webhook.ts,36,109d0fd81fdab59753b216d5ae9bee9188b920f57672f9ef79cffcacdfa7f739,
+src/lib/ringcentral.ts,464,230241e11b1f09883064aa587c064e33d15a549be86efeba266527d6e26fb077,external-fetch; cache
+src/lib/route-carrier-contract-expiry.ts,47,42b717afccb7d0cb2fcc595eca6254c875f94e1b6cfd05a8d33e0e42cc9efaad,unbounded-read
+src/lib/route-carrier-eta.ts,34,9a43980e3063fb8393d5d14feb29e5f1bb08c5e5338c44b5af0653e1a167a0e2,
+src/lib/route-cleanup.ts,969,a91551c952805b8cefd8f7e76891ebad056b6efcdb8769a54e01fafe31460f40,unbounded-read; db-write; cache
+src/lib/route-last-used.ts,58,de1210e8dbb18a2f2ca5e23fcdd906e72509093202b39187ec5e8c139f6d896b,
+src/lib/route-list-summary.ts,408,76284810e7357b3cec9642b30ecb39b94592ace93526cc1e76d51d1222200ff0,unbounded-read
+src/lib/route-rate-quote-to-carrier-option.ts,369,eb83233bb16ff7f65171dfe68b8ceab2b69114155ca19a68a00f0eea03956315,unbounded-read
+src/lib/route-rate-sourcing-inquiry.ts,181,f6d2d016297441e800d61c4a095a030c957c400efd11a6ed6d609da0b2305237,
+src/lib/route-rate-sourcing-link.ts,82,5f797060cd5bc1ae9b4d0b987a5ab0aa3d97ea74283313dd8a13f32c8d6e4e86,
+src/lib/route-reports.ts,94,6d8a219c106dfd29b70b9c6ee77706ab5d1c0a805c400621b4ff4658b8ae3b97,unbounded-read; db-write
+src/lib/route-resolver.ts,86,5b33f82144a011b31078a076eeaf0e1c0c17e33fe2f3cc86766b6994e9053130,db-write
+src/lib/route-stats.ts,41,62c58086fb1379a285fc136879d5a854062fb08051f67cf4af3abc6cfb1614e6,
+src/lib/routes-api.ts,192,daad8ec11ac05045c49aaf14383d1f672764562ec983ded8012bc7a49e6090c4,
+src/lib/routes-cleanup.test.ts,86,bb12fbdf1eae2ed53a885e9325733e9054e0c2da2e50b5cd2eaab4d7298c6fcc,
+src/lib/sales-rep-inherit.ts,13,5125eedb1af1a2146f83ceed499a8952e5896b04f9d4f68a1e3174b389affee7,
+src/lib/search-ranking.ts,78,601ea6b1cf2df772510b5069c15a6fdc58b24559bfa941964e743bc0ce335736,
+src/lib/search-text.test.ts,27,0d796b14a40e4817081a615798dca9f4fab67c073c66845357c813cb94c01ca3,
+src/lib/search-text.ts,64,93b4e3ed228c14ae9b680bcbcf3c80b0acf27dfe32e65898b39e58626421fc92,
+src/lib/security-fixes.test.ts,163,b23d9c63c0f50b2b18a4cbd32b9dca4b93c05872bf2b6081f38bf78b27bcef6e,
+src/lib/send-invoice-email.ts,271,27491d5bd6c0f3e46aee7dd29dd4cd4a3a2147777571f6d85146e42e525b53ec,
+src/lib/services/zoho-books-service.ts,1,606b93902fab027c2f15968dac15294840d7e1729fc6b8984f7d4cbc42c9070a,
+src/lib/services/zoho-order-finance-service.ts,1083,2cfaf3521d6f1f443c12bb7be4611697987147a35a2538520d5eced89b44eff1,unbounded-read; db-write
+src/lib/services/zoho-sync-flow.ts,14,a3b70b34c48f127224eb5bafebeda25f1c7a4ec7315763c7a56df56589a9fa8c,
+src/lib/share-record.ts,388,0882acfc0da437e9d645d87df23719603f0d101c693ad81c6c9c55cd428e28df,unbounded-read
+src/lib/shared-quote-id.ts,40,9f6ff8fa3d52e96f09d99d2f0267ee2cc5235e3c5fec9f151968bb1cbf261201,unbounded-read
+src/lib/signup-guard.ts,235,17fd776662aac97edd00918905f2067c872425ba023969a7edfd20bd752eedda,external-fetch; cache
+src/lib/sms-ai.ts,144,6b6f39fd824ad28923d9a6e51b27020d48972a444b4f1221d8d1848b08052f4e,external-fetch
+src/lib/sms-archive-queries.ts,205,89416569f38296fabfb276e6da0face407e8391ed63498468f8b6126294f0f7c,unbounded-read
+src/lib/sms-archive-schedule.ts,69,b04df60e4bd4322c1aaed474d978f6965cf10d257ee12221c5b3030be53252e9,polling
+src/lib/sms-archive.test.ts,96,93e21be86db933c408c1750f9c7f1a612ab11219d81f7f18c5833e5775d12c3a,
+src/lib/sms-archive.ts,625,0d877fbb083100ec1b471012e085b88e8ddb4f55e61115fe676ff3118b291e19,unbounded-read; db-write
+src/lib/sms-business.ts,151,01e0cbec65b7854bac950377962697bd719e9c575e701d7c79f1ac65ac85c90c,unbounded-read; cache
+src/lib/sms-campaigns.test.ts,136,5573d559b6a02b2490b07db426a023257a1ddfb1a939591033f35477bbd37b48,
+src/lib/sms-campaigns.ts,1038,f1f1b372fb3b653723c1180962c213fa587fc1271f13dd8b73b6bc53920de528,unbounded-read; db-write
+src/lib/sms-contact-import.ts,124,4d47cdd9a27fa791a549958c9b462ad12e404b56f6ac5a212b47a1cfc435ca1b,unbounded-read; db-write
+src/lib/sms-customer-intake.ts,59,cdce2d750b3c56b7eea8e67f0049405081329a1e405fa85732c472a6db9fdf3f,
+src/lib/sms-leads.ts,167,65e25c77b1b0e1e20fef02617f680f15a2c4098ff6cd2821c3e0ed803d0a3bd2,unbounded-read
+src/lib/sms-legal.ts,23,d0804abedc62d71a8315da402d04d3d0d274a6b73dd10a365ae36fdf85d3a960,
+src/lib/sms-phone.ts,38,067ad8dfb8683925649d197fb50d0d7ea585f7484878a496ebc7eba7b2580469,
+src/lib/sms-quality.ts,82,1e3db6a47860ae86d04fbb0c6e550290235095ce6e714b4f6a51d408b70daf1d,
+src/lib/sms-segments.test.ts,48,235840a09dfb8967ee1ad3d8e2625128e178a91e9e93eed218e12e0a7ef8b43c,
+src/lib/sms-segments.ts,222,7c9ccc34ca65fe8035579df6aba85d102df534a82af470c3eae488bc095411d5,unbounded-read; db-write; cache
+src/lib/sms-send.ts,94,15cf0e75213a66269fb48f2c19ee534dfac549928488362997088dab27532050,unbounded-read; db-write
+src/lib/staff-access.ts,122,498c3c36691b2c68b18f8cfa5d776d1c47d423c024d3724880ecac8c49389b94,
+src/lib/staff-directory.ts,91,ff57aaa8e2a2e9aa4500f77226240ac0d914264a8dd1ecc1b9b954eb1f8f2f58,unbounded-read
+src/lib/staff-roles.ts,68,335e8d8a57bbd0f35ba63c184e9b0eee1b34f745c88790f65ea04f2659fe6eb4,
+src/lib/staff-user-create.test.ts,95,45ce251876a1ce7399b155c378945f86572b785dd7dd82a4f91a7a679a2259b0,
+src/lib/staff-user-create.ts,181,b39c691e5f58c5ac3295be453676ce6ca1dc4242417471200d56a2435a6b5487,db-write
+src/lib/statement-of-account.ts,290,a4c2e9bf0e98df1bca8a72b539e6a05c5db572a2a750b1d18926a9217cf71da4,unbounded-read
+src/lib/stripe.ts,177,9eb33d56cf8816e59b037db24d2b3d4e7f8583905215db723f9d1ae33c086fdf,external-fetch; cache
+src/lib/sync-inquiry-carrier-from-order.ts,98,465f53d28947dd5286762c8747fa8ea7711a3031e05c82f3ebd4edbc9175c395,
+src/lib/sync-lane-addresses.ts,131,b5e402be4ba5c72990d556a233f80b80eaac20baf4113821facdbc24a4522ec2,unbounded-read; db-write
+src/lib/sync-order-price-to-quote.ts,142,395f819b3414d5c47132c2b6d9acc507eed071385741c3ff110fbaa8a29b6598,
+src/lib/tax-delivery-basis.test.ts,20,4bf2f3bfd92b47d999745338b56fb36f04d373df4d495b967f8af277d946ad87,
+src/lib/tax-location-setting.ts,81,49fb30ad9f612939645632912a23f88121786b4627b77cc68a3d3c904c357ca9,db-write
+src/lib/territory-overview.ts,41,0b7449eea0e5bf2d2a53fecc307d9525b66b778cac4223cd79ae78c3e4a712f2,
+src/lib/test-data-cleanup.ts,200,ae2abdef6fe8fd8f930ff69e9bfe500aa393edb57a381f86425854d3609a4d5a,unbounded-read; db-write
+src/lib/tracking-tag-alerts.ts,168,c5de0c3c9e9812334926349b1d9ab441be452d15acd66997532ea563a775e629,unbounded-read; db-write; cache
+src/lib/tracking-tag-device-ui.ts,59,0e85e12b17f137f5bdf49f1aaf6e4b54488f6db4b946d50a14541b391d27fcd4,
+src/lib/tracking-tag-labels.ts,36,c0af214c96f23290170ea419d82fc8b727cd814a9fd22dcdace49f280e9e7637,
+src/lib/tracking-tag-standards.ts,170,de91e58c2fae79bb7a97d9c27bcb11385b72801714a30dcba457841b6f97f0c3,db-write; cache
+src/lib/tracking-tag-validation.ts,231,b28a02e9bced57f957c626b45475c57e06e2a2cb05994b50875156acde10a8f8,
+src/lib/tracking-tags.ts,108,9070e276ab28cd204429339709af744539c49512e48df466e1ae03893f24b479,
+src/lib/universal-search.test.ts,50,8b77c9a91afcdc7d8570135fdb56c12aa174268a1200c53c8287fdb9ef6fc11c,
+src/lib/universal-search.ts,286,ffc80eebe7f3419b020c1b57413f36b3da112f0a9105d1c8ce71173ad545a2ae,unbounded-read; cache
+src/lib/upload-access.ts,81,45ad3ca565e8271667d0f927c4d546798575c2c4a30bbe5d28fea45acc79df90,unbounded-read
+src/lib/upload-storage.ts,87,6ad5299a39ce6fd8d68d25abe5cdebee00f148511828b637ce9f80ef705f6032,filesystem; cache
+src/lib/use-column-infinite-scroll.tsx,142,8e9e383bbd1eb60537b00fc12ee9133b71f9c730f0f5a3aa26992b346f99bc75,
+src/lib/use-portal-book-drawer.ts,37,dee45c8af1d5805cbf64bb1ca10bce06062c924cba968180eb9ec1d01f4c9112,
+src/lib/use-portal-filters.ts,111,e140930e57afd0b55d6b8edafba1b2bf5fb844d0ea541c8377ac71f4a1b2009c,
+src/lib/use-scroll-map-collapse.ts,129,52dde4fc521b2f0c7becdbec3fd4a7f673126eb1a268a4c031fc83d1f4280c2b,
+src/lib/use-sticky-tabs.ts,41,c9565b809c6148595d86eeb3c46d6d9e8fdc1b01c59be2c81083758f40879e6b,
+src/lib/utils/zoho-sync-logger.ts,35,df0e43ba5b2c66dd880a1396f9487eebfcc1865a02e564bb67ce43073839b760,db-write
+src/lib/vehicle-cleanup.ts,97,95e2f576c5cb5679a9e1304f8ec8933585acd366cc3306789242fe9786745ec5,unbounded-read; db-write
+src/lib/vehicle-condition.test.ts,49,7fadc201aba9795bccc4824a15057032bcfd9b0d8b3771f67d5bf41c66c3460d,
+src/lib/vehicle-condition.ts,58,03da9e8a9a7a4e86a991410a31c8cf7129a5e4b596f39989470a8a2bf5ea3b68,
+src/lib/vehicle-names.test.ts,100,96a46e71424cffa17dff938fdb30819287700bac9845f3b52953901e28958017,
+src/lib/vehicle-names.ts,340,daa0ef900cf0b9cd836368e0f5fee765288951c443fb400ad8cf448a4e673c2a,
+src/lib/vin-scan.test.ts,75,8eee5714584d3ebd18f199ac754f53b288c2ecda00f9da3af447a65949cf4ba3,
+src/lib/vin-scan.ts,84,4846c5f6c59257a221526a23a95c8df41f78bb708ba105cf6b869a6f8772c50d,
+src/lib/vin.ts,76,61b50966d596a2a7ec8284c6cb64a8c14f36a6546b2ed28d2875a64b5d5dd1d6,
+src/lib/vinDecoder.ts,86,c407e2e4225999c82e3481c07dfa8c5543ea5933b913c041fe33d7498f786a2b,
+src/lib/void-carrier-po.test.ts,153,c2ace7fad1ed90bb4c741279e52affec39980e3eb054f9e3927f463cb812c5a7,
+src/lib/ygtag-api.ts,158,707a601381d11f5007f2393a6c9a63d883c7ee41fc61a2b70fb966f8983304a4,external-fetch; cache
+src/lib/zoho-books-service.ts,1788,ec6da46c52408506b3b8563a6b7a6d3c1a457404ed14575e4e2101158c6540d9,external-fetch; cache
+src/lib/zoho-config.test.ts,15,bbe02a69c616b3bc4fa23f6f6e064d868fd922e96eb4d08c11a6792ee0b3f105,
+src/lib/zoho-documents.test.ts,119,69cfb43279deb9679bbfbd61c8f3343b7335a71d6e644c37edd13a34d0e2da56,cache
+src/lib/zoho-documents.ts,199,95e1d975c46845e9290875adc706b7f4fbe71e3c567bb0043bc96ebe427acc65,cache
+src/lib/zoho-invoice-webhook/auth.ts,57,35892d2c909d094fc94880fbe3c44a112d33fd609d58ecca4ec9732528bc74bc,
+src/lib/zoho-invoice-webhook/mark-paid.ts,269,c542143f294e3e20c5fcb853bdde3c6be8d98259a0dc7878d10d5e9e241a140e,db-write
+src/lib/zoho-ledger-bills.test.ts,28,4316c5a8b81e4c4597965c148fe99e00601e254658dedf32f6ed69a8d8f7a65d,
+src/lib/zoho-ledger-budget.test.ts,56,c745fa5615f46ed604b65b5d9195e74c37ed34b7d2bbc8d527126536862ad91d,
+src/lib/zoho-ledger-sync.ts,622,6d8368061644e6f7845bed40a4492e800e19a124fc7b27c2bf03453aa93c43e8,polling; unbounded-read; db-write
+src/lib/zoho-money-pull.test.ts,190,b3882c879f24695dbcda21ed87ade1ea3e5bd9a429d86d0d75bdbfe41ce40df0,
+src/lib/zoho-money-sync.test.ts,123,10beae864906d62b6a4da3ffc91ee8b255fcb85a02a6378bf7b5d52ff594d1ea,
+src/lib/zoho-money-sync.ts,976,5c56af18d6c85025fabf5defcd9a5c4a571c33082ebf42206cf8e8bc3e2a518e,polling; unbounded-read; db-write; cache
+src/lib/zoho-party-sync.ts,230,e173cedf7dd89523d25c02207cc7dd54cea015ed01117b69d4111382d80f2934,unbounded-read; db-write
+src/lib/zoho-po-paid-sync.ts,114,7f68e6b988e8469b49c537c94ee7d4a4ed6e117ad1c1b2dd1e98c29dbbbce166,unbounded-read
+src/lib/zoho-reconcile.ts,268,1692f26cc962b142270d1e3288915b4ac166671ca0c6032d9cd761a9bf46b787,unbounded-read
+src/lib/zoho-retry.test.ts,14,8314febe63845965aba5ef91e23c7d7706a2c452072a99d40c7ae671d801d90b,
+src/lib/zoho-retry.ts,127,0d989685e67c2eb3918cd097fbc19b06c1173d4706f1b4d33d13e592e86088a7,polling; unbounded-read
+src/lib/zoho-shared-contact.test.ts,30,7af59a9ecb51e99cb3b4c11ab7e1bed501478a9ebd70d28843ff317eb19a021f,
+src/lib/zone-catalogue.ts,286,0c012bdc6aa4f470424cb6530a5bb0e13ab1082fd1ccea78ad054b2d233b5b96,
+src/lib/zone-lane-pricing.ts,239,622261d5dda5db41315a74f0e9b22d8cc392eaba39d6bcb08f521f7e74c0ae5b,unbounded-read; cache
+src/lib/zones.ts,402,3b5016f51d480f28d5105a3bfcca2e267a7e10fb517aea9251007c11f3206d39,unbounded-read; cache
+src/middleware.ts,202,154405a59fb961fddeb7f5832ee4aaee95ec3022414b2bafcb216eab783fd8a8,
+src/types/mock-data.ts,2,3fffb193cceec55556b6da8f145253ade27c6518d19c5bb916ccfbcd0532bc67,
+src/types/portal.ts,253,500ccfcf724c78852eec22d67708425ca280d8a3a12381be9a17c728da6a7ffd,
+src/types/types.ts,46,fab7cd63be97a84a510ccf2c90d2e9dbea9c5520a79bcbd992f1d90677948f8f,
+src/types/ui.tsx,740,8ae7f6773a280d1919ac935ef29b1b80beb55ef29bd7c56397241085a7c2a02f,
+src/types/utils.ts,143,08b156593852627c8e7acca9211ef90eac27b90b0a60cd555806f323cb99665f,
+tests/inquiry-carrier-lock.test.ts,19,4ddae2801276b552c2e72d04484806b337310eceb577f8d9373d6ead6c3ef410,
+tests/inquiry-rate-quote-select.test.ts,46,839a9226f23b77c18bf4d1c2bf51976e107630245968bacd1c154eb76e749bc5,
+tests/signup-guard.test.ts,29,e8c3efa10ac7b9e65fe7b13d484a412e4947589ca68af471d4729a103f08fc2c,

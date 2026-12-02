@@ -1,0 +1,12 @@
+{
+  "docx_zip_and_xml": "PASS",
+  "all_387_routes_present": true,
+  "all_120_pages_present": true,
+  "all_88_models_present": true,
+  "phases_0_to_7_present": true,
+  "master_prompt_present": true,
+  "paragraphs": 281,
+  "tables": 31,
+  "word_count_approx": 12304,
+  "external_reference_links": 11
+}
