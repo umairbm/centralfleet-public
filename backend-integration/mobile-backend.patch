@@ -65,6 +65,61 @@ index 44a1d9ca..408d9cb8 100644
    if (gradeDeferred) {
      const { afterDeliveryPromiseRecorded } = await import('@/lib/carrier-grade-hooks');
      await afterDeliveryPromiseRecorded(gradeDeferred).catch((e) => console.error("[carriers/loads/eta] carrier grade recompute failed", e));
+diff --git a/src/app/api/carriers/loads/[id]/live-tracking/route.ts b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
+index c6e8018f..b237007b 100644
+--- a/src/app/api/carriers/loads/[id]/live-tracking/route.ts
++++ b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
+@@ -17,6 +17,9 @@ function toActivityId() {
+ 
+ const ALLOWED_STATUSES = new Set(["dispatched", "in_transit"]);
+ 
++/** Another request claimed the tag (or attached one to this order) between the check and the write. */
++class TagClaimConflict extends Error {}
++
+ /** GET /api/carriers/loads/[id]/live-tracking — live map payload */
+ export async function GET(_request: Request, context: Params) {
+   const auth = await requireCarrierAuth();
+@@ -231,16 +234,19 @@ export async function PATCH(request: Request, context: Params) {
+     tagToAttach = tag;
+   }
+ 
+-  const updated = await prisma.$transaction(async (tx) => {
++  let updated;
++  try { updated = await prisma.$transaction(async (tx) => {
+     if (tagToAttach) {
+-      await tx.trackingTag.update({
+-        where: { id: tagToAttach.id },
++      // Conditional claim: only a tag that is still in this carrier's inventory and on no order.
++      const claimed = await tx.trackingTag.updateMany({
++        where: { id: tagToAttach.id, carrierId: auth.carrierId, status: "with_carrier", orderId: null },
+         data: {
+           status: "on_order",
+           orderId: id,
+           attachedAt: new Date(),
+         },
+       });
++      if (claimed.count !== 1) throw new TagClaimConflict();
+       await recordTrackingTagEvent(tx, {
+         tagId: tagToAttach.id,
+         eventType: "attached_to_order",
+@@ -282,7 +288,16 @@ export async function PATCH(request: Request, context: Params) {
+     });
+ 
+     return order;
+-  });
++  }); } catch (error) {
++    // P2002: order_id is unique, so a second tag on the same order loses the race.
++    if (error instanceof TagClaimConflict || (error as { code?: string })?.code === "P2002") {
++      return NextResponse.json(
++        { ok: false, error: "That tag or this load changed while starting tracking. Refresh and try again.", code: "TAG_CONFLICT" },
++        { status: 409 }
++      );
++    }
++    throw error;
++  }
+ 
+   const trackingTag = await prisma.trackingTag.findFirst({
+     where: { orderId: id },
 diff --git a/src/app/api/carriers/loads/[id]/respond/route.ts b/src/app/api/carriers/loads/[id]/respond/route.ts
 index bc124404..e3a6fba0 100644
 --- a/src/app/api/carriers/loads/[id]/respond/route.ts
@@ -141,7 +196,7 @@ index bc124404..e3a6fba0 100644
    }
  }
 diff --git a/src/app/api/carriers/loads/[id]/status/route.ts b/src/app/api/carriers/loads/[id]/status/route.ts
-index 45b2b099..4d7f50e3 100644
+index 45b2b099..14d389b2 100644
 --- a/src/app/api/carriers/loads/[id]/status/route.ts
 +++ b/src/app/api/carriers/loads/[id]/status/route.ts
 @@ -1,4 +1,5 @@
@@ -150,7 +205,12 @@ index 45b2b099..4d7f50e3 100644
  import { NextResponse } from "next/server";
  
  import { requireCarrierAuth } from "@/lib/carrier-auth";
-@@ -12,13 +13,14 @@ import { assertTagReadyForVehicle } from "@/lib/tracking-tag-standards";
+@@ -8,17 +9,19 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
+ import { prisma } from "@/lib/prisma";
+ import { notifyOrderStatusEmail } from "@/lib/lifecycle-emails";
+ import { createZohoPurchaseOrderForOrder, markZohoInvoiceConfirmedForOrder, syncZohoInvoiceForOrder } from "@/lib/services/zoho-sync-flow";
++import { LIVE_TRACKING_ENABLED } from "@/lib/carrier-features";
+ import { assertTagReadyForVehicle } from "@/lib/tracking-tag-standards";
  import { recordTrackingTagEvent } from "@/lib/tracking-tags";
  import { torontoTodayAsDateColumn } from "@/lib/business-day";
  import { formatOdometer, parseDeliveryReport, parseOdometerInput, parseOdometerUnit, saveSignaturePng } from "@/lib/delivery-report";
@@ -168,7 +228,7 @@ index 45b2b099..4d7f50e3 100644
  }
  
  export async function PATCH(request: Request, context: Params) {
-@@ -35,12 +37,20 @@ export async function PATCH(request: Request, context: Params) {
+@@ -35,12 +38,20 @@ export async function PATCH(request: Request, context: Params) {
      /** From the simple delivery screen: odometer, damage, the receiver's name and signature. */
      delivery_report?: unknown;
    };
@@ -191,7 +251,7 @@ index 45b2b099..4d7f50e3 100644
      ? report.no_damage
        ? " No damage reported."
        : damageCount > 0
-@@ -55,10 +65,27 @@ export async function PATCH(request: Request, context: Params) {
+@@ -55,10 +66,28 @@ export async function PATCH(request: Request, context: Params) {
  
    const existing = await prisma.order.findFirst({
      where: { id, carrierId: auth.carrierId },
@@ -209,7 +269,8 @@ index 45b2b099..4d7f50e3 100644
 +      }
 +    } catch (error) { if (error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status }); throw error; }
 +    if (existing.status === nextStatus || existing.updatedAt.toISOString() !== mobile.version) return NextResponse.json({ ok: false, error: 'This load changed. Refresh its details before confirming.', code: 'LOAD_CONFLICT' }, { status: 409 });
-+    if (existing.liveTrackingEnabled && body.live_tracking_enabled === false) return NextResponse.json({ ok: false, error: 'Required live tracking cannot be disabled from this workflow.' }, { status: 400 });
++    // While the carrier tracking switch is off, pickup works like the web portal (no tag); see carrier-features.ts.
++    if (LIVE_TRACKING_ENABLED && existing.liveTrackingEnabled && body.live_tracking_enabled === false) return NextResponse.json({ ok: false, error: 'Required live tracking cannot be disabled from this workflow.' }, { status: 400 });
 +    if (delivery && !mobile.unavailable && !delivery.signaturePng) return NextResponse.json({ ok: false, error: 'A valid receiver signature is required.' }, { status: 400 });
 +    if (delivery?.signaturePng) {
 +      try { await validateImage(delivery.signaturePng, 'image/png', true); }
@@ -220,7 +281,7 @@ index 45b2b099..4d7f50e3 100644
    if (!canTransitionOrderStatus("carrier", existing.status, nextStatus as OrderStatus)) {
      return NextResponse.json(
        { ok: false, error: `Invalid transition: ${existing.status} -> ${nextStatus}` },
-@@ -69,7 +96,8 @@ export async function PATCH(request: Request, context: Params) {
+@@ -69,7 +98,8 @@ export async function PATCH(request: Request, context: Params) {
    // Same status again (a double tap, an offline retry): nothing to do. Re-running
    // would overwrite the real pickup/delivery date and re-send every email.
    if (existing.status === nextStatus) {
@@ -230,7 +291,7 @@ index 45b2b099..4d7f50e3 100644
      return NextResponse.json({ ok: true, unchanged: true, order: mapCarrierOrder(current), tracking_tag: null });
    }
  
-@@ -168,8 +196,15 @@ export async function PATCH(request: Request, context: Params) {
+@@ -168,8 +198,15 @@ export async function PATCH(request: Request, context: Params) {
  
    const now = new Date();
    // Saved before the status changes, so the BOL made at delivery includes the signature.
@@ -248,7 +309,7 @@ index 45b2b099..4d7f50e3 100644
      ? [
          delivery.receivedBy && signatureUrl ? ` Signed by ${delivery.receivedBy}.` : delivery.receivedBy ? ` Received by ${delivery.receivedBy}.` : " Receiver not available to sign.",
          delivery.odometer !== null ? ` Odometer ${formatOdometer(delivery.odometer, delivery.unit)}.` : "",
-@@ -179,6 +214,17 @@ export async function PATCH(request: Request, context: Params) {
+@@ -179,6 +216,17 @@ export async function PATCH(request: Request, context: Params) {
    const pickupOdoText = nextStatus === "in_transit" && pickupOdometer !== null ? ` Odometer ${formatOdometer(pickupOdometer, pickupUnit)}.` : "";
    try {
      const order = await prisma.$transaction(async (tx) => {
@@ -266,7 +327,7 @@ index 45b2b099..4d7f50e3 100644
        const updated = await tx.order.update({
          where: { id },
          data: {
-@@ -201,18 +247,22 @@ export async function PATCH(request: Request, context: Params) {
+@@ -201,18 +249,22 @@ export async function PATCH(request: Request, context: Params) {
                    : {}),
                }
              : {}),
@@ -291,7 +352,7 @@ index 45b2b099..4d7f50e3 100644
          await recordTrackingTagEvent(tx, {
            tagId: tagToAttach.id,
            eventType: "attached_to_order",
-@@ -226,14 +276,15 @@ export async function PATCH(request: Request, context: Params) {
+@@ -226,14 +278,15 @@ export async function PATCH(request: Request, context: Params) {
  
        if (nextStatus === "delivered" && tagToDetach) {
          // Return tag to carrier inventory so it can be reused on future loads
@@ -309,7 +370,7 @@ index 45b2b099..4d7f50e3 100644
          await recordTrackingTagEvent(tx, {
            tagId: tagToDetach.id,
            eventType: "detached_from_order",
-@@ -265,9 +316,10 @@ export async function PATCH(request: Request, context: Params) {
+@@ -265,9 +318,10 @@ export async function PATCH(request: Request, context: Params) {
              metadata: {
                kind: nextStatus === "in_transit" ? "picked_up" : "delivered",
                carrier_id: auth.carrierId,
@@ -321,7 +382,7 @@ index 45b2b099..4d7f50e3 100644
                  : {}),
                ...(delivery
                  ? { delivery_report: { no_damage: delivery.noDamage, damage_photos: delivery.damagePhotos, odometer: delivery.odometer, odometer_unit: delivery.unit, received_by: delivery.receivedBy, signed: Boolean(signatureUrl), lat: delivery.lat, lng: delivery.lng } }
-@@ -286,6 +338,11 @@ export async function PATCH(request: Request, context: Params) {
+@@ -286,6 +340,11 @@ export async function PATCH(request: Request, context: Params) {
  
        return updated;
      });
@@ -333,7 +394,7 @@ index 45b2b099..4d7f50e3 100644
  
      if (nextStatus === "delivered") {
        const { afterOrderDelivered } = await import("@/lib/carrier-grade-hooks");
-@@ -328,7 +385,9 @@ export async function PATCH(request: Request, context: Params) {
+@@ -328,7 +387,9 @@ export async function PATCH(request: Request, context: Params) {
              : null,
      });
    } catch (error) {
@@ -344,6 +405,80 @@ index 45b2b099..4d7f50e3 100644
      return NextResponse.json({ ok: false, error: "Failed to update load status." }, { status: 500 });
    }
  }
+diff --git a/src/app/api/carriers/rate-requests/[id]/accept/route.ts b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
+index 9112d4f1..871d35d6 100644
+--- a/src/app/api/carriers/rate-requests/[id]/accept/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
+@@ -16,8 +16,9 @@ export async function POST(_: Request, context: Params) {
+   });
+   if (!batch) return NextResponse.json({ ok: false, error: "Rate request not found." }, { status: 404 });
+ 
+-  await prisma.batch.update({
+-    where: { id },
++  // Conditional: the offer may have been withdrawn or re-offered since it was read.
++  const accepted = await prisma.batch.updateMany({
++    where: { id, offeredToCarrierId: auth.carrierId, status: "offered" },
+     data: {
+       status: "awarded",
+       awardedCarrierId: auth.carrierId,
+@@ -25,6 +26,7 @@ export async function POST(_: Request, context: Params) {
+       awardedAt: new Date(),
+     },
+   });
++  if (accepted.count !== 1) return NextResponse.json({ ok: false, error: "This request changed. Refresh and check it again." }, { status: 409 });
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/carriers/rate-requests/[id]/decline/route.ts b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
+index 60277c5c..8d4d0fea 100644
+--- a/src/app/api/carriers/rate-requests/[id]/decline/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
+@@ -16,14 +16,16 @@ export async function POST(_: Request, context: Params) {
+   });
+   if (!batch) return NextResponse.json({ ok: false, error: "Rate request not found." }, { status: 404 });
+ 
+-  await prisma.batch.update({
+-    where: { id },
++  // Conditional: never undo an award or another carrier's offer that happened since the read.
++  const declined = await prisma.batch.updateMany({
++    where: { id, offeredToCarrierId: auth.carrierId, status: "offered" },
+     data: {
+       status: "draft",
+       offeredToCarrierId: null,
+       offeredAt: null,
+     },
+   });
++  if (declined.count !== 1) return NextResponse.json({ ok: false, error: "This request changed. Refresh and check it again." }, { status: 409 });
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
+index 5f50ee56..13b6bbb9 100644
+--- a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
+@@ -126,6 +126,22 @@ export async function POST(request: Request, context: Params) {
+     if (rateCheck.message) {
+       return NextResponse.json({ ok: false, error: rateCheck.message }, { status: 400 });
+     }
++  } else {
++    // Route requests without a customer quote still need real prices: at least one, each above zero.
++    // Before this check a negative or empty rate map was saved as a reply.
++    const rateCheck = validateCarrierQuoteRates({
++      types: Object.keys(body.rates).filter((type) => !type.startsWith("__")),
++      getEntry: (type) => {
++        const entry = body.rates?.[type];
++        return { raw: entry?.carrier_rate != null ? String(entry.carrier_rate) : "", na: Boolean(entry?.na) };
++      },
++      labelFor: (type) => ROUTE_SOURCING_VEHICLE_LABELS[type as VehicleType] ?? type,
++      lang: "en",
++      requireEachType: false,
++    });
++    if (rateCheck.message) {
++      return NextResponse.json({ ok: false, error: rateCheck.message }, { status: 400 });
++    }
+   }
+   const transitEstimate = etaAmount(transitInput);
+   if (transitInput != null && String(transitInput).trim() && !transitEstimate) {
 diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
 index 26e4d673..5319dd7c 100644
 --- a/src/app/api/mobile/auth/login/route.ts
@@ -613,6 +748,65 @@ index 00000000..528e67f5
 +    estimated_pickup_date: row.estimatedPickupDate?.toISOString() ?? null,
 +    estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null, updated_at: row.updatedAt.toISOString(),
 +  })), next_cursor: rows.length > query.limit ? mobileLoadCursor(page[page.length - 1].id) : null });
++}
+diff --git a/src/app/api/mobile/v1/map/route.ts b/src/app/api/mobile/v1/map/route.ts
+new file mode 100644
+index 00000000..4c864341
+--- /dev/null
++++ b/src/app/api/mobile/v1/map/route.ts
+@@ -0,0 +1,30 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++
++const ACTIVE = ['carrier_pending_acceptance', 'confirmed', 'dispatched', 'in_transit'] as const;
++const LIMIT = 100;
++const coord = (value: unknown) => { const n = value == null ? NaN : Number(value); return Number.isFinite(n) ? n : null; };
++
++/**
++ * GET /api/mobile/v1/map: the carrier's active loads with their saved stop coordinates.
++ * One bounded, read-only query. It never geocodes; loads without saved coordinates are counted, not placed.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const rows = await prisma.order.findMany({
++    where: { carrierId: auth.carrierId, status: { in: [...ACTIVE] } }, take: LIMIT + 1, orderBy: { id: 'desc' },
++    select: { id: true, status: true, year: true, make: true, model: true, pickupCity: true, pickupProvince: true,
++      deliveryCity: true, deliveryProvince: true, pickupLat: true, pickupLng: true, deliveryLat: true, deliveryLng: true,
++      estimatedPickupDate: true, estimatedDeliveryDate: true, liveTrackingEnabled: true },
++  });
++  const loads = rows.slice(0, LIMIT).map(row => ({
++    id: row.id, status: row.status, year: row.year, make: row.make, model: row.model,
++    pickup_city: row.pickupCity, pickup_province: row.pickupProvince, delivery_city: row.deliveryCity, delivery_province: row.deliveryProvince,
++    pickup_lat: coord(row.pickupLat), pickup_lng: coord(row.pickupLng), delivery_lat: coord(row.deliveryLat), delivery_lng: coord(row.deliveryLng),
++    estimated_pickup_date: row.estimatedPickupDate?.toISOString() ?? null, estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null,
++    live_tracking_enabled: row.liveTrackingEnabled,
++  }));
++  return NextResponse.json({ ok: true, loads, truncated: rows.length > LIMIT });
++}
+diff --git a/src/app/api/mobile/v1/me/route.ts b/src/app/api/mobile/v1/me/route.ts
+new file mode 100644
+index 00000000..c4debf2d
+--- /dev/null
++++ b/src/app/api/mobile/v1/me/route.ts
+@@ -0,0 +1,17 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { LIVE_TRACKING_ENABLED } from '@/lib/carrier-features';
++import { mapCarrier } from '@/lib/carrier-mappers';
++import { prisma } from '@/lib/prisma';
++
++/**
++ * GET /api/mobile/v1/me: the signed-in carrier plus server feature switches, in one request at startup.
++ * Read-only. Feature switches mirror the web portal so both surfaces change together.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const carrier = await prisma.carrier.findUnique({ where: { id: auth.carrierId } });
++  if (!carrier) return NextResponse.json({ ok: false, error: 'Carrier not found.' }, { status: 404 });
++  return NextResponse.json({ ok: true, carrier: mapCarrier(carrier), features: { live_tracking: LIVE_TRACKING_ENABLED } });
 +}
 diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
 index 76b3a6ed..a9825c1b 100644
@@ -1022,7 +1216,7 @@ index c88987d5..1f4e3842 100644
      const bytes = await readPrivateCarrierPdf(fileUrl);
      if (!bytes) return null;
 diff --git a/src/middleware.ts b/src/middleware.ts
-index a1e7e7d7..a41731d1 100644
+index a1e7e7d7..219c98c8 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
 @@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {
@@ -1049,7 +1243,7 @@ index a1e7e7d7..a41731d1 100644
 +  if (testCors) {
 +    response.headers.set('Access-Control-Allow-Origin', origin!);
 +    response.headers.set('Vary', 'Origin');
-+    response.headers.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,OPTIONS');
++    response.headers.set('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
 +    response.headers.set('Access-Control-Allow-Headers', 'Authorization,Content-Type,x-load-version');
 +  }
 +  return response;

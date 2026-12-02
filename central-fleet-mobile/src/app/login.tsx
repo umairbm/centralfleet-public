@@ -1,42 +1,55 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, Notice, styles } from '../components/ui';
-import { colors } from '../design/theme';
+import { AppText, Button, Card, Field, IconButton, Notice, TextField, styles } from '../components/ui';
+import { colors, radius } from '../design/theme';
 import { errorMessage, useAuth } from '../features/auth/provider';
 
 export default function Login() {
   const auth = useAuth();
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   async function submit() {
     if (!email.trim() || !password) { setError('Enter your email address and password.'); return; }
     setBusy(true); setError(null);
     try { await auth.login(email, password); setPassword(''); }
     catch (error) { setError(errorMessage(error)); } finally { setBusy(false); }
   }
-  if (!auth.ready) return <SafeAreaView style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={colors.brand} accessibilityLabel="Restoring your session" /></SafeAreaView>;
+  if (!auth.ready) return <SafeAreaView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: colors.background }}>
+    <ActivityIndicator color={colors.brand} size="large" accessibilityLabel="Restoring your session" /><AppText tone="muted">Signing you in…</AppText></SafeAreaView>;
   if (auth.session) return <Redirect href="/(workspace)/(tabs)/overview" />;
   return <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView contentContainerStyle={[styles.page, { justifyContent: 'center', maxWidth: 540 }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.row, { marginBottom: 20 }]}><View style={{ backgroundColor: colors.deep, padding: 13, borderRadius: 14 }}><Ionicons name="navigate" size={26} color="white" /></View>
-        <View><AppText tone="heading">CENTRAL FLEET</AppText><AppText tone="label">ON THE ROAD. IN CONTROL.</AppText></View></View>
-      <AppText tone="label">YOUR FLEET, CONNECTED</AppText>
-      <AppText tone="title">Every journey.{ '\n' }One place.</AppText>
-      <AppText tone="muted">Your loads, stops and transport details. Built for the way you work.</AppText>
-      {auth.configError && <Notice message={auth.configError} />}
+    <ScrollView contentContainerStyle={[styles.page, { justifyContent: 'center', maxWidth: 520 }]} keyboardShouldPersistTaps="handled">
+      <View style={[styles.row, { marginBottom: 8 }]}>
+        <View style={{ backgroundColor: colors.deep, padding: 12, borderRadius: radius.lg }}><Ionicons name="navigate" size={26} color="white" accessible={false} /></View>
+        <View><AppText style={{ fontWeight: '800', letterSpacing: 1 }}>CENTRAL FLEET</AppText><AppText tone="label">On the road. In control.</AppText></View>
+      </View>
+      <View style={{ gap: 6 }}>
+        <AppText tone="title" accessibilityRole="header">Every journey.{'\n'}One place.</AppText>
+        <AppText tone="muted">Your loads, stops and pickup and delivery reports — built for the road.</AppText>
+      </View>
+      {auth.configError && <Notice tone="info" message={auth.configError} />}
       {(error || auth.error) && <Notice error message={error || auth.error!} />}
-      <Card><AppText tone="heading">Welcome back</AppText>
-        <AppText nativeID="email-label" tone="muted">Email address</AppText>
-        <TextInput accessibilityLabel="Email address" style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" placeholder="you@company.com" placeholderTextColor={colors.muted} />
-        <AppText tone="muted">Password</AppText>
-        <TextInput accessibilityLabel="Password" style={styles.input} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" placeholder="Your password" placeholderTextColor={colors.muted} returnKeyType="go" onSubmitEditing={() => { if (!busy && auth.api) void submit(); }} />
+      <Card style={{ gap: 14 }}>
+        <AppText tone="subheading">Sign in</AppText>
+        <TextField label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+          autoComplete="email" textContentType="username" placeholder="you@company.com" returnKeyType="next" onSubmitEditing={() => passwordInput.current?.focus()} editable={!busy} />
+        <Field label="Password">
+          <View style={[styles.input, { flexDirection: 'row', alignItems: 'center', paddingVertical: 0, paddingRight: 4 }]}>
+            <TextInput ref={passwordInput} accessibilityLabel="Password" style={{ flex: 1, minHeight: 50, fontSize: 16, color: colors.ink }} value={password} onChangeText={setPassword}
+              secureTextEntry={!reveal} autoCapitalize="none" autoCorrect={false} autoComplete="current-password" textContentType="password" placeholder="Your password" placeholderTextColor={colors.subtle}
+              returnKeyType="go" editable={!busy} onSubmitEditing={() => { if (!busy && auth.api) void submit(); }} />
+            <IconButton icon={reveal ? 'eye-off-outline' : 'eye-outline'} label={reveal ? 'Hide password' : 'Show password'} onPress={() => setReveal(!reveal)} />
+          </View>
+        </Field>
         <Button title="Sign in" onPress={() => void submit()} busy={busy} disabled={!auth.api} />
       </Card>
-      <Button title="Explore the demo" secondary onPress={auth.demo} disabled={busy} />
-      {auth.error && <Button title={auth.cleanupPending ? 'Retry sign-out cleanup' : 'Retry saved session'} secondary onPress={() => void (auth.cleanupPending ? auth.logout() : auth.retryRestore())} disabled={busy} />}
-      <AppText tone="muted" style={{ textAlign: 'center', fontSize: 13 }}>Demo uses sample loads. Sign in with your existing Central Fleet account when your API is configured.</AppText>
+      <View style={[styles.row, { gap: 10 }]}><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /><AppText tone="caption">or</AppText><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /></View>
+      <Button title="Explore the demo" variant="ghost" icon="play-circle-outline" onPress={auth.demo} disabled={busy} />
+      {auth.error && <Button title={auth.cleanupPending ? 'Retry sign-out cleanup' : 'Retry saved session'} secondary icon="refresh" onPress={() => void (auth.cleanupPending ? auth.logout() : auth.retryRestore())} disabled={busy} />}
+      <AppText tone="caption" style={{ textAlign: 'center' }}>The demo uses sample loads and sends nothing. Sign in with your existing Central Fleet carrier account.</AppText>
     </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }

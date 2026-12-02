@@ -1,18 +1,38 @@
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Card, styles } from '../../components/ui';
+import { AppText, Card, StatusPill, styles } from '../../components/ui';
 import { colors } from '../../design/theme';
-import { statusLabel, type LoadSummary } from '../../api/contracts';
+import type { LoadSummary } from '../../api/contracts';
+import { place, relativeDay, vehicleTitle } from '../../lib/format';
+
+export function RouteLine({ from, to, fromDate, toDate }: { from: string; to: string; fromDate?: string | null; toDate?: string | null }) {
+  return <View style={{ gap: 0 }}>
+    <View style={styles.row}>
+      <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} /></View>
+      <AppText style={{ flex: 1 }} numberOfLines={1}>{from}</AppText>
+      {fromDate && <AppText tone="caption">{fromDate}</AppText>}
+    </View>
+    <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 2, height: 14, backgroundColor: colors.border }} /></View>
+    <View style={styles.row}>
+      <View style={{ width: 18, alignItems: 'center' }}><Ionicons name="location" size={16} color={colors.deep} accessible={false} /></View>
+      <AppText style={{ flex: 1 }} numberOfLines={1}>{to}</AppText>
+      {toDate && <AppText tone="caption">{toDate}</AppText>}
+    </View>
+  </View>;
+}
 
 export function LoadCard({ load }: { load: LoadSummary }) {
+  const from = place(load.pickup_city, load.pickup_province); const to = place(load.delivery_city, load.delivery_province);
   return <Pressable accessibilityRole="button" accessibilityLabel={`Open load ${load.id}, ${load.pickup_city} to ${load.delivery_city}`}
-    onPress={() => router.push({ pathname: '/(workspace)/loads/[id]', params: { id: load.id } })}>
-    <Card><View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}><AppText tone="label">{load.id}</AppText>
-      <View style={{ borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: load.status === 'in_transit' ? colors.pale : colors.amberPale }}>
-        <AppText style={{ fontSize: 12, fontWeight: '700', color: load.status === 'in_transit' ? colors.deep : colors.amber }}>{statusLabel(load.status)}</AppText></View></View>
-      <AppText tone="heading">{[load.year, load.make, load.model].filter(Boolean).join(' ') || 'Vehicle details pending'}</AppText>
-      <View style={styles.row}><Ionicons name="radio-button-on" color={colors.brand} size={16} /><AppText style={{ flex: 1 }}>{load.pickup_city}, {load.pickup_province}</AppText></View>
-      <View style={styles.row}><Ionicons name="location-outline" color={colors.muted} size={18} /><AppText style={{ flex: 1 }}>{load.delivery_city}, {load.delivery_province}</AppText><Ionicons name="arrow-forward" color={colors.brand} size={20} /></View>
-    </Card></Pressable>;
+    onPress={() => router.push({ pathname: '/(workspace)/loads/[id]', params: { id: load.id } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
+    <Card style={{ gap: 10 }}>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{load.id}</AppText><StatusPill status={load.status} /></View>
+      <View style={[styles.row, { alignItems: 'flex-start' }]}>
+        <AppText tone="subheading" style={{ flex: 1 }}>{vehicleTitle(load)}</AppText>
+        <Ionicons name="chevron-forward" color={colors.subtle} size={20} accessible={false} style={{ marginTop: 2 }} />
+      </View>
+      <RouteLine from={from} to={to} fromDate={relativeDay(load.estimated_pickup_date)} toDate={relativeDay(load.estimated_delivery_date)} />
+    </Card>
+  </Pressable>;
 }

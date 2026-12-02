@@ -1,12 +1,15 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 2 December 2026 (Asia/Karachi)
+Updated: 3 December 2026 (Asia/Karachi)
 
 STATUS
 Development has started. The app is NOT 100% complete and is NOT release-ready.
-Current milestone: online pickup/delivery reports, private evidence, odometers,
-receiver signatures and replay-safe stop confirmations implemented locally.
-Next milestone: durable offline drafts/uploads/outbox, recovery of external
-effects, document sharing and physical-device verification.
+Current milestone: carrier workspace beyond loads - fleet map, live tracking
+(behind the server switch), price requests and quotes, payments, company
+documents, profile/preferences, coverage, My rates and load extras - verified
+against the isolated local backend (see the 3 December carrier section below).
+Next milestone: development-client build and physical-device verification
+(maps, camera, signature, documents), push notifications, background upload/
+outbox and external-effect recovery.
 
 PERMANENT USER INSTRUCTION
 "Dont push anything in database on live. yes just you can pull."
@@ -121,12 +124,16 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
    backed dispatched -> in_transit -> delivered. Successful hardware-backed tag
    readiness/attach/detach still needs a configured sandbox and device testing.
 4. ONLINE CORE DONE: pickup/delivery evidence, odometers, signatures, protected
-   original/thumbnail endpoints and server-confirmed stops. Native document
-   download/share UI, evidence-quality review and physical-device checks remain.
-5. Add scoped SQLite cache/drafts/outbox, upload recovery, server idempotency,
-   weak-network/restart/reassignment tests and clear pending/confirmed states.
-6. Carrier rates, payments, documents, profile and tracking workflows. Directions
-   currently hand off to Google Maps; embedded maps/live route tracking remain.
+   original/thumbnail endpoints and server-confirmed stops. Document open/share
+   UI added 3 December (not yet tried against real documents or on a phone).
+   Evidence-quality review and physical-device checks remain.
+5. PARTLY DONE: durable stop-report drafts, unsent-photo retention and uncertain-
+   confirmation recovery after restart (see 3 December session). Remaining:
+   background/queued upload outbox, offline read cache of loads, acceptance/ETA
+   server idempotency, and weak-network/process-death tests on real phones.
+6. DONE locally (3 December): carrier rates, payments, documents, profile,
+   coverage, price requests, fleet map and live tracking screens. Device checks,
+   push notifications and fleet-equipment editing remain (see carrier section).
 7. Customer orders/quotes/booking/billing; server-authorized organization changes.
 8. Staff bearer permissions/audit support, then staff operations and expenses.
 9. Push/deep links, accessibility, French localization and release profiling.
@@ -179,6 +186,7 @@ docs/MOBILE-API-CONTRACT.txt            Implemented local mobile contracts
 docs/backend-typecheck-comparison.json Existing backend diagnostics comparison
 docs/local-evidence-verification.json  Current pickup/delivery HTTP scenarios
 docs/local-evidence-browser-verification.json  Browser upload/sign/lost-response checks
+docs/local-carrier-verification.json   Carrier map/requests/rates/documents/profile HTTP checks
 _review/browser-smoke.json     Initial browser walkthrough results
 
 MAINTENANCE
@@ -235,3 +243,170 @@ Calendar date selection - 2026-12-02
   the load address; no embedded map or live route tracking is implemented.
 - No database requests/writes, production access, deployment or installable
   build was performed in this session.
+
+UX REDESIGN, DRAFTS AND DOCUMENTS - 3 DECEMBER 2026
+Completed
+- Design system: tones/radius tokens; status pills with corrected meaning
+  (delivered is neutral, pending acceptance is a warning, cancelled is danger);
+  segmented choices, real checkboxes, labelled fields, empty states, loading
+  skeletons, confirm dialog, list rows, step titles and a load progress tracker.
+- Every screen redesigned: login (password show/hide, field focus order),
+  overview (greeting, tappable stat tiles that open the matching filter, "Needs
+  your response", "Up next" sorted by pickup date), loads (search icon/clear,
+  filter chips, contextual empty states, end-of-list), load detail (progress,
+  "Next step" card, stop timeline with Directions/Call, activity timeline,
+  pull-to-refresh, offline banner), account (profile, support, about, privacy).
+- Fixed: bottom tab labels were clipped (bar height left ~6px for a 16px label;
+  measured in the browser). Inspection showed "Loading..." in a red error box;
+  now skeletons. Raw ISO dates replaced by readable date-only formatting.
+- Inspection: numbered steps, live requirements checklist (the same rules block
+  submission), photo grid with include toggles, signature preview + re-sign,
+  odometer unit defaults to the load's unit, and a delivery odometer lower than
+  the pickup reading (same unit) is rejected as a likely typo.
+- Accept/decline/ETA: delivery-date change is a collapsed secondary action;
+  decline has an explicit danger confirmation.
+- Durable drafts (pending item 5, partial): stop-report answers, signature, the
+  unsent photo and a sent-but-unconfirmed completion are saved on the phone,
+  scoped by carrier id + load + stop, expire after 7 days and are validated on
+  read. The completion is persisted BEFORE the request is sent; on reopen the
+  app checks the receipt automatically (read-only) and offers "Retry same
+  confirmation" with the same operation id. Native: app documents folder (photo
+  copied out of the purgeable cache). Web preview: tab sessionStorage.
+  Explicit sign-out deletes drafts and downloaded documents (warns with a count);
+  session expiry keeps them so the driver can sign back in and finish.
+- Documents (pending item 4): shared documents open in-app. Bearer-authenticated
+  download (same 401 refresh as reads, 50 MB cap), link must match this load's
+  /api/carriers/loads/:id/documents/:docId/file path, sanitized filename; native
+  system preview or share sheet, web browser download. Live guard unchanged:
+  GET only. No backend change was needed.
+- Added expo-file-system 58.0.16 and expo-sharing 58.0.24 via expo install
+  (config plugin added). Applied Expo's SDK 58 patch updates (expo 58.1.1,
+  expo-router 58.0.34, @expo/metro-runtime 58.0.18). A development client must
+  be rebuilt for the new native modules.
+- New scripts/test-demo-browser.mjs (npm run test:demo:browser): demo-only
+  browser walkthrough of the exported web bundle; asserts no remote requests.
+- Updated the local backend browser scripts for the new UX (radio condition
+  choice, draft-restored checkboxes, collapsed date editor, sign-out dialog).
+
+Validation actually run (3 December)
+- Typecheck and lint clean. 35/35 unit tests (new: formatting, status tones,
+  draft parsing/scoping/expiry, requirements checklist, odometer minimum,
+  document path/filename, authenticated file download incl. 401 refresh).
+- Expo doctor 20/20 after the patch updates. Android/iOS/web bundle exports
+  passed (bundle exports, not signed installable builds).
+- Demo browser walkthrough: 10/10 checks at 390x844, no runtime errors and no
+  requests to any non-localhost host. Screenshots in _review/demo-*.png.
+- NOT run: test:backend, test:browser:local, test:evidence:local and
+  test:evidence:browser. Docker Desktop was not running, so the isolated local
+  backend was unavailable. The two browser scripts were edited for the new UX
+  but are unverified until rerun. No physical-device testing.
+- npm audit: 5 moderate. 3 are the known expo -> @expo/fingerprint -> minimatch
+  chain; 2 are a newly reported uuid@3 advisory via the dev-only @expo/ngrok
+  tunnel tool (not shipped in the app). No forced fixes applied.
+
+Pending / next concrete tasks
+1. Start Docker, npm run backend:serve, then rerun the four local suites above;
+   fix anything the redesigned UI breaks.
+2. Rebuild the development client (new native modules) and test on real
+   iPhone/Android: camera, signature capture, draft restore after force-quit,
+   document preview/share, tab bar safe areas.
+3. Remaining offline work: queued background uploads, offline read cache,
+   acceptance/ETA idempotency, external-effect outbox.
+4. Drafts are app-private files but not separately encrypted; review whether
+   signatures/receiver names on disk need encryption before release.
+
+Scope: no database requests or writes of any kind, no production access, no
+deployment or installable build in this session.
+
+CARRIER WORKSPACE - 3 DECEMBER 2026 (MAPS, TRACKING, REQUESTS, ACCOUNT)
+User request: complete the carrier side (map, tracking and the other carrier
+workflows), keep the app fast and light, and never write to live.
+Web reference: D:\xamp\htdocs\Central-fleet-final (read-only; umair b007ddf0).
+It is 9 commits ahead of the worktree base e7625098 (calling/dialer, carrier
+signup guard, one call_desk index). Carrier portal APIs and carrier-features.ts
+are unchanged between the two, so no rebase was needed. Rechecked at the end.
+
+Completed
+- Navigation: tabs Today / Loads / Map / Requests / More. Map and Requests are
+  carrier-only. More holds Payments, Company documents, My rates, Find a load
+  by VIN, Tracking tags (only when tracking is on), Company profile, Coverage
+  and equipment, support, about and sign out.
+- Tracking policy (speed and server load): one server-controlled switch that
+  mirrors the web LIVE_TRACKING_ENABLED flag (currently off). While it is off
+  the app makes no tracking requests at all. When on, the load tracking screen
+  polls only while it is focused, at most once a minute. Demo mode shows it on.
+  New GET /api/mobile/v1/me returns the carrier plus features.live_tracking;
+  the app falls back to /api/carriers/me (tracking off) when it is missing.
+- Maps: react-native-maps (Apple Maps on iOS, Google on Android; the Android
+  key comes from GOOGLE_MAPS_ANDROID_API_KEY at build time via app.config.js).
+  Maps are only loaded on screens that show them. The browser preview draws a
+  schematic SVG with no tile or geocoding requests. New GET /api/mobile/v1/map
+  returns at most 100 active own loads with saved coordinates in one request
+  (no geocoding, truncated flag). The fleet map pins each load's next stop.
+- Live tracking screen: route, trail, vehicle, tag battery, health against
+  standards, pause/stop/resume and tag assignment with a readiness check.
+  Pickup only requires a tag when the switch is on AND the load requires it;
+  with the switch off the report sends live_tracking_enabled:false (web parity).
+- Price requests: offer batches (accept/decline with confirmation), route
+  requests with per-vehicle quotes (N/A per type, transit, price end date,
+  fuel, notes; customer price is never sent) and decline with a reason.
+- Payments list/detail with breakdown and PDF; company documents (upload with
+  type/expiry, status/expiry warnings, authenticated download, delete); profile
+  (company, notification switches, language, password change); coverage areas
+  with zone/city/province selection; My rates (list by status, add from the
+  catalogue, edit, mark unavailable); VIN lookup on own loads; tag inventory.
+- Load extras: Live tracking row, "Upload my invoice" after delivery and
+  "Report a problem" (validated issue types; only some hold the load).
+- Writes: new ApiClient.write() sends once; a 401 refreshes the token but does
+  not replay the write (the user is asked to tap again); network/5xx failures
+  report an unknown outcome instead of a false success. Live guard unchanged.
+  Every carrier write checks offline first and is latched against double taps.
+- Accessibility: buttons, checkboxes, radios, tabs and the calendar now use
+  aria-checked/selected/disabled/busy/expanded props. The previous
+  accessibilityState props were ignored by react-native-web 0.21, so browser
+  screen readers (and the browser tests) could not read checked state.
+- New dependency: expo-document-picker ~58.0.5 (npx expo install).
+
+Backend (isolated worktree only; captured in ../backend-integration patch)
+- New /api/mobile/v1/me and /api/mobile/v1/map.
+- Offer accept/decline: conditional update so concurrent accept and decline
+  apply exactly one decision (409 for the loser).
+- Tag assignment: conditional claim; 409 TAG_CONFLICT on a race or unique clash.
+- Route quotes: non-inquiry quotes now require at least one rate and every rate
+  above zero (a negative rate was previously saved; the web checkout has the
+  same gap and should receive this fix).
+- Mobile stop status: the per-load tracking guard applies only while the
+  server tracking switch is on (matches the web portal).
+- Test-only CORS lists PUT/DELETE for the local 8084 browser preview.
+- Prisma client generated in the worktree's private node_modules (generate
+  only; no database contact). Full backend typecheck now reports 202 existing
+  diagnostics, none in files this patch changes (one in upload-storage.ts is
+  in unchanged code at line 83).
+
+Validation actually run (3 December, isolated local Docker database only)
+- Typecheck and lint clean; 45/45 unit tests; Expo doctor 20/20; Android/iOS/
+  web bundle exports passed (bundle exports, not signed installable builds).
+- test:carrier:local 12/12 (new): attestation, me/features, fleet map bounds,
+  offer race, quote validation, My rates, issues, documents, profile, coverage,
+  payments/VIN/tags, pickup with tracking switch off.
+- test:backend 16/16, test:evidence:local 11/11, test:browser:local 5/5,
+  test:evidence:browser 4/4, test:demo:browser 15/15 (no remote requests),
+  backend unit tests 8/8. The backend patch applies cleanly to e7625098.
+- Test updates: evidence HTTP check follows the server switch; browser suites
+  click the Sign in button by role and open the More tab.
+
+Open items from this session
+- Physical iPhone/Android checks of maps, document picker and tracking screens;
+  a development client must be rebuilt (react-native-maps, document picker).
+- Android release builds need a Google Maps key (GOOGLE_MAPS_ANDROID_API_KEY).
+- Push notifications are not implemented (needs device registration and
+  APNs/FCM credentials).
+- Changing the password does not revoke existing mobile refresh tokens.
+- Fleet equipment/services editing remains on the web portal.
+- Two existing GET routes can write: /api/carriers/preferences (get-or-create)
+  and the live-tracking GET. Harmless locally; noted for server review.
+- Turning the web tracking flag on later needs live device testing of tags.
+
+Scope: all writes went to the attested synthetic Docker database and local
+test files. No live requests or writes, no restored-database writes, no
+deployment, no installable build and no commit.

@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText, Button, styles } from './ui';
 import { colors } from '../design/theme';
 import { calendarMonth } from './calendar-dates';
+import { formatDay, localToday } from '../lib/format';
 
 export function DateField({ label, value, onChange, disabled = false, minimumDate }: {
   label: string; value: string; onChange(value: string): void; disabled?: boolean; minimumDate?: string;
@@ -14,6 +15,7 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
     return { year: today.getFullYear(), month: today.getMonth() };
   });
   const calendar = calendarMonth(month.year, month.month);
+  const today = localToday();
   function open() {
     const now = new Date();
     const initial = value || minimumDate;
@@ -30,9 +32,9 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
   return <View style={{ gap: 8 }}>
     <AppText tone="muted">{label}</AppText>
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || 'Choose date'}. Open calendar`}
-      accessibilityState={{ disabled, expanded: visible && !disabled }} disabled={disabled} onPress={open}
+      aria-disabled={disabled} aria-expanded={visible && !disabled} disabled={disabled} onPress={open}
       style={[styles.input, fieldStyles.field, disabled && { opacity: 0.6 }]}>
-      <AppText style={{ flex: 1 }}>{value || 'Choose date'}</AppText>
+      <AppText style={{ flex: 1, color: value ? colors.ink : colors.subtle }}>{value ? formatDay(value, '') : 'Choose date'}</AppText>
       <Ionicons name="calendar-outline" size={22} color={colors.muted} accessible={false} />
     </Pressable>
     <Modal visible={visible && !disabled} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
@@ -41,24 +43,24 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
           <View accessibilityViewIsModal style={{ gap: 12 }}>
             <AppText tone="heading">{label}</AppText>
             <View style={fieldStyles.navigation}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={fieldStyles.arrow} onPress={() => move(-1)}><AppText>‹</AppText></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={fieldStyles.arrow} onPress={() => move(-1)}><Ionicons name="chevron-back" size={22} color={colors.deep} accessible={false} /></Pressable>
               <AppText testID="calendar-month" accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{calendar.title}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={fieldStyles.arrow} onPress={() => move(1)}><AppText>›</AppText></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={fieldStyles.arrow} onPress={() => move(1)}><Ionicons name="chevron-forward" size={22} color={colors.deep} accessible={false} /></Pressable>
             </View>
             <View style={fieldStyles.grid}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <View key={day} style={fieldStyles.cell}><AppText style={{ fontSize: 12 }} tone="muted">{day}</AppText></View>)}
               {calendar.days.map((date, index) => {
                 const blocked = Boolean(date && minimumDate && date < minimumDate);
-                const selected = date === value;
+                const selected = date === value; const isToday = date === today;
                 return date ? <Pressable key={date} accessibilityRole="button" accessibilityLabel={date}
-                  accessibilityState={{ selected, disabled: blocked }} disabled={blocked}
+                  aria-selected={selected} aria-disabled={blocked} disabled={blocked}
                   onPress={() => { onChange(date); setVisible(false); }}
-                  style={[fieldStyles.cell, selected && { backgroundColor: colors.brand }, blocked && { opacity: 0.3 }]}>
-                  <AppText style={selected ? { color: '#fff' } : undefined}>{Number(date.slice(-2))}</AppText>
+                  style={[fieldStyles.cell, isToday && !selected && fieldStyles.today, selected && { backgroundColor: colors.brand }, blocked && { opacity: 0.3 }]}>
+                  <AppText style={selected ? { color: '#fff', fontWeight: '700' } : isToday ? { color: colors.deep, fontWeight: '700' } : undefined}>{Number(date.slice(-2))}</AppText>
                 </Pressable> : <View key={`empty-${index}`} style={fieldStyles.cell} />;
               })}
             </View>
-            {minimumDate && <AppText tone="muted">Earliest date: {minimumDate}</AppText>}
+            {minimumDate && <AppText tone="caption">Earliest date: {formatDay(minimumDate, '')}</AppText>}
             <Button title="Cancel" secondary onPress={() => setVisible(false)} />
           </View>
         </ScrollView>
@@ -75,4 +77,5 @@ const fieldStyles = StyleSheet.create({
   arrow: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.pale, borderRadius: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '14.285714%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  today: { borderWidth: 1.5, borderColor: colors.brand },
 });

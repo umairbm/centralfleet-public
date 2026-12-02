@@ -105,3 +105,83 @@ those effects incomplete even though the stop receipt confirms the state change.
 The legacy web status route keeps its existing report behavior for compatibility;
 the stricter evidence contract applies to the versioned mobile route. Global
 validation consolidation, device/evidence-quality tests and release review remain.
+
+CLIENT ADDITIONS - 3 DECEMBER 2026 (no backend change)
+Documents: the app reads GET /api/carriers/loads/:id/documents/:docId/file with
+the mobile bearer token (requireCarrierAuth already accepts it). The client only
+follows a server-provided url that exactly matches this load's document path,
+refreshes once on 401 like other reads, caps files at 50 MB, and opens them in
+the system previewer / share sheet (native) or as a browser download (web).
+Downloaded files are removed on explicit sign-out.
+Drafts: stop-report drafts are client-only. A completion's operation_id, body and
+x-load-version are stored before PATCH .../status is sent, so after a restart the
+client can GET .../completions/:operationId and, if needed, resend the identical
+operation. This relies on the existing identical-replay rule above.
+
+CARRIER WORKSPACE - 3 DECEMBER 2026
+All routes below need Authorization: Bearer <mobile access token> and a current
+carrier membership. The client sends each write exactly once (ApiClient.write):
+a 401 refreshes the token but the write is NOT replayed; a network or 5xx error
+is reported as an unknown outcome. The live-domain write guard still applies.
+
+New backend routes (isolated worktree only, in ../backend-integration patch)
+GET /api/mobile/v1/me
+  { ok, carrier: <same as /api/carriers/me>, features: { live_tracking } }.
+  live_tracking mirrors the server LIVE_TRACKING_ENABLED flag (currently false).
+  When it is false the client makes no tracking requests. Clients fall back to
+  /api/carriers/me with live_tracking false if this route returns 404.
+GET /api/mobile/v1/map
+  { ok, loads: [...], truncated }. At most 100 of the carrier's own active
+  loads (carrier_pending_acceptance, confirmed, dispatched, in_transit), saved pickup/delivery
+  coordinates as numbers (null when unknown), one query of limit+1 rows,
+  no geocoding, no customer prices.
+
+Changed backend behaviour (same patch)
+POST /api/carriers/rate-requests/:id/accept | decline
+  Conditional update: when accept and decline race, exactly one is applied and
+  the other returns 409.
+POST /api/carriers/rate-requests/:id/submit-route-quote
+  Non-inquiry quotes now need at least one rate and every rate > 0 (400 otherwise).
+  customer_rate from a carrier is ignored. The web checkout lacks this check.
+PATCH /api/carriers/loads/:id/live-tracking
+  Tag claim is conditional (carrier-owned, with_carrier, unassigned); a race or
+  unique clash returns 409 { code: "TAG_CONFLICT" }.
+PATCH /api/mobile/v1/loads/:id/status
+  The per-load "tracking required" guard applies only while LIVE_TRACKING_ENABLED
+  is on. With the switch off a pickup may send live_tracking_enabled:false
+  (same as the web portal).
+
+Existing carrier portal routes used by the app (no change)
+Reads (GET)
+  /api/carriers/rate-requests, /api/carriers/rate-requests/:id
+  /api/carriers/payments, /api/carriers/payments/:id, .../:id/pdf
+  /api/carriers/documents, /api/carriers/documents/:id/file
+  /api/carriers/profile, /api/carriers/preferences*, /api/carriers/coverage,
+  /api/carrier/coverage-catalogue
+  /api/carriers/rates/summary, /api/carriers/rates/{current|due-soon|expired|
+  declined}?q=, /api/carriers/rates/catalog?q=, /api/carriers/rates/lane/:routeId
+  /api/carriers/loads/find-by-vin?vin=
+  /api/carriers/tracking-tags?status=, /api/carriers/tracking-tag-alerts,
+  /api/carriers/tracking-tags/:id/ready-for-vehicle
+  /api/carriers/loads/:id/live-tracking*   (only while the switch is on; polled
+                                            at most every 60 s while on screen)
+Writes
+  POST   /api/carriers/rate-requests/:id/{accept|decline}
+  POST   /api/carriers/rate-requests/:id/{submit-route-quote|decline-route-quote}
+  POST   /api/carriers/rates/lane/:routeId/{submit|unavailable}
+  POST   /api/carriers/documents          (multipart: file, document_type, expiry_date)
+  DELETE /api/carriers/documents/:id
+  PATCH  /api/carriers/profile            (action: company|notifications|password)
+  PATCH  /api/carriers/preferences        (language)
+  PUT    /api/carriers/coverage
+  POST   /api/carriers/loads/:id/issues
+  POST   /api/carriers/loads/:id/invoice  (multipart, after delivery)
+  PATCH  /api/carriers/loads/:id/live-tracking   (attach tag, pause/stop/resume)
+  PATCH  /api/carriers/tracking-tag-alerts
+* Known server side effects on GET: /api/carriers/preferences creates a default
+  row if none exists, and the live-tracking GET can record state. Both are
+  existing server behaviour; review before relying on GETs being read-only.
+
+Not implemented
+Push notifications (device registration, APNs/FCM). Password change does not yet
+revoke existing mobile refresh tokens. Fleet equipment/services editing is web-only.

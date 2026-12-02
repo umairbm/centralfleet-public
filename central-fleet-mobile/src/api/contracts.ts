@@ -49,3 +49,15 @@ export const statusLabel = (status: string) => ({
   in_transit: 'In transit', delivered: 'Delivered', needs_carrier: 'Needs carrier',
   confirmed: 'Confirmed', on_hold: 'On hold', cancelled: 'Cancelled',
 }[status] ?? status.replaceAll('_', ' '));
+// Pending acceptance needs the carrier; finished loads are neutral, not warnings.
+export const statusTone = (status: string): 'success' | 'info' | 'warning' | 'danger' | 'neutral' => ({
+  carrier_pending_acceptance: 'warning', on_hold: 'warning', dispatched: 'info', in_transit: 'success',
+  delivered: 'neutral', cancelled: 'danger',
+} as const)[status] ?? 'neutral';
+export const loadStages = ['Accepted', 'Picked up', 'Delivered'] as const;
+/** Index of the last completed stage, or -1 before acceptance; null when the load is off the normal path. */
+export function loadStage(status: string): number | null {
+  const stage = ({ carrier_pending_acceptance: -1, dispatched: 0, in_transit: 1, delivered: 2 } as Record<string, number>)[status];
+  return stage ?? null;
+}
+export const terminalStatus = (status: string) => ['delivered', 'cancelled'].includes(status);

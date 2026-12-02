@@ -4,7 +4,7 @@ export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message); }
 }
 export class MutationOutcomeUnknown extends ApiError {
-  constructor() { super('The server could not confirm the result. Refresh this load and check its status before trying again.', 0); }
+  constructor(message = 'The server could not confirm the result. Refresh this load and check its status before trying again.') { super(message, 0); }
 }
 type Options = {
   baseUrl: string;
@@ -33,6 +33,30 @@ export function validateBaseUrl(raw: string, allowLocalHttp: boolean) {
   return url.origin;
 }
 
+export type DownloadedFile = { bytes: ArrayBuffer; contentType: string };
+export const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
+async function failure(response: Response): Promise<never> {
+  const data = await response.json().catch(() => null);
+  throw new ApiError(typeof data?.error === 'string' ? data.error : `Request failed (${response.status}).`, response.status);
+}
+async function parseJson<T>(response: Response): Promise<T> {
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data?.ok === false) {
+    throw new ApiError(typeof data?.error === 'string' ? data.error : `Request failed (${response.status}).`, response.status);
+  }
+  if (!data || typeof data !== 'object') throw new ApiError('The server returned an unexpected response.', 502);
+  return data as T;
+}
+async function parseFile(response: Response): Promise<DownloadedFile> {
+  if (!response.ok) return failure(response);
+  const declared = Number(response.headers.get('content-length'));
+  if (declared > MAX_DOWNLOAD_BYTES) throw new ApiError('This document is too large to open on the phone. Use the web portal.', 413);
+  const bytes = await response.arrayBuffer();
+  if (bytes.byteLength > MAX_DOWNLOAD_BYTES) throw new ApiError('This document is too large to open on the phone. Use the web portal.', 413);
+  if (!bytes.byteLength) throw new ApiError('The document is empty.', 502);
+  return { bytes, contentType: response.headers.get('content-type')?.split(';')[0].trim() || 'application/octet-stream' };
+}
+
 // Only idempotent reads are replayed. Mutations need a server idempotency contract first.
 export class ApiClient {
   private accessToken: string | null = null;
@@ -54,7 +78,7 @@ export class ApiClient {
     return next;
   }
 
-  private async send<T>(path: string, init: RequestInit = {}, timeoutMs = 20000): Promise<T> {
+  private async send<T>(path: string, init: RequestInit = {}, timeoutMs = 20000, parse: (response: Response) => Promise<T> = parseJson): Promise<T> {
     // Login, refresh and logout also write server records. Block before any network call.
     assertLiveReadOnly(this.options.baseUrl, init.method);
     const controller = new AbortController();
@@ -67,12 +91,7 @@ export class ApiClient {
         ...init, signal: controller.signal, credentials: 'omit', redirect: 'error',
         headers: { Accept: 'application/json', ...(init.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || data?.ok === false) {
-        throw new ApiError(typeof data?.error === 'string' ? data.error : `Request failed (${response.status}).`, response.status);
-      }
-      if (!data || typeof data !== 'object') throw new ApiError('The server returned an unexpected response.', 502);
-      return data as T;
+      return await parse(response);
     } catch (error) {
       if (controller.signal.aborted && !init.signal?.aborted) throw new ApiError('Connection timed out. Please try again.', 0);
       throw error;
@@ -129,17 +148,20 @@ export class ApiClient {
     })().finally(() => { this.refreshFlight = null; });
     return this.refreshFlight;
   }
-  async get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  get<T>(path: string, signal?: AbortSignal): Promise<T> { return this.authorizedRead<T>(path, signal); }
+  /** Authenticated binary read, such as a shared load document. Read-only, so it may refresh once on 401. */
+  getFile(path: string, signal?: AbortSignal): Promise<DownloadedFile> { return this.authorizedRead(path, signal, parseFile, 90000); }
+  private async authorizedRead<T>(path: string, signal?: AbortSignal, parse: (response: Response) => Promise<T> = parseJson, timeoutMs = 20000): Promise<T> {
     const generation = this.generation;
     const token = this.accessToken;
     try {
-      return await this.send<T>(path, { signal, headers: { Authorization: `Bearer ${token ?? ''}` } });
+      return await this.send<T>(path, { signal, headers: { Authorization: `Bearer ${token ?? ''}` } }, timeoutMs, parse);
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401 || !this.saved || generation !== this.generation) throw error;
       // A different request may already have refreshed this expired token.
       if (token === this.accessToken) await this.refresh();
       if (generation !== this.generation) throw new ApiError('Session ended.', 401);
-      return this.send<T>(path, { signal, headers: { Authorization: `Bearer ${this.accessToken}` } });
+      return this.send<T>(path, { signal, headers: { Authorization: `Bearer ${this.accessToken}` } }, timeoutMs, parse);
     }
   }
   async logout() {
@@ -168,8 +190,31 @@ export class ApiClient {
       throw error;
     } finally { this.pendingWrites.delete(key); }
   }
-  async upload<T>(path: string, form: FormData): Promise<T> {
-    if (this.pendingWrites.has(path)) throw new ApiError('A photo is already uploading.', 409);
+  /**
+   * A carrier write that is not tied to a load version (profile, documents, quotes, tracking).
+   * Sent exactly once like mutate(). A 401 means the server rejected the sign-in before doing anything:
+   * the token is refreshed, but the write is not replayed; the person taps again.
+   */
+  async write<T>(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+    const key = method + ' ' + path;
+    if (this.pendingWrites.has(key)) throw new ApiError('This action is already being submitted.', 409);
+    this.pendingWrites.add(key);
+    const token = this.accessToken;
+    try {
+      return await this.send<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { Authorization: `Bearer ${token ?? ''}` } });
+    } catch (error) {
+      if (error instanceof TypeError || (error instanceof ApiError && (error.status === 0 || error.status >= 500))) {
+        throw new MutationOutcomeUnknown('The server could not confirm the result. Refresh and check before trying again.');
+      }
+      if (error instanceof ApiError && error.status === 401 && this.saved) {
+        if (token === this.accessToken) await this.refresh();
+        throw new ApiError('Your sign-in was renewed. Nothing was saved yet: tap again to submit.', 401);
+      }
+      throw error;
+    } finally { this.pendingWrites.delete(key); }
+  }
+  async upload<T>(path: string, form: FormData, busyMessage = 'A photo is already uploading.'): Promise<T> {
+    if (this.pendingWrites.has(path)) throw new ApiError(busyMessage, 409);
     this.pendingWrites.add(path);
     try { return await this.send<T>(path, { method: 'POST', body: form, headers: { Authorization: `Bearer ${this.accessToken ?? ''}` } }, 90000); }
     catch (error) {

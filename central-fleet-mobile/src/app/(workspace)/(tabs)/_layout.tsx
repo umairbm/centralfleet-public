@@ -1,16 +1,32 @@
+import type { ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
+
+type Icon = ComponentProps<typeof Ionicons>['name'];
+function icon(on: Icon, off: Icon) {
+  return function TabIcon({ focused }: { focused: boolean }) {
+    return <Ionicons name={focused ? on : off} size={24} color={focused ? colors.deep : colors.subtle} />;
+  };
+}
+
+/** Carrier tabs: Today, Loads, Map, Requests, More. Customer/admin shells only see Today and More. */
 export default function TabLayout() {
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
-  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.brand, tabBarInactiveTintColor: colors.muted,
-    tabBarStyle: { backgroundColor: '#fff', borderTopColor: colors.border, height: 64 + insets.bottom, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }, tabBarLabelStyle: { fontSize: 12, lineHeight: 16 },
+  const carrierOnly = session?.accountType === 'carrier' ? undefined : null;
+  return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.deep, tabBarInactiveTintColor: colors.subtle,
+    // Item = 5px padding + 24px icon + 16px label + 5px padding. Earlier fixed heights left ~6px for labels, clipping them.
+    tabBarStyle: { backgroundColor: '#fff', borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },
+    tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   }}>
-    <Tabs.Screen name="overview" options={{ title: 'Overview', tabBarIcon: ({ focused, size }) => <Ionicons name="grid-outline" size={size} color={focused ? colors.brand : colors.muted} /> }} />
-    <Tabs.Screen name="loads" options={{ title: 'My loads', href: session?.accountType === 'carrier' ? undefined : null, tabBarIcon: ({ focused, size }) => <Ionicons name="car-outline" size={size} color={focused ? colors.brand : colors.muted} /> }} />
-    <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: ({ focused, size }) => <Ionicons name="person-circle-outline" size={size} color={focused ? colors.brand : colors.muted} /> }} />
+    <Tabs.Screen name="overview" options={{ title: 'Today', tabBarIcon: icon('today', 'today-outline') }} />
+    <Tabs.Screen name="loads" options={{ title: 'Loads', href: carrierOnly, tabBarIcon: icon('car', 'car-outline') }} />
+    {/* The map mounts only when opened (lazy tabs), so map tiles never load in the background. */}
+    <Tabs.Screen name="map" options={{ title: 'Map', href: carrierOnly, tabBarIcon: icon('map', 'map-outline') }} />
+    <Tabs.Screen name="requests" options={{ title: 'Requests', href: carrierOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
+    <Tabs.Screen name="account" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
   </Tabs>;
 }

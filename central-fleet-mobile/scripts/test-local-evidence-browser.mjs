@@ -24,17 +24,24 @@ try {
   page = await browser.newPage(); await page.setViewport({ width: 390, height: 844 }); page.setDefaultTimeout(45000); page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => assert.ok(!new URL(request.url()).hostname.endsWith('centralfleet.ca'), 'No live requests'));
   async function loginAndOpen() {
-    await page.waitForSelector('input[aria-label="Email address"]'); await page.type('input[aria-label="Email address"]', state.email); await page.type('input[aria-label="Password"]', state.password); await page.locator('::-p-text(Sign in)').click();
+    await page.waitForSelector('input[aria-label="Email address"]'); await page.type('input[aria-label="Email address"]', state.email); await page.type('input[aria-label="Password"]', state.password); await page.locator('[role="button"][aria-label="Sign in"]').click();
     await page.waitForFunction(() => document.body.innerText.includes('Synthetic MOB-CARRIER')); await page.locator('::-p-text(View all loads)').click(); await page.waitForSelector('[data-testid="loads-list"] input'); await page.type('[data-testid="loads-list"] input', id);
     await page.waitForSelector('[data-testid="loads-list"] [aria-label^="Open load MOB-EVIDENCE-UI,"]'); await page.locator('[data-testid="loads-list"] [aria-label^="Open load MOB-EVIDENCE-UI,"]').click(); await page.waitForFunction(() => document.body.innerText.includes('Start pickup report'));
     await page.locator('::-p-text(Start pickup report)').click(); await page.waitForFunction(() => document.body.innerText.includes('Record pickup')); await page.waitForNetworkIdle();
   }
-  async function reportClick(phase, label) {
-    const handles = await page.$$(`[data-testid="inspection-${phase}-form"] [role="button"], [data-testid="inspection-${phase}-form"] [role="checkbox"]`);
-    for (const handle of handles) {
-      if (await handle.evaluate((element, expectedLabel) => element.textContent.trim().replace(/^[☑☐]\s*/, '') === expectedLabel, label)) { await handle.scrollIntoView(); await handle.click(); return; }
+  // Controls are matched by accessible name: icons render as glyph characters inside textContent.
+  async function findControl(phase, label) {
+    const form = `[data-testid="inspection-${phase}-form"]`;
+    for (const handle of await page.$$(`${form} [role="button"], ${form} [role="checkbox"], ${form} [role="radio"]`)) {
+      if (await handle.evaluate((element, expectedLabel) => (element.getAttribute('aria-label') ?? element.textContent.trim()) === expectedLabel, label)) return handle;
     }
     throw new Error('Report control not found: ' + phase + '/' + label);
+  }
+  async function reportClick(phase, label) { const handle = await findControl(phase, label); await handle.scrollIntoView(); await handle.click(); }
+  // Drafts restore answers after a reload, so set a checkbox to checked instead of toggling it blindly.
+  async function ensureChecked(phase, label) {
+    const handle = await findControl(phase, label);
+    if (await handle.evaluate(element => element.getAttribute('aria-checked') !== 'true')) { await handle.scrollIntoView(); await handle.click(); }
   }
   await page.goto('http://localhost:8084', { waitUntil: 'networkidle0', timeout: 120000 }); await loginAndOpen();
   await reportClick('pickup', 'I am parked and ready to record this stop');
@@ -43,7 +50,7 @@ try {
   await page.reload({ waitUntil: 'networkidle0' }); await loginAndOpen(); await page.waitForFunction(() => document.body.innerText.includes('Saved photos: 1'));
   const photo = await db.orderPhoto.findFirst({ where: { orderId: id } }); await page.locator('::-p-text(View photo ' + photo.id + ')').click(); await page.waitForNetworkIdle();
   pass('Saved evidence survives browser reload and its private thumbnail can be viewed');
-  await reportClick('pickup', 'I am parked and ready to record this stop'); await page.type('[data-testid="inspection-pickup-form"] input[aria-label="Stop odometer"]', '48250'); await reportClick('pickup', 'No damage');
+  await ensureChecked('pickup', 'I am parked and ready to record this stop'); await page.type('[data-testid="inspection-pickup-form"] input[aria-label="Stop odometer"]', '48250'); await reportClick('pickup', 'No damage');
   let dropPickupResponse = true;
   await page.setRequestInterception(true);
   page.on('request', async request => {
@@ -60,7 +67,7 @@ try {
   await page.waitForSelector('[data-testid="inspection-pickup-complete"]'); assert.equal((await db.order.findUnique({ where: { id } })).pickupOdometer, 48250);
   assert.equal(await db.activityEvent.count({ where: { parentId: id, metadata: { path: ['kind'], equals: 'picked_up' } } }), 1); pass('Lost pickup response recovers by receipt lookup without repeating the mutation');
   await page.locator('::-p-text(Return to load)').click(); await page.waitForFunction(() => document.body.innerText.includes('Start delivery report')); await page.locator('::-p-text(Start delivery report)').click();
-  await page.waitForSelector('[data-testid="inspection-delivery-form"]'); await page.waitForNetworkIdle(); await reportClick('delivery', 'I am parked and ready to record this stop'); await reportClick('delivery', 'No damage');
+  await page.waitForSelector('[data-testid="inspection-delivery-form"]'); await page.waitForNetworkIdle(); await ensureChecked('delivery', 'I am parked and ready to record this stop'); await reportClick('delivery', 'No damage');
   await page.type('input[aria-label="Receiver name"]', 'Synthetic Receiver'); await page.$eval('[data-testid="receiver-signature"]', element => element.scrollIntoView({ block: 'center' }));
   const box = await page.$eval('[data-testid="receiver-signature"]', element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
   await page.mouse.move(box.x + 25, box.y + 110); await page.mouse.down(); await page.mouse.move(box.x + 80, box.y + 35, { steps: 10 }); await page.mouse.move(box.x + 150, box.y + 130, { steps: 10 }); await page.mouse.move(box.x + 230, box.y + 70, { steps: 10 }); await page.mouse.up();
@@ -69,5 +76,5 @@ try {
   const delivered = await db.order.findUnique({ where: { id } }); assert.equal(delivered.status, 'delivered'); assert.equal(delivered.deliveryReceivedBy, 'Synthetic Receiver'); assert.ok(delivered.deliverySignatureUrl.startsWith('/private-mobile-signatures/')); assert.deepEqual(errors, []);
   await page.screenshot({ path: resolve(mobile, '_review/delivery-complete.png') }); pass('Receiver draws a signature and delivery is confirmed by the real local server');
   writeFileSync(resolve(mobile, 'docs/local-evidence-browser-verification.json'), JSON.stringify({ date: '2026-12-02', environment: 'synthetic local Docker backend, 390x844 browser', live_requests: 0, checks, runtime_errors: errors }, null, 2) + '\n');
-} catch (error) { console.error(JSON.stringify({ screen: page ? (await page.evaluate(() => document.body.innerText)).slice(-2200) : '', runtime_errors: errors })); throw error; }
+} catch (error) { if (page) await page.screenshot({ path: resolve(mobile, "_review/evidence-browser-failure.png"), fullPage: true }).catch(() => {}); console.error(JSON.stringify({ screen: page ? (await page.evaluate(() => document.body.innerText)).slice(-2200) : '', runtime_errors: errors })); throw error; }
 finally { await browser.close(); await db.$disconnect(); }

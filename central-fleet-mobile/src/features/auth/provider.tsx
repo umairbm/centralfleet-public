@@ -5,6 +5,8 @@ import * as Network from 'expo-network';
 import { ApiClient, validateBaseUrl } from '../../api/client';
 import type { AccountType } from '../../api/contracts';
 import { sessionStorage } from '../../storage/session';
+import { draftStorage } from '../../storage/drafts';
+import { clearDocumentCache } from '../loads/documents';
 
 type Session = { key: string; accountType: AccountType; demo: boolean };
 type Auth = {
@@ -22,6 +24,8 @@ const config = (() => {
     return { url: validateBaseUrl(raw, __DEV__), error: null };
   } catch (error) { return { url: null, error: errorMessage(error) }; }
 })();
+/** Host shown in the account screen, e.g. 127.0.0.1:3040. */
+export const apiOrigin = config.url ? new URL(config.url).host : null;
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: {
@@ -75,6 +79,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
       const wasDemo = session?.demo;
       await queryClient.cancelQueries(); queryClient.clear(); setSession(null); setError(null);
       if (!wasDemo) {
+        // Explicit sign-out removes on-device report drafts and downloaded documents (shared-phone privacy).
+        // Session expiry does not, so a driver can sign back in and finish an unsent report.
+        await draftStorage.clearAll().catch(() => {}); clearDocumentCache();
         try { await api?.logout(); setCleanupPending(false); }
         catch { setCleanupPending(true); setError('Sign-out cleanup could not finish. Reconnect and retry sign-out cleanup.'); }
       }

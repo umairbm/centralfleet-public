@@ -34,7 +34,7 @@ try {
   await page.waitForSelector('input[aria-label="Email address"]');
   await page.type('input[aria-label="Email address"]', state.email);
   await page.type('input[aria-label="Password"]', state.password);
-  await page.locator('::-p-text(Sign in)').click();
+  await page.locator('[role="button"][aria-label="Sign in"]').click();
   await page.waitForFunction(() => document.body.innerText.includes('Synthetic MOB-CARRIER'));
   await page.waitForNetworkIdle(); mkdirSync(resolve(mobile, '_review'), { recursive: true });
   await page.screenshot({ path: resolve(mobile, '_review/local-online-overview.png') });
@@ -70,6 +70,7 @@ try {
   await page.waitForNetworkIdle(); assert.equal((await db.order.findUnique({ where: { id: 'MOB-LOAD-004' } })).status, 'dispatched');
   pass('Native-style acceptance controls confirm the real server result');
   await db.order.update({ where: { id: 'MOB-LOAD-004' }, data: { pickupInstructions: 'Synthetic dispatcher edit during local UI test' } });
+  await page.locator('::-p-text(Change delivery date)').click(); // The date editor is collapsed on accepted loads.
   future.setUTCDate(future.getUTCDate() + 1); await chooseDate('Estimated delivery date', future.toISOString().slice(0, 10));
   await page.locator('::-p-text(Save delivery date)').click();
   await page.waitForFunction(() => document.body.innerText.includes('Refresh load before retrying'));
@@ -85,8 +86,9 @@ try {
   await page.waitForSelector(input); await page.waitForNetworkIdle();
   assert.equal((await db.order.findUnique({ where: { id: 'MOB-LOAD-005' } })).carrierId, null);
   pass('Explicit decline confirmation removes the load from this carrier');
-  await page.evaluate(() => Array.from(document.querySelectorAll('[role="tab"]')).find(tab => tab.textContent.includes('Account')).click());
-  await page.waitForFunction(() => document.body.innerText.includes('Your account')); await page.locator('::-p-text(Sign out)').click();
+  await page.evaluate(() => Array.from(document.querySelectorAll('[role="tab"]')).find(tab => tab.textContent.includes('More')).click());
+  await page.waitForFunction(() => document.body.innerText.includes('Your work')); await page.locator('::-p-text(Sign out)').click();
+  await page.waitForSelector('[data-testid="confirm-dialog"]'); await page.locator('[data-testid="confirm-dialog"] [aria-label="Sign out"]').click();
   await page.waitForFunction(() => location.pathname === '/login' && Boolean(document.querySelector('input[aria-label="Email address"]')));
   assert.deepEqual(errors, []); pass('Real logout returns to login with no browser runtime errors');
   writeFileSync(resolve(mobile, 'docs/local-browser-verification.json'), JSON.stringify({ environment: 'isolated local backend, synthetic accounts, 390x844 browser', live_requests: 0, checks, runtime_errors: errors }, null, 2) + '\n');
