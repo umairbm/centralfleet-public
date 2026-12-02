@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-01",
+  "last_updated": "2026-12-02",
+  "scope": "Initial native mobile foundation and carrier read workflows",
+  "current_milestone": {
+    "status": "Online carrier flow now includes evidence-backed pickup/delivery, private uploads, signature/unavailable handling and stop/upload receipts. Offline and real-device work remain pending.",
+    "environment": "Separate backend worktree, isolated synthetic Docker database, localhost:3040 backend and localhost:8084 authenticated web preview.",
+    "live_requests": 0,
+    "live_database_writes": 0,
+    "restored_database_writes": 0,
+    "mobile_validation": "Types, lint, 17 client tests, Expo doctor 20/20 and Android/iOS/web bundle exports passed.",
+    "backend_validation": "12 focused/existing backend tests and changed-file lint passed; 11 evidence HTTP scenarios and 4 evidence browser scenarios passed.",
+    "full_backend_typecheck": "391 existing diagnostics, no new diagnostics in the measured comparison; full backend typecheck does not pass.",
+    "reports": ["local-backend-verification.json", "local-browser-verification.json", "local-evidence-verification.json", "local-evidence-browser-verification.json", "local-schema-comparison.json", "backend-typecheck-comparison.json"],
+    "remaining": ["Durable client form/photo outbox and upload resume", "General action idempotency and external-effect outbox", "Native document sharing", "Full carrier/customer/staff modules", "Physical device testing, evidence quality and signed builds"]
+  },
+  "pickup_delivery_milestone": {
+    "date": "2026-12-02",
+    "implemented": ["Parked pickup/delivery report screens", "Camera/library photo normalization and foreground upload", "Private JPEG/PNG evidence and original/thumbnail endpoints", "Odometers and unreadable option", "Receiver signature or explicit unavailable reason", "Server-owned evidence/transition validation", "Concurrent-safe upload/stop receipts", "Receipt recovery after a genuinely dropped pickup response", "Private signature support in the existing document/PDF loader"],
+    "observed_recovery": "Browser test forwarded pickup to the real isolated server, dropped its response, and recovered through GET receipt lookup. Exactly one pickup event remained.",
+    "live_requests": 0,
+    "live_database_writes": 0,
+    "restored_database_writes": 0,
+    "migrations": "None; receipt metadata uses existing activity/order-photo models.",
+    "device_status": "Native bundles export, but camera/signature permissions, process death and evidence quality are not yet verified on physical iPhone/Android devices.",
+    "storage_limit": "Private filesystem storage needs separate file backups, retention and multi-instance planning. Temporary local cache cleanup needs device review.",
+    "offline_limit": "Unsaved form/signature/selected-photo state is not durable across app death. Uploaded server evidence is reusable. No background-upload guarantee.",
+    "legacy_scope": "Strict evidence rules are on the new mobile completion endpoint. Legacy web report behavior remains for compatibility; global validation consolidation is pending.",
+    "dependency_audit": "Runtime audit retains 3 moderate entries in the existing Expo/fingerprint/minimatch chain; no high or critical runtime entries. Full install reports 5 moderate entries including development dependencies."
+  },
+  "follow_up": {
+    "user_instruction": "Live database is read-only. Pull/read is allowed; no writes to live.",
+    "changes": "Persistent workspace/mobile instructions, completed/pending log, known live-domain write guard, and live-domain POST-probe block.",
+    "types_lint_tests": "Follow-up typecheck and lint passed; 11 tests passed using synthetic mocks.",
+    "live_requests_this_follow_up": 0,
+    "database_writes_this_follow_up": 0,
+    "bundle_exports": "Android/iOS/web exports passed again with the live write guard. No signed installable builds produced."
+  },
+  "checks": {
+    "typescript": "passed: npm run typecheck",
+    "eslint": "passed: npm run lint",
+    "auth_client_tests": "9 passed: npm test",
+    "expo_doctor": "20/20 passed after installing the required expo-font peer",
+    "exports": "Android and iOS Hermes bundles plus web export passed; these are not signed installable binaries",
+    "local_backend_smoke": "5 checks passed: protected carrier/portal GETs return 401, empty refresh/logout requests return 400",
+    "production_read_only_probes": "GET /api/carriers/me returned JSON 401; GET /api/mobile/auth/login returned 405",
+    "browser": "Passed login, demo, search, details, account, logout, reload and protected deep-route walkthrough; zero browser runtime errors and zero backend requests in demo",
+    "browser_viewports": ["390x844", "360x740 login"],
+    "diff_whitespace": "git diff --check passed"
+  },
+  "artifacts": {
+    "review": "docs/document-review.json",
+    "browser_results": "_review/browser-smoke.json",
+    "screenshots": ["_review/login.png", "_review/overview.png", "_review/loads-search.png", "_review/load-detail.png", "_review/login-small.png"]
+  },
+  "limitations": [
+    "No authenticated end-to-end local/staging/production session was exercised; real carrier credentials are not present in this project.",
+    "No physical iPhone/Android testing, signed builds, EAS project registration or store submission performed.",
+    "Pickup/delivery mutations, evidence uploads, offline persistence/outbox, push and full customer/staff modules remain future work.",
+    "Database checks were read-only metadata checks. Nine current call-desk/CRM model tables are missing locally; column and migration compatibility is not audited.",
+    "npm audit reports 3 moderate entries in one dependency chain: Expo -> @expo/fingerprint -> minimatch (GHSA-g3hv-75wg-m249). A compatible upstream fix is pending; no forced downgrade or major override applied. No high/critical issues reported.",
+    "The source documentation scan and focused implementation review are not a full line-by-line runtime or security audit."
+  ]
+}

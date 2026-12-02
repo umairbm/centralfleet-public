@@ -1,0 +1,23 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "restored_database_writes": 0,
+  "checks": [
+    "HTTP backend attests to the isolated local Docker database",
+    "Local browser CORS is limited to the test origin",
+    "Malformed auth payloads return validation errors without creating sessions",
+    "Real carrier login works without browser cookies",
+    "Bearer-scoped carrier profile",
+    "Bounded cursor pagination has no duplicates or cross-carrier data",
+    "Server search and list bounds",
+    "Real detail contract and cross-carrier denial",
+    "Concurrent acceptance commits one carrier event; duplicate returns 409",
+    "Stale ETA is rejected; fresh ETA updates the delivery promise",
+    "Legacy UTC ISO ETA values remain supported without the mobile version header",
+    "Decline removes access and returns no reassignment/customer data",
+    "Concurrent refresh: exactly one replacement session",
+    "Logout revokes the refresh credential",
+    "Removed membership denies access and refresh",
+    "Suspended carrier denies access and refresh"
+  ]
+}

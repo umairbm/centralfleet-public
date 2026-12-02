@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02",
+  "environment": "isolated synthetic Docker database",
+  "live_requests": 0,
+  "restored_database_writes": 0,
+  "checks": [
+    "Pickup refuses missing dashboard evidence",
+    "Concurrent upload replay saves one private photo record",
+    "Image validation, replay hash, private download and cross-carrier denial",
+    "Client-reported photo counts cannot replace real damage evidence",
+    "Required tracking cannot be switched off by the mobile report",
+    "Concurrent pickup confirmation commits one status event and persists odometer",
+    "Lost-response receipt lookup and changed-payload replay rejection",
+    "Stale delivery and blank signature are rejected",
+    "Signed delivery stores a private receipt and replays without a duplicate event",
+    "Explicit receiver-unavailable reason never substitutes an old signature",
+    "Reassignment revokes the prior carrier’s evidence access"
+  ]
+}

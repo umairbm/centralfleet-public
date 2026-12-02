@@ -1,0 +1,51 @@
+export type AccountType = 'carrier' | 'customer' | 'admin';
+export type Tokens = {
+  ok: true;
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  account_type?: AccountType;
+};
+export type SavedSession = { refreshToken: string; accountType: AccountType };
+export type Carrier = { id: string; company_name: string; contact_name: string | null; contact_email: string | null };
+export type Load = {
+  id: string;
+  status: string;
+  vin: string | null;
+  year: string | null;
+  make: string | null;
+  model: string | null;
+  pickup_city: string;
+  pickup_province: string;
+  pickup_address: string | null;
+  pickup_contact_name: string | null;
+  pickup_contact_phone: string | null;
+  pickup_instructions: string | null;
+  delivery_city: string;
+  delivery_province: string;
+  delivery_address: string | null;
+  delivery_contact_name: string | null;
+  delivery_contact_phone: string | null;
+  delivery_instructions: string | null;
+  estimated_pickup_date: string | null;
+  estimated_delivery_date: string | null;
+  updated_at: string;
+  pickup_odometer?: number | null;
+  delivery_odometer?: number | null;
+  odometer_unit?: 'km' | 'mi';
+  live_tracking_enabled?: boolean;
+};
+export type LoadSummary = Pick<Load, 'id' | 'status' | 'vin' | 'year' | 'make' | 'model' | 'pickup_city' | 'pickup_province' | 'delivery_city' | 'delivery_province' | 'estimated_pickup_date' | 'estimated_delivery_date' | 'updated_at'>;
+export type LoadPage = { ok: true; orders: LoadSummary[]; next_cursor: string | null };
+export type LoadDetail = {
+  ok: true;
+  order: Load;
+  activity: { id: string; description: string; created_at: string }[];
+  documents: { id: number; filename: string; label: string; url: string }[];
+};
+export type EvidencePhoto = { id: number; phase: 'pickup' | 'delivery'; category: 'dash' | 'damage' | 'other'; upload_id: string; mime: string; size: number };
+export const statusLabel = (status: string) => ({
+  carrier_pending_acceptance: 'Awaiting acceptance', dispatched: 'Ready for pickup',
+  in_transit: 'In transit', delivered: 'Delivered', needs_carrier: 'Needs carrier',
+  confirmed: 'Confirmed', on_hold: 'On hold', cancelled: 'Cancelled',
+}[status] ?? status.replaceAll('_', ' '));

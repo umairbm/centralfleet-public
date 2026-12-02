@@ -1,0 +1,4577 @@
+{
+  "review_date": "2026-12-01",
+  "method": "Full document text extraction and static coverage scan, plus focused manual inspection of auth, carrier read routes, DTO mapping, local setup and mobile plan. Not a line-by-line runtime/security audit.",
+  "documents": [
+    {
+      "source": "planning/Central-Fleet-Mobile-Development-Plan.docx",
+      "sha256": "5d26af6cda60a53e2bfd6648e3bf3e23f52708af61ed2571976be941768e64be",
+      "lines": 2342,
+      "headings": [],
+      "endpoint_mentions": [
+        "/api/admin",
+        "/api/admin/analytics",
+        "/api/admin/analytics/v2",
+        "/api/admin/audit-logs",
+        "/api/admin/blog",
+        "/api/admin/blog/[id]",
+        "/api/admin/blog/[id]/share",
+        "/api/admin/blog/import-docx",
+        "/api/admin/blog/media",
+        "/api/admin/call-desk/auctions",
+        "/api/admin/call-desk/conversions",
+        "/api/admin/call-desk/dashboard",
+        "/api/admin/call-desk/dial",
+        "/api/admin/call-desk/history",
+        "/api/admin/call-desk/leaderboard",
+        "/api/admin/call-desk/lines",
+        "/api/admin/call-desk/price-requests",
+        "/api/admin/call-desk/pricing",
+        "/api/admin/call-desk/profiles",
+        "/api/admin/call-desk/profiles/[ref]",
+        "/api/admin/call-desk/profiles/[ref]/routes",
+        "/api/admin/call-desk/prospects",
+        "/api/admin/call-desk/prospects/[id]",
+        "/api/admin/call-desk/rates",
+        "/api/admin/call-desk/rates/[id]",
+        "/api/admin/call-desk/rates/import",
+        "/api/admin/call-desk/reviews",
+        "/api/admin/call-desk/round",
+        "/api/admin/call-desk/scripts",
+        "/api/admin/call-desk/session",
+        "/api/admin/call-desk/territory",
+        "/api/admin/call-desk/territory-overview",
+        "/api/admin/card-payments",
+        "/api/admin/card-payments/[token]",
+        "/api/admin/card-payments/stripe-customer",
+        "/api/admin/carrier-grades/run",
+        "/api/admin/carrier-payments/[id]",
+        "/api/admin/carrier-payments/[id]/notes",
+        "/api/admin/carrier-payments/[id]/pdf",
+        "/api/admin/carrier-payments/[id]/reminder",
+        "/api/admin/carrier-payments/[id]/sync",
+        "/api/admin/carriers",
+        "/api/admin/carriers/[id]",
+        "/api/admin/carriers/[id]/activity",
+        "/api/admin/carriers/[id]/analytics",
+        "/api/admin/carriers/[id]/analytics/v2",
+        "/api/admin/carriers/[id]/contacts",
+        "/api/admin/carriers/[id]/contacts/[contactId]",
+        "/api/admin/carriers/[id]/contacts/[contactId]/reset-password",
+        "/api/admin/carriers/[id]/contacts/[contactId]/send-portal-access",
+        "/api/admin/carriers/[id]/contacts/[contactId]/set-password",
+        "/api/admin/carriers/[id]/coverage",
+        "/api/admin/carriers/[id]/documents",
+        "/api/admin/carriers/[id]/documents/[docId]/file",
+        "/api/admin/carriers/[id]/grades",
+        "/api/admin/carriers/[id]/late-cars",
+        "/api/admin/carriers/[id]/locations",
+        "/api/admin/carriers/[id]/locations/[locationId]",
+        "/api/admin/carriers/[id]/notes",
+        "/api/admin/carriers/[id]/onboarding",
+        "/api/admin/carriers/[id]/orders",
+        "/api/admin/carriers/[id]/payments/[orderId]/mark-paid",
+        "/api/admin/carriers/[id]/requests",
+        "/api/admin/carriers/[id]/routes",
+        "/api/admin/carriers/[id]/status",
+        "/api/admin/cities",
+        "/api/admin/cleanup/test-data",
+        "/api/admin/counts",
+        "/api/admin/customers",
+        "/api/admin/customers/[id]",
+        "/api/admin/customers/[id]/activity",
+        "/api/admin/customers/[id]/analytics",
+        "/api/admin/customers/[id]/api-credentials",
+        "/api/admin/customers/[id]/contacts",
+        "/api/admin/customers/[id]/contacts/[contactId]",
+        "/api/admin/customers/[id]/contacts/[contactId]/reset-password",
+        "/api/admin/customers/[id]/contacts/[contactId]/send-portal-access",
+        "/api/admin/customers/[id]/invoices",
+        "/api/admin/customers/[id]/invoices/[invoiceId]",
+        "/api/admin/customers/[id]/locations",
+        "/api/admin/customers/[id]/locations/[locationId]",
+        "/api/admin/customers/[id]/partner-api-clients",
+        "/api/admin/customers/[id]/partner-api-clients/[clientId]/revoke",
+        "/api/admin/customers/[id]/statement",
+        "/api/admin/dashboard/counts",
+        "/api/admin/dashboard/kpis/orders-this-week",
+        "/api/admin/dashboard/kpis/orders-today",
+        "/api/admin/dashboard/kpis/revenue-this-week",
+        "/api/admin/dashboard/kpis/revenue-today",
+        "/api/admin/dashboard/overview",
+        "/api/admin/dashboard/overview/route.ts",
+        "/api/admin/data-cleanup",
+        "/api/admin/email-logs",
+        "/api/admin/email-logs/[id]",
+        "/api/admin/email-logs/[id]/resend",
+        "/api/admin/email-templates",
+        "/api/admin/email-templates/[key]",
+        "/api/admin/email-templates/[key]/reset",
+        "/api/admin/email-templates/[key]/test",
+        "/api/admin/exception-types",
+        "/api/admin/exceptions",
+        "/api/admin/exceptions/[id]/resolve",
+        "/api/admin/exceptions/automation/scan-delayed-deliveries",
+        "/api/admin/expenses",
+        "/api/admin/expenses/",
+        "/api/admin/expenses/[id]",
+        "/api/admin/expenses/[id]/entries/[entryId]/receipt",
+        "/api/admin/expenses/[id]/review",
+        "/api/admin/expenses/[id]/submit",
+        "/api/admin/finance",
+        "/api/admin/finance/accounts",
+        "/api/admin/finance/billing-audit",
+        "/api/admin/finance/data-fixes",
+        "/api/admin/finance/groups",
+        "/api/admin/finance/money-sync",
+        "/api/admin/finance/open-items",
+        "/api/admin/finance/order-cost-fix",
+        "/api/admin/finance/payments",
+        "/api/admin/finance/payments/pay-carrier",
+        "/api/admin/finance/payments/receive",
+        "/api/admin/finance/po-amount-fix",
+        "/api/admin/finance/po-paid-sync",
+        "/api/admin/finance/summary",
+        "/api/admin/finance/void-cancelled",
+        "/api/admin/finance/zoho-reconcile",
+        "/api/admin/finance/zoho-retry",
+        "/api/admin/finance/zoho-sync",
+        "/api/admin/inquiries",
+        "/api/admin/inquiries/[id]",
+        "/api/admin/inquiries/[id]/attachments",
+        "/api/admin/inquiries/[id]/attachments/[attachmentId]",
+        "/api/admin/inquiries/[id]/build-route",
+        "/api/admin/inquiries/[id]/convert",
+        "/api/admin/inquiries/[id]/exclude-carrier",
+        "/api/admin/inquiries/[id]/lane",
+        "/api/admin/inquiries/[id]/notes",
+        "/api/admin/inquiries/[id]/rate-quotes",
+        "/api/admin/inquiries/[id]/rate-quotes/[quoteId]",
+        "/api/admin/inquiries/[id]/rate-quotes/select-from-sourcing",
+        "/api/admin/inquiries/[id]/send-quote",
+        "/api/admin/inquiries/[id]/vehicles",
+        "/api/admin/inquiries/[id]/vehicles/[vehicleId]",
+        "/api/admin/invoices/[id]",
+        "/api/admin/invoices/[id]/pdf",
+        "/api/admin/invoices/[id]/reminder",
+        "/api/admin/invoices/[id]/sync",
+        "/api/admin/linked-carrier-reassign",
+        "/api/admin/linked-customer-reassign",
+        "/api/admin/my-numbers",
+        "/api/admin/name-check",
+        "/api/admin/notifications",
+        "/api/admin/orders",
+        "/api/admin/orders/[id]",
+        "/api/admin/orders/[id]/accept-carrier-quote",
+        "/api/admin/orders/[id]/assign-carrier",
+        "/api/admin/orders/[id]/attachments",
+        "/api/admin/orders/[id]/bol",
+        "/api/admin/orders/[id]/bol/import",
+        "/api/admin/orders/[id]/bol/send",
+        "/api/admin/orders/[id]/documents/[docId]",
+        "/api/admin/orders/[id]/documents/[docId]/file",
+        "/api/admin/orders/[id]/finance-docs",
+        "/api/admin/orders/[id]/inquiry-carrier-quotes",
+        "/api/admin/orders/[id]/live-tracking",
+        "/api/admin/orders/[id]/messages",
+        "/api/admin/orders/[id]/reopen",
+        "/api/admin/orders/[id]/request-update",
+        "/api/admin/orders/[id]/send-invoice",
+        "/api/admin/orders/[id]/status",
+        "/api/admin/orders/bol-backfill",
+        "/api/admin/orders/book-now",
+        "/api/admin/orders/read-release-form",
+        "/api/admin/orders/route-match",
+        "/api/admin/price-finder",
+        "/api/admin/price-finder/advice",
+        "/api/admin/price-finder/known-price",
+        "/api/admin/rate-database",
+        "/api/admin/rep-form",
+        "/api/admin/reports/catalog",
+        "/api/admin/reports/document",
+        "/api/admin/reports/export",
+        "/api/admin/reports/run",
+        "/api/admin/reports/saved",
+        "/api/admin/reports/saved/[id]",
+        "/api/admin/reports/settings",
+        "/api/admin/routes",
+        "/api/admin/routes/[id]",
+        "/api/admin/routes/[id]/areas/claim",
+        "/api/admin/routes/[id]/carrier-options",
+        "/api/admin/routes/[id]/carrier-options/[optionId]",
+        "/api/admin/routes/[id]/carrier-options/[optionId]/history",
+        "/api/admin/routes/[id]/carrier-options/reorder",
+        "/api/admin/routes/[id]/coverage/preview",
+        "/api/admin/routes/[id]/history",
+        "/api/admin/routes/[id]/orders",
+        "/api/admin/routes/[id]/rate-quotes",
+        "/api/admin/routes/[id]/rate-quotes/[quoteId]",
+        "/api/admin/routes/[id]/rate-quotes/[quoteId]/use-as-option",
+        "/api/admin/routes/[id]/rate-sourcing",
+        "/api/admin/routes/[id]/rate-sourcing/send",
+        "/api/admin/routes/[id]/recommended-carriers",
+        "/api/admin/routes/[id]/zone",
+        "/api/admin/routes/cleanup",
+        "/api/admin/routes/lane-check",
+        "/api/admin/routes/resolve",
+        "/api/admin/sales-rep",
+        "/api/admin/search",
+        "/api/admin/settings/auto-rate-requests",
+        "/api/admin/settings/carrier-agreement",
+        "/api/admin/settings/carrier-ranking",
+        "/api/admin/settings/notifications",
+        "/api/admin/settings/tax-location",
+        "/api/admin/sms/",
+        "/api/admin/sms/campaigns",
+        "/api/admin/sms/campaigns/[id]",
+        "/api/admin/sms/campaigns/ai",
+        "/api/admin/sms/campaigns/preview",
+        "/api/admin/sms/campaigns/today",
+        "/api/admin/sms/contacts",
+        "/api/admin/sms/contacts/lists",
+        "/api/admin/sms/contacts/search",
+        "/api/admin/sms/conversations",
+        "/api/admin/sms/conversations/[id]",
+        "/api/admin/sms/conversations/[id]/customer",
+        "/api/admin/sms/conversations/[id]/draft",
+        "/api/admin/sms/conversations/[id]/reply",
+        "/api/admin/sms/media/[file]",
+        "/api/admin/sms/new",
+        "/api/admin/sms/next-up",
+        "/api/admin/sms/reps",
+        "/api/admin/sms/sync",
+        "/api/admin/sms/unread",
+        "/api/admin/tasks",
+        "/api/admin/tasks/[id]",
+        "/api/admin/tasks/[id]/recording",
+        "/api/admin/tasks/team",
+        "/api/admin/tracking-tag-standards",
+        "/api/admin/tracking-tags",
+        "/api/admin/tracking-tags/[id]",
+        "/api/admin/tracking-tags/[id]/device",
+        "/api/admin/tracking-tags/device-status",
+        "/api/admin/users",
+        "/api/admin/users/[id]",
+        "/api/admin/users/[id]/access",
+        "/api/admin/users/[id]/invite",
+        "/api/admin/vin/decode",
+        "/api/admin/zone-lanes",
+        "/api/admin/zone-lanes/[id]",
+        "/api/admin/zone-lanes/lookup",
+        "/api/admin/zones",
+        "/api/admin/zones/cities",
+        "/api/admin/{call-desk",
+        "/api/admin/{customers",
+        "/api/admin/{dashboard",
+        "/api/admin/{finance",
+        "/api/admin/{inquiries",
+        "/api/admin/{reports",
+        "/api/admin/{users",
+        "/api/auth",
+        "/api/auth/forgot-password",
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/me",
+        "/api/auth/register-invite",
+        "/api/auth/register-invite/resend",
+        "/api/auth/reset-password/[token]",
+        "/api/carrier",
+        "/api/carrier/",
+        "/api/carrier/coverage-catalogue",
+        "/api/carrier/onboarding",
+        "/api/carrier/onboarding/documents",
+        "/api/carrier/onboarding/file/[id]",
+        "/api/carrier/onboarding/receipt/[id]",
+        "/api/carrier/query-email",
+        "/api/carrier/registration",
+        "/api/carriers",
+        "/api/carriers/coverage",
+        "/api/carriers/documents",
+        "/api/carriers/documents/[id]",
+        "/api/carriers/documents/[id]/file",
+        "/api/carriers/invite/[token]",
+        "/api/carriers/load-acceptance/[token]",
+        "/api/carriers/load-update/[token]",
+        "/api/carriers/loads",
+        "/api/carriers/loads/",
+        "/api/carriers/loads/[id]",
+        "/api/carriers/loads/[id]/documents",
+        "/api/carriers/loads/[id]/documents/[docId]/file",
+        "/api/carriers/loads/[id]/eta",
+        "/api/carriers/loads/[id]/invoice",
+        "/api/carriers/loads/[id]/issues",
+        "/api/carriers/loads/[id]/live-tracking",
+        "/api/carriers/loads/[id]/live-tracking/route.ts.",
+        "/api/carriers/loads/[id]/photos",
+        "/api/carriers/loads/[id]/respond",
+        "/api/carriers/loads/[id]/status",
+        "/api/carriers/loads/[id]/status/route.ts",
+        "/api/carriers/loads/[id]/{photos",
+        "/api/carriers/loads/find-by-vin",
+        "/api/carriers/me",
+        "/api/carriers/onboarding",
+        "/api/carriers/onboarding/documents",
+        "/api/carriers/payments",
+        "/api/carriers/payments/[id]",
+        "/api/carriers/payments/[id]/pdf",
+        "/api/carriers/preferences",
+        "/api/carriers/profile",
+        "/api/carriers/rate-requests",
+        "/api/carriers/rate-requests/[id]/accept",
+        "/api/carriers/rate-requests/[id]/decline",
+        "/api/carriers/rate-requests/[id]/decline-route-quote",
+        "/api/carriers/rate-requests/[id]/submit-route-quote",
+        "/api/carriers/rates/",
+        "/api/carriers/rates/[status]",
+        "/api/carriers/rates/catalog",
+        "/api/carriers/rates/lane/[routeId]/submit",
+        "/api/carriers/rates/lane/[routeId]/unavailable",
+        "/api/carriers/rates/summary",
+        "/api/carriers/tracking-",
+        "/api/carriers/tracking-tag-alerts",
+        "/api/carriers/tracking-tag-standards",
+        "/api/carriers/tracking-tags",
+        "/api/carriers/tracking-tags/[id]/ready-for-vehicle",
+        "/api/carriers/{onboarding",
+        "/api/dev",
+        "/api/dev/",
+        "/api/dev/admins",
+        "/api/dev/admins/[id]/set-password",
+        "/api/dev/carriers",
+        "/api/dev/enter",
+        "/api/dev/exit",
+        "/api/dev/me",
+        "/api/dev/organizations",
+        "/api/google-maps",
+        "/api/google-maps/key",
+        "/api/mobile",
+        "/api/mobile/auth",
+        "/api/mobile/auth/",
+        "/api/mobile/auth/login",
+        "/api/mobile/auth/login/route.ts",
+        "/api/mobile/auth/logout",
+        "/api/mobile/auth/refresh",
+        "/api/mobile/auth/{login",
+        "/api/mobile/v1",
+        "/api/mobile/v1/me",
+        "/api/pay",
+        "/api/pay/[token]",
+        "/api/pay/[token]/checkout",
+        "/api/pay/[token]/simulate",
+        "/api/places",
+        "/api/places/autocomplete",
+        "/api/places/details",
+        "/api/portal",
+        "/api/portal/api-credentials",
+        "/api/portal/card-payments",
+        "/api/portal/dashboard/counts",
+        "/api/portal/dashboard/kpis/orders-this-week",
+        "/api/portal/dashboard/kpis/orders-today",
+        "/api/portal/dashboard/kpis/revenue-this-week",
+        "/api/portal/dashboard/kpis/revenue-today",
+        "/api/portal/estimator/cities",
+        "/api/portal/estimator/rates",
+        "/api/portal/inquiries",
+        "/api/portal/invite/[token]",
+        "/api/portal/invoices",
+        "/api/portal/invoices/[id]",
+        "/api/portal/invoices/[id]/pdf",
+        "/api/portal/locations",
+        "/api/portal/locations/[id]",
+        "/api/portal/me",
+        "/api/portal/orders",
+        "/api/portal/orders/[id]",
+        "/api/portal/orders/[id]/activity",
+        "/api/portal/orders/[id]/documents",
+        "/api/portal/orders/[id]/exceptions",
+        "/api/portal/orders/[id]/live-tracking",
+        "/api/portal/orders/[id]/messages",
+        "/api/portal/organizations",
+        "/api/portal/organizations/[id]/membership",
+        "/api/portal/preferences",
+        "/api/portal/quote-approval/[token]",
+        "/api/portal/quote-preview",
+        "/api/portal/quotes",
+        "/api/portal/quotes/[id]",
+        "/api/portal/quotes/[id]/activity",
+        "/api/portal/quotes/[id]/decision",
+        "/api/portal/quotes/[id]/documents",
+        "/api/portal/quotes/[id]/documents/[docId]",
+        "/api/portal/route-rate-sourcing/[token]",
+        "/api/portal/route-rate-sourcing/[token]/decline",
+        "/api/portal/route-rate-sourcing/[token]/submit",
+        "/api/portal/statement",
+        "/api/portal/switch-organization",
+        "/api/portal/vin/decode",
+        "/api/portal/{dashboard",
+        "/api/portal/{invoices",
+        "/api/portal/{quotes",
+        "/api/public",
+        "/api/public/quotes",
+        "/api/ringcentral",
+        "/api/ringcentral/",
+        "/api/ringcentral/webhook",
+        "/api/ringcentral/webhook/calls",
+        "/api/share",
+        "/api/share/rep-form/[token]",
+        "/api/stats",
+        "/api/uploads",
+        "/api/uploads/[...path]",
+        "/api/v1",
+        "/api/v1/",
+        "/api/v1/auth/revoke",
+        "/api/v1/auth/token",
+        "/api/v1/inquiries",
+        "/api/v1/inquiries/[id]",
+        "/api/v1/inquiries/[id]/documents",
+        "/api/v1/invoices",
+        "/api/v1/invoices/[id]",
+        "/api/v1/me",
+        "/api/v1/orders",
+        "/api/v1/orders/[id]",
+        "/api/v1/orders/[id]/documents",
+        "/api/v1/releases",
+        "/api/webhook",
+        "/api/webhook/",
+        "/api/webhook/carriers/admin",
+        "/api/webhook/customers/admin",
+        "/api/webhook/inquiries/admin",
+        "/api/webhook/inquiries/customer",
+        "/api/webhook/invoices/admin",
+        "/api/webhook/migration",
+        "/api/webhook/orders/admin",
+        "/api/webhook/rates/admin",
+        "/api/webhook/stripe",
+        "/api/webhook/zoho/invoices"
+      ]
+    },
+    {
+      "source": "planning/Central-Fleet-Source-Coverage.csv",
+      "sha256": "a3f691b604c2cc6da4fa96221842614176081a9651e2dd22c3db71958af7395f",
+      "lines": 1675,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "planning/create_mobile_plan.py",
+      "sha256": "a452fbd3390f1795690352ebc9fc782bf6e03157dc6a22f067b5e3ccf6ee24ec",
+      "lines": 508,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "planning/project-review-inventory.json",
+      "sha256": "45e583a2cabd3cfd7b65fb1f0e30651e0992a13762ad4b82e3582341a2ecf083",
+      "lines": 37439,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "planning/review_project.py",
+      "sha256": "9ed00ec415718731633de4629b0dcf500ea06a63372b26e85c1b08c31a028ec5",
+      "lines": 37,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "planning/validate_document.py",
+      "sha256": "08f0deecc6ff405570b7cea99f3cc3e93c2225acda1f354e301edf545ffa8327",
+      "lines": 37,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/AGENTS.md",
+      "sha256": "ceaa13d29db2c2ce408ba5d00fb6c5cccc0eadeb336cf076cfea699f985b9fd8",
+      "lines": 5,
+      "headings": [
+        "This is NOT the Next.js you know\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/blog.md",
+      "sha256": "598ac87c29f1bc9957c1ca0eaf11e8488e3f45ddd6c5426d5dcd81af4d0933c5",
+      "lines": 52,
+      "headings": [
+        "Blog\r",
+        "Database setup\r",
+        "English and French\r",
+        "Sharing draft previews\r",
+        "Sitemap\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/call-desk-handoff.md",
+      "sha256": "00537ec8e22d212c3b973df9b1b5b4668ba480e19c2bbdfda502e5c398147b23",
+      "lines": 441,
+      "headings": [
+        "Central Fleet Call Desk — handoff context\r",
+        "Working prototype (owner reference)\r",
+        "1. Product goal\r",
+        "2. Owner constraints (explicit)\r",
+        "3. Owner brief (full text)\r",
+        "1. The daily landing page\r",
+        "2. The automatic caller is a must\r",
+        "3. Existing clients always come first\r",
+        "4. Bring back the useful calling tools—organize them properly\r",
+        "5. Pricing must be ready for the client’s location\r",
+        "6. The map provides local knowledge\r",
+        "7. Scripts, checklist, notes, and recordings\r",
+        "8. Add customers without leaving the call\r",
+        "9. Calls must be accountable\r",
+        "10. Territory development and lead discovery\r",
+        "11. More leads and team competition\r",
+        "4. Owner vision — status\r",
+        "5. Architecture\r",
+        "The rule\r",
+        "How we know a call ended\r",
+        "Profiles and leads\r",
+        "Route prices\r",
+        "Who can be called\r",
+        "Files\r",
+        "Tables\r",
+        "APIs (`/api/admin/…`)\r",
+        "6. Outcomes & progress\r",
+        "7. Tests\r",
+        "8. Going live\r",
+        "Environment\r",
+        "Migrations: run them before starting the new code\r",
+        "Live test: one rep first, calling a phone you control\r",
+        "9. Navigation\r",
+        "10. Who sees what\r",
+        "11. Known gaps\r",
+        "12. Do not rebuild\r",
+        "13. Next steps\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/",
+        "/api/ringcentral/webhook/calls"
+      ]
+    },
+    {
+      "source": "backend/docs/carrier-bol-import.md",
+      "sha256": "1456907dd36390b381d423303bf78035970934d9e7ee85c896a6a64fc2c0afa3",
+      "lines": 54,
+      "headings": [
+        "Import odometers and signatures from a carrier BOL\r",
+        "AI reader (any carrier layout)\r",
+        "Layout reader\r",
+        "Reviewed sample\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/carrier-grading-build-prompt.md",
+      "sha256": "f41c55c2876cf2f18ff77846e7f0ff4b774699eaf0ac5245be6b62a17a50e7c5",
+      "lines": 206,
+      "headings": [
+        "Build prompt: carrier grading (stars per route)\r",
+        "Goal\r",
+        "Rules (agreed, build exactly this)\r",
+        "1. Promises\r",
+        "2. Score per car\r",
+        "3. Stars\r",
+        "4. Weekly penalty (per carrier, per route)\r",
+        "5. Trust levels (from effective stars)\r",
+        "6. Ranking on common routes (`Route.isCommon = true`)\r",
+        "7. When grades are recalculated\r",
+        "Where things are today (read these first)\r",
+        "Data model (new migration in `prisma/migrations/<timestamp>_carrier_grading/`, plus `schema.prisma`)\r",
+        "Backfill (`scripts/backfill-carrier-promises.ts`, safe to re-run)\r",
+        "Code structure\r",
+        "Screens\r",
+        "Build order: commit after each step (do not push or open a PR without asking)\r",
+        "Tests and checks\r",
+        "Done means\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/carriers/[id]/route.ts",
+        "/api/admin/carriers/route.ts",
+        "/api/admin/orders/[id]/accept-carrier-quote/route.ts",
+        "/api/admin/orders/[id]/route.ts",
+        "/api/admin/orders/[id]/status/route.ts",
+        "/api/admin/orders/route-match/route.ts",
+        "/api/admin/routes/[id]/carrier-options/",
+        "/api/admin/routes/route.ts",
+        "/api/carriers/load-acceptance/[token]/route.ts",
+        "/api/carriers/load-update/[token]/route.ts",
+        "/api/carriers/loads/[id]/eta/route.ts",
+        "/api/carriers/loads/[id]/respond/route.ts",
+        "/api/carriers/loads/[id]/status/route.ts",
+        "/api/webhook/migration/route.ts"
+      ]
+    },
+    {
+      "source": "backend/docs/carrier-grading.md",
+      "sha256": "01b599578c6614056b09099f98a4cce669b0aeba74d909e3bdecb23a05b3573d",
+      "lines": 15,
+      "headings": [
+        "Carrier grading (stars per route)\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/carrier-grades/run"
+      ]
+    },
+    {
+      "source": "backend/docs/Carrier-Onboarding-Digital-Signup.md",
+      "sha256": "d44e69d021a302d2acef218264a65298f62ae689ab0e679377ef69180a7a9a14",
+      "lines": 486,
+      "headings": [
+        "Central Fleet – Complete Carrier Onboarding & Registration System (Updated Requirements)\r",
+        "1. Two Carrier Registration Methods\r",
+        "Method A – Admin Creates Carrier With Minimum Information\r",
+        "Method B – Carrier Registers Directly From Website\r",
+        "2. Additional Email Address for Transportation Queries\r",
+        "Communication Preferences & Query Email\r",
+        "3. Email Invitation URL\r",
+        "4. Complete Carrier Signup Form\r",
+        "Dynamic Routes\r",
+        "Multiple Documents\r",
+        "5. Legal Agreement & Electronic Signature\r",
+        "6. Submit Form, Generate PDF & Deliver to Both Parties\r",
+        "7. Thank You Page & Carrier Portal Redirect\r",
+        "Thank You for Registering With Central Fleet!\r",
+        "8. Carrier Portal\r",
+        "Dashboard\r",
+        "Company Profile\r",
+        "Routes\r",
+        "Documents\r",
+        "Agreements\r",
+        "9. Existing Admin Carrier Profile Integration\r",
+        "Carrier Onboarding\r",
+        "10. Database Integration & Duplicate Prevention\r",
+        "11. End-to-End Acceptance Tests\r",
+        "Test A – Admin-Created Carrier\r",
+        "Test B – Self-Registered Carrier\r",
+        "Test C – Duplicate Prevention\r",
+        "12. Final Development Instructions\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/Carrier-Onboarding-Implementation.md",
+      "sha256": "fef574918d11370074fbc05eb62c2a438a6329877bf2cc2a68ae9925f26648d1",
+      "lines": 52,
+      "headings": [
+        "Carrier onboarding implementation\r",
+        "UI surfaces (this repo)\r",
+        "Local manual test (summary)\r",
+        "Environments and data safety (critical)\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/carrier-portal-api-contract.md",
+      "sha256": "4026f601e5c12fa975517a24b5ba6c7dc1b259af3f3e16f64b3b8b68b9574c53",
+      "lines": 636,
+      "headings": [
+        "Carrier Portal API Contract\r",
+        "Base URL and Authentication\r",
+        "Mobile Auth (Bearer) Endpoints\r",
+        "`POST /api/mobile/auth/login`\r",
+        "`POST /api/mobile/auth/refresh`\r",
+        "`POST /api/mobile/auth/logout`\r",
+        "Token/Env Configuration\r",
+        "Common Response Patterns\r",
+        "Shared Enums Used by Validation\r",
+        "Endpoints Used by Carrier Portal\r",
+        "1) Get Carrier Profile Header Data\r",
+        "2) List Carrier Loads\r",
+        "3) Get Load Detail\r",
+        "4) Upload Load Photos (Pickup/Delivery)\r",
+        "5) Update Load Status\r",
+        "6) Update Estimated Delivery Date\r",
+        "7) Report Issue for Load\r",
+        "8) List Rate Requests\r",
+        "9) Accept Rate Request\r",
+        "10) Decline Rate Request\r",
+        "11) List Payments\r",
+        "12) Get Carrier Account Settings Profile\r",
+        "13) Update Profile - Company Info\r",
+        "14) Update Profile - Password\r",
+        "15) Update Profile - Notification Preferences\r",
+        "16) Validate Invite Token\r",
+        "17) Activate Invite (Set Password)\r",
+        "Developer Notes\r"
+      ],
+      "endpoint_mentions": [
+        "/api/carriers/invite/:token",
+        "/api/carriers/loads",
+        "/api/carriers/loads/:id",
+        "/api/carriers/loads/:id/eta",
+        "/api/carriers/loads/:id/issues",
+        "/api/carriers/loads/:id/photos",
+        "/api/carriers/loads/:id/status",
+        "/api/carriers/me",
+        "/api/carriers/payments",
+        "/api/carriers/profile",
+        "/api/carriers/rate-requests",
+        "/api/carriers/rate-requests/:id/accept",
+        "/api/carriers/rate-requests/:id/decline",
+        "/api/mobile/auth/login",
+        "/api/mobile/auth/logout",
+        "/api/mobile/auth/refresh"
+      ]
+    },
+    {
+      "source": "backend/docs/customer-api-payloads.md",
+      "sha256": "cef7660384fcd6e1cb33432a03b786f62e8511b1e5d585af9788923f394b8670",
+      "lines": 579,
+      "headings": [
+        "Customer API payloads\r",
+        "Auth\r",
+        "POST `/api/v1/auth/token`\r",
+        "POST `/api/v1/auth/revoke`\r",
+        "GET `/api/v1/me`\r",
+        "POST `/api/v1/inquiries`\r",
+        "GET `/api/v1/orders`\r",
+        "GET `/api/v1/orders/:id`\r",
+        "GET `/api/v1/invoices`\r",
+        "GET `/api/v1/invoices/:id`\r",
+        "GET `/api/v1/inquiries`\r",
+        "POST `/api/v1/inquiries/:id/documents`\r",
+        "GET `/api/v1/inquiries/:id`\r"
+      ],
+      "endpoint_mentions": [
+        "/api/v1",
+        "/api/v1/auth/revoke",
+        "/api/v1/auth/token",
+        "/api/v1/inquiries",
+        "/api/v1/inquiries/:id",
+        "/api/v1/inquiries/:id/documents",
+        "/api/v1/invoices",
+        "/api/v1/invoices/:id",
+        "/api/v1/me",
+        "/api/v1/orders",
+        "/api/v1/orders/:id"
+      ]
+    },
+    {
+      "source": "backend/docs/customer-api.md",
+      "sha256": "651b19815d3968e041bb7de4d9b7a8131d09cdf4a3a93ea319b3b00fd9311515",
+      "lines": 866,
+      "headings": [
+        "Central Fleet Customer API\r",
+        "Base URL\r",
+        "Contents\r",
+        "1. Get a refresh token\r",
+        "2. Get an access token\r",
+        "3. Call an API\r",
+        "4. Errors\r",
+        "5. Endpoints\r",
+        "POST `/api/v1/inquiries`\r",
+        "POST `/api/v1/releases`\r",
+        "POST `/api/v1/orders/:id/documents`\r",
+        "POST `/api/v1/inquiries/:id/documents`\r",
+        "GET `/api/v1/inquiries`\r",
+        "GET `/api/v1/inquiries/:id`\r",
+        "GET `/api/v1/orders`\r",
+        "GET `/api/v1/orders/:id`\r",
+        "GET `/api/v1/invoices`\r",
+        "GET `/api/v1/invoices/:id`\r",
+        "GET `/api/v1/me`\r",
+        "POST `/api/v1/auth/revoke`\r",
+        "Typical integration flow\r"
+      ],
+      "endpoint_mentions": [
+        "/api/v1",
+        "/api/v1/auth/revoke",
+        "/api/v1/auth/token",
+        "/api/v1/inquiries",
+        "/api/v1/inquiries/:id",
+        "/api/v1/inquiries/:id/documents",
+        "/api/v1/inquiries/INQ-EXAMPLE/documents",
+        "/api/v1/invoices",
+        "/api/v1/invoices/:id",
+        "/api/v1/me",
+        "/api/v1/orders",
+        "/api/v1/orders/:id",
+        "/api/v1/orders/:id/documents",
+        "/api/v1/releases"
+      ]
+    },
+    {
+      "source": "backend/docs/customer-carrier-webhook-api.md",
+      "sha256": "20e6214debd8e80d9a3c194004f6b67e0091840f555c2edc1459a097375da1c2",
+      "lines": 624,
+      "headings": [
+        "Customer & carrier webhooks — integrator guide\r",
+        "1. Base URL\r",
+        "2. Auth\r",
+        "3. Critical ID mapping\r",
+        "4. Create and update are the same call\r",
+        "5. Customer webhook\r",
+        "5.1 Required to create\r",
+        "5.2 Full create / update example\r",
+        "5.3 Customer company fields\r",
+        "5.4 Contact fields (`contacts[]`)\r",
+        "5.5 Location fields (`locations[]`)\r",
+        "5.6 Success response\r",
+        "5.7 Get customer\r",
+        "6. Carrier webhook\r",
+        "6.1 Required to create\r",
+        "6.2 Full create / update example\r",
+        "6.3 Carrier company fields\r",
+        "6.4 Carrier contact `role`\r",
+        "6.5 Success response\r",
+        "6.6 Get carrier\r",
+        "7. Passwords and portal login\r",
+        "What to send\r",
+        "How they log in after sync\r",
+        "Do not\r",
+        "8. Errors\r",
+        "9. curl examples\r",
+        "10. What these webhooks do **not** do\r",
+        "11. Checklist for the old-app developer\r"
+      ],
+      "endpoint_mentions": [
+        "/api/webhook/carriers/admin",
+        "/api/webhook/customers/admin",
+        "/api/webhook/inquiries/admin",
+        "/api/webhook/invoices/admin",
+        "/api/webhook/migration",
+        "/api/webhook/orders/admin",
+        "/api/webhook/rates/admin"
+      ]
+    },
+    {
+      "source": "backend/docs/expenses.md",
+      "sha256": "fe101da24f677ee28be90f76e5459b76260f674d2840c8ee566817d7beb56c41",
+      "lines": 80,
+      "headings": [
+        "Staff Expenses\r",
+        "Access\r",
+        "Monthly report\r",
+        "Submit and approve\r",
+        "Branded report and printing\r",
+        "Deployment (manual)\r",
+        "Verification\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/inquiry-webhook-admin-bridge-guide.md",
+      "sha256": "f5b40e21e81fc307911bef87d332c62ecd64be4db214872d9d69abd073deed96",
+      "lines": 377,
+      "headings": [
+        "Admin inquiry webhook — integrator guide (old app bridge)\r",
+        "1. Concepts\r",
+        "2. One URL, five actions\r",
+        "Id on every call after create\r",
+        "3. Recommended lifecycle (matches old app)\r",
+        "Step A — Create\r",
+        "Step B — Update quote / inquiry (priced or status change)\r",
+        "Step C — Convert to orders (after accepted)\r",
+        "Step D — Get (optional)\r",
+        "4. Field reference (admin bridge)\r",
+        "Identity\r",
+        "Lane\r",
+        "Vehicles (create)\r",
+        "Status / quote\r",
+        "Pricing (update)\r",
+        "Convert\r",
+        "5. Errors\r",
+        "6. Quick checklist for old app team\r"
+      ],
+      "endpoint_mentions": [
+        "/api/webhook/inquiries/admin"
+      ]
+    },
+    {
+      "source": "backend/docs/inquiry-webhook-api.md",
+      "sha256": "271e665d248470f77441a4ea60e6ebadea17877c48a84a2395730ea08f9e58aa",
+      "lines": 367,
+      "headings": [
+        "Inquiry webhooks (bridge API)\r",
+        "Bridge ID mapping (old app → this system)\r",
+        "Authentication\r",
+        "Automated flow (both endpoints)\r",
+        "Admin webhook (unified lifecycle)\r",
+        "Actions\r",
+        "Create (`action: \"create\"` or omitted)\r",
+        "Required fields\r",
+        "Optional fields\r",
+        "Shared id from old app (`quote_id` = `inquiry_id`)\r",
+        "Auto-create customer (when id not in this system)\r",
+        "Vehicle object\r",
+        "Example\r",
+        "Success response — create (`201`)\r",
+        "Customer webhook\r",
+        "Required fields\r",
+        "Optional\r",
+        "Shared id from old app (`quote_id` = `inquiry_id`)\r",
+        "Example\r",
+        "Success response (`200`)\r",
+        "Error responses\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/inquiries",
+        "/api/admin/inquiries/[id]",
+        "/api/admin/inquiries/[id]/convert",
+        "/api/admin/inquiries/route.ts",
+        "/api/portal/inquiries",
+        "/api/portal/inquiries/route.ts",
+        "/api/webhook/inquiries/admin",
+        "/api/webhook/inquiries/admin/route.ts",
+        "/api/webhook/inquiries/customer",
+        "/api/webhook/inquiries/customer/route.ts"
+      ]
+    },
+    {
+      "source": "backend/docs/Local-Setup.md",
+      "sha256": "4f7209c175ae710d82b2f151090d14488ada0ab08b0e8c88f385fb97a72c02a4",
+      "lines": 103,
+      "headings": [
+        "Local development with Docker\r",
+        "Start\r",
+        "Initialize a new local database\r",
+        "Stop and restart\r",
+        "Database tools\r",
+        "Azure snapshot backup\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/old-app-webhook-integration.md",
+      "sha256": "a4f1e328276416501b813a00d9ff6679e3a02aa230e864785f238f9f3b67a5a0",
+      "lines": 868,
+      "headings": [
+        "Old app → Central Fleet webhook integration\r",
+        "1. Base URL and auth\r",
+        "2. ID mapping (old app → this system)\r",
+        "3. Recommended call order\r",
+        "4. Shared enums\r",
+        "Vehicle type (`vehicle_type`)\r",
+        "Vehicle condition\r",
+        "Transport type\r",
+        "Province / state\r",
+        "4a. Customers — `POST /api/webhook/customers/admin`\r",
+        "4b. Carriers — `POST /api/webhook/carriers/admin`\r",
+        "5. Lane rates — `POST /api/webhook/rates/admin`\r",
+        "Create / update — multiple carriers (preferred)\r",
+        "Create / update — single carrier (still supported)\r",
+        "Get\r",
+        "Success (200)\r",
+        "6. Quotes / inquiries — `POST /api/webhook/inquiries/admin`\r",
+        "6.1 Create (`201`)\r",
+        "6.2 Update (`200`)\r",
+        "6.3 Convert (`200`)\r",
+        "6.4 Get\r",
+        "7. Orders — `POST /api/webhook/orders/admin`\r",
+        "Get\r",
+        "Update — dispatch\r",
+        "In transit\r",
+        "Delivered\r",
+        "8. Invoices — `POST /api/webhook/invoices/admin`\r",
+        "Create / update\r",
+        "Mark paid\r",
+        "Get\r",
+        "9. End-to-end example (copy/paste sequence)\r",
+        "10. HTTP errors\r",
+        "11. Checklist for the old app\r"
+      ],
+      "endpoint_mentions": [
+        "/api/webhook/carriers/admin",
+        "/api/webhook/customers/admin",
+        "/api/webhook/inquiries/admin",
+        "/api/webhook/invoices/admin",
+        "/api/webhook/migration",
+        "/api/webhook/orders/admin",
+        "/api/webhook/rates/admin"
+      ]
+    },
+    {
+      "source": "backend/docs/order-webhook-api.md",
+      "sha256": "4163bb90b983e36291e186b1721071f7bd43f88e6887513a2eceec9b0e5ec0d2",
+      "lines": 263,
+      "headings": [
+        "Order webhook (bridge API)\r",
+        "Bridge ID mapping (old app → this system)\r",
+        "New files only\r",
+        "Authentication\r",
+        "Actions\r",
+        "Order lookup\r",
+        "Typical old app flow\r",
+        "Get order\r",
+        "Update order\r",
+        "Status fields\r",
+        "Customer / contact fields\r",
+        "Carrier fields\r",
+        "Pricing / lane fields\r",
+        "Response `200`\r",
+        "Delete order (cancel)\r",
+        "Error responses\r",
+        "Side effects (same as admin UI)\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/orders/",
+        "/api/webhook/inquiries/admin",
+        "/api/webhook/orders/admin",
+        "/api/webhook/orders/admin/route.ts"
+      ]
+    },
+    {
+      "source": "backend/docs/order-webhook-bridge-guide.md",
+      "sha256": "f286218dd7c37187523bc3680b232f8b904c7fb7c0f4512addc57a9c0e8d6ba2",
+      "lines": 329,
+      "headings": [
+        "Order webhook — integrator guide (old app bridge)\r",
+        "1. Concepts\r",
+        "2. One URL, three actions\r",
+        "3. End-to-end lifecycle\r",
+        "4. Bridge ID mapping\r",
+        "5. Customer & contact updates\r",
+        "Nested `customer` object (recommended)\r",
+        "Flat field aliases\r",
+        "Behavior\r",
+        "6. Carrier updates\r",
+        "Option A — `carrier_id` only (carrier already exists in Central Fleet)\r",
+        "Option B — `carrier` object (create or update carrier record)\r",
+        "Flat carrier aliases\r",
+        "Behavior\r",
+        "7. Status lifecycle\r",
+        "8. Example payloads by step\r",
+        "Get order\r",
+        "Dispatch with new carrier data\r",
+        "In transit\r",
+        "Delivered + invoice\r",
+        "Carrier paid\r",
+        "9. Response flags (update)\r",
+        "10. Errors\r",
+        "11. Field reference (quick)\r"
+      ],
+      "endpoint_mentions": [
+        "/api/webhook/orders/admin"
+      ]
+    },
+    {
+      "source": "backend/docs/postman/carrier-portal-new-flows-2026-04-17.postman_collection.json",
+      "sha256": "1444c0a1d05e5eb9d6044880911309c7e4b5a7d464dcc2b53f9de92ddfb9efe4",
+      "lines": 138,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/postman/carrier-portal.postman_collection.json",
+      "sha256": "5420e6e106af970ec41d6efc1bfb0df8be5340f1364e715c0c85bd5d73382bf3",
+      "lines": 359,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/postman/customer-api.postman_collection.json",
+      "sha256": "6122b6f102cd6a322de76bae59547738a0b6d8557546a28271485a48b9d0d582",
+      "lines": 268,
+      "headings": [],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/docs/route-carrier-webhook-api.md",
+      "sha256": "f6f0670a762f6828d3027ea47f75cfd64814bdce881060240da52cccc8b73ad3",
+      "lines": 7,
+      "headings": [
+        "Lane rate webhook\r"
+      ],
+      "endpoint_mentions": [
+        "/api/webhook/rates/admin"
+      ]
+    },
+    {
+      "source": "backend/docs/route-reference.md",
+      "sha256": "a96274bb859efae0f551ce3846f446b9e51d262d01c497d2076c6d62aadaabd3",
+      "lines": 388,
+      "headings": [
+        "Route System Reference (Central Fleet)\r",
+        "1) What a Route Represents\r",
+        "2) Database Model (How We Store Routes)\r",
+        "Route (`routes`)\r",
+        "RouteCarrierOption (`route_carrier_options`)\r",
+        "RouteCarrierPricing (`route_carrier_pricing`)\r",
+        "3) Route Read Model Returned to Frontend\r",
+        "4) Route Creation and Coverage Ownership\r",
+        "5) Route Update / Sync\r",
+        "6) Carrier Option + Pricing Rules\r",
+        "Add carrier option\r",
+        "Update carrier option\r",
+        "Delete carrier option\r",
+        "7) Contract Expiry System\r",
+        "Input parsing\r",
+        "Expiry job (called on route reads/updates)\r",
+        "8) How Route Chooses Carrier Option for Pricing/Automation\r",
+        "9) Frontend Admin Behavior (Route Detail)\r",
+        "10) Route Status + Operational Meaning\r",
+        "11) Data History and Audit Expectations\r",
+        "12) End-to-End Lifecycle Example\r",
+        "13) Key Files Index (for AI prompts)\r",
+        "14) AI Prompt Starter (copy/paste)\r"
+      ],
+      "endpoint_mentions": [
+        "/api/admin/inquiries/[id]/build-route/route.ts",
+        "/api/admin/inquiries/[id]/route.ts",
+        "/api/admin/inquiries/route.ts",
+        "/api/admin/routes",
+        "/api/admin/routes/[id]",
+        "/api/admin/routes/[id]/carrier-options",
+        "/api/admin/routes/[id]/carrier-options/[optionId]",
+        "/api/admin/routes/[id]/carrier-options/[optionId]/route.ts",
+        "/api/admin/routes/[id]/carrier-options/route.ts",
+        "/api/admin/routes/[id]/route.ts",
+        "/api/admin/routes/route.ts",
+        "/api/portal/inquiries/route.ts",
+        "/api/portal/quote-preview/route.ts",
+        "/api/portal/quotes/[id]/decision/route.ts"
+      ]
+    },
+    {
+      "source": "backend/docs/Setup.md",
+      "sha256": "4fb79d8a9da5c4f47777be17d09b48370a6caff5e032c466435e64b502a8e7d5",
+      "lines": 1183,
+      "headings": [
+        "Central Fleet — Database Design\r",
+        "Entity-Relationship Overview\r",
+        "1. `customers`\r",
+        "2. `customer_locations`\r",
+        "3. `contacts`\r",
+        "4. `carriers`\r",
+        "5. `routes`\r",
+        "6. `route_carrier_options`\r",
+        "7. `route_carrier_pricing`\r",
+        "8. `orders`\r",
+        "9. `order_photos`\r",
+        "10. `quotes`\r",
+        "11. `quote_vehicles`\r",
+        "12. `carrier_quotes`\r",
+        "13. `inquiries`\r",
+        "14. `inquiry_vehicles`\r",
+        "15. `inquiry_rate_quotes`\r",
+        "16. `invoices`\r",
+        "17. `payments`\r",
+        "18. `carrier_payments`\r",
+        "19. `shipments`\r",
+        "20. `batches`\r",
+        "21. `batch_orders`\r",
+        "22. `exceptions`\r",
+        "23. `documents`\r",
+        "24. `notes`\r",
+        "25. `activity_events`\r",
+        "26. `email_templates`\r",
+        "27. `email_logs`\r",
+        "27. `rates`\r",
+        "28. `bulk_intakes`\r",
+        "29. `bulk_intake_records`\r",
+        "30. `statements`\r",
+        "31. `statement_invoices`\r",
+        "32. `users`\r",
+        "33. `portal_users`\r",
+        "34. `org_memberships`\r",
+        "35. `carrier_memberships`\r",
+        "36. `portal_invite_tokens`\r",
+        "37. `sessions`\r",
+        "38. `password_reset_tokens`\r",
+        "39. `notification_preferences`\r",
+        "Enum Type Definitions (PostgreSQL)\r",
+        "Key Relationships Summary\r",
+        "Design Notes\r",
+        "Table Count: **39 tables**\r"
+      ],
+      "endpoint_mentions": []
+    },
+    {
+      "source": "backend/README.md",
+      "sha256": "5017800179da4e9f6482bfe059d2566327a9e6bfda49fd95c7628e54019203e0",
+      "lines": 40,
+      "headings": [
+        "Getting Started\r",
+        "or choose a custom port\r",
+        "Learn More\r",
+        "Deploy on Vercel\r"
+      ],
+      "endpoint_mentions": []
+    }
+  ],
+  "current_prisma_models": 88,
+  "api_routes": [
+    {
+      "path": "/api/admin/analytics",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/analytics/v2",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/audit-logs",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/blog/[id]",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/blog/[id]/share",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/blog/import-docx",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/blog/media",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/blog",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/auctions",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/conversions",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/dashboard",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/dial",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/history",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/leaderboard",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/lines",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/price-requests",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/pricing",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/profiles/[ref]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/profiles/[ref]/routes",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/profiles",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/prospects/[id]",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/prospects",
+      "methods": [
+        "GET",
+        "PATCH",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/rates/[id]",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/rates/import",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/rates",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/reviews",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/round",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/scripts",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/session",
+      "methods": [
+        "GET",
+        "POST",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/territory",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/call-desk/territory-overview",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/card-payments/[token]",
+      "methods": [
+        "DELETE",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/card-payments",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/card-payments/stripe-customer",
+      "methods": [
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-grades/run",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-payments/[id]/notes",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-payments/[id]/pdf",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-payments/[id]/reminder",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-payments/[id]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carrier-payments/[id]/sync",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/activity",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/analytics",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/analytics/v2",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/contacts/[contactId]/reset-password",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/contacts/[contactId]",
+      "methods": [
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/contacts/[contactId]/send-portal-access",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/contacts/[contactId]/set-password",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/contacts",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/coverage",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/documents/[docId]/file",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/documents",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/grades",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/late-cars",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/locations/[locationId]",
+      "methods": [
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/locations",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/notes",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/onboarding",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/orders",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/payments/[orderId]/mark-paid",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/requests",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]",
+      "methods": [
+        "GET",
+        "DELETE",
+        "PUT"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/routes",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers/[id]/status",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/admin/carriers",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/cities",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/cleanup/test-data",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/counts",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/activity",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/analytics",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/api-credentials",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/contacts/[contactId]/reset-password",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/contacts/[contactId]",
+      "methods": [
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/contacts/[contactId]/send-portal-access",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/contacts",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/invoices/[invoiceId]",
+      "methods": [
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/invoices",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/locations/[locationId]",
+      "methods": [
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/locations",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/partner-api-clients/[clientId]/revoke",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/partner-api-clients",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers/[id]/statement",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/customers",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/counts",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/kpis/orders-this-week",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/kpis/orders-today",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/kpis/revenue-this-week",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/kpis/revenue-today",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/dashboard/overview",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/data-cleanup",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-logs/[id]/resend",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-logs/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-logs",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-templates/[key]/reset",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-templates/[key]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-templates/[key]/test",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/email-templates",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/exception-types",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/exceptions/[id]/resolve",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/exceptions/automation/scan-delayed-deliveries",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/exceptions",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/expenses/[id]/entries/[entryId]/receipt",
+      "methods": [
+        "GET",
+        "POST",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/expenses/[id]/review",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/expenses/[id]",
+      "methods": [
+        "GET",
+        "PUT",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/expenses/[id]/submit",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/expenses",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/accounts",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/billing-audit",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/data-fixes",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/groups",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/money-sync",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/open-items",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/order-cost-fix",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/payments/pay-carrier",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/payments/receive",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/payments",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/po-amount-fix",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/po-paid-sync",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/summary",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/void-cancelled",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/zoho-reconcile",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/zoho-retry",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/finance/zoho-sync",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/attachments/[attachmentId]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/attachments",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/build-route",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/convert",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/exclude-carrier",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/lane",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/notes",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/rate-quotes/[quoteId]",
+      "methods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/rate-quotes",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/rate-quotes/select-from-sourcing",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]",
+      "methods": [
+        "GET",
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/send-quote",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/vehicles/[vehicleId]",
+      "methods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries/[id]/vehicles",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/inquiries",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/invoices/[id]/pdf",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/invoices/[id]/reminder",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/invoices/[id]",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/invoices/[id]/sync",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/linked-carrier-reassign",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/linked-customer-reassign",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/my-numbers",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/name-check",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/notifications",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/accept-carrier-quote",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/assign-carrier",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/attachments",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/bol/import",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/bol",
+      "methods": [
+        "GET",
+        "POST",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/bol/send",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/documents/[docId]/file",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/documents/[docId]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/finance-docs",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/inquiry-carrier-quotes",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/live-tracking",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/messages",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/reopen",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/request-update",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/send-invoice",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/[id]/status",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/bol-backfill",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/book-now",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/read-release-form",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders/route-match",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/orders",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/price-finder/advice",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/price-finder/known-price",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/price-finder",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/rate-database",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/rep-form",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/catalog",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/document",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/export",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/run",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/saved/[id]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/saved",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/reports/settings",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/areas/claim",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/carrier-options/[optionId]/history",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/carrier-options/[optionId]",
+      "methods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/carrier-options/reorder",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/carrier-options",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/coverage/preview",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/history",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/orders",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/rate-quotes/[quoteId]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/rate-quotes/[quoteId]/use-as-option",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/rate-quotes",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/rate-sourcing",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/rate-sourcing/send",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/recommended-carriers",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]",
+      "methods": [
+        "GET",
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/[id]/zone",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/cleanup",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/lane-check",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes/resolve",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/routes",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sales-rep",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/search",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/settings/auto-rate-requests",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/settings/carrier-agreement",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/settings/carrier-ranking",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/settings/notifications",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/settings/tax-location",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/campaigns/[id]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/campaigns/ai",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/campaigns/preview",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/campaigns",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/campaigns/today",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/contacts/lists",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/contacts",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/contacts/search",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/conversations/[id]/customer",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/conversations/[id]/draft",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/conversations/[id]/reply",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/conversations/[id]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/conversations",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/media/[file]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/new",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/next-up",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/reps",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/sync",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/sms/unread",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tasks/[id]/recording",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tasks/[id]",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tasks",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tasks/team",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tracking-tag-standards",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tracking-tags/[id]/device",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tracking-tags/[id]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tracking-tags/device-status",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/tracking-tags",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/users/[id]/access",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/users/[id]/invite",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/users/[id]",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/users",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/vin/decode",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/zone-lanes/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/zone-lanes/lookup",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/zone-lanes",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/zones/cities",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/admin/zones",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/api/auth/forgot-password",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/login",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/me",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/register-invite/resend",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/register-invite",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/auth/reset-password/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/carrier/coverage-catalogue",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/onboarding/documents",
+      "methods": [
+        "POST",
+        "DELETE"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/onboarding/file/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/onboarding/receipt/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/onboarding",
+      "methods": [
+        "GET",
+        "PATCH",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/query-email",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carrier/registration",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/coverage",
+      "methods": [
+        "GET",
+        "PUT"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/documents/[id]/file",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/documents/[id]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/documents",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/invite/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/load-acceptance/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/load-update/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/documents/[docId]/file",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/documents",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/eta",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/invoice",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/issues",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/live-tracking",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/photos",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/respond",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/[id]/status",
+      "methods": [
+        "PATCH"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads/find-by-vin",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/loads",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/me",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/api/carriers/onboarding/documents",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/onboarding",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/payments/[id]/pdf",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/payments/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/payments",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/preferences",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/profile",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rate-requests/[id]/accept",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rate-requests/[id]/decline",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rate-requests/[id]/decline-route-quote",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rate-requests/[id]/submit-route-quote",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rate-requests",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rates/[status]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rates/catalog",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rates/lane/[routeId]/submit",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rates/lane/[routeId]/unavailable",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/rates/summary",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/tracking-tag-alerts",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/tracking-tag-standards",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/tracking-tags/[id]/ready-for-vehicle",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/carriers/tracking-tags",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/dev/admins/[id]/set-password",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/admins",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/carriers",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/enter",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/exit",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/me",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/dev/organizations",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/api/google-maps/key",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/mobile/auth/login",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Foundation: reused by this build"
+    },
+    {
+      "path": "/api/mobile/auth/logout",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Foundation: reused by this build"
+    },
+    {
+      "path": "/api/mobile/auth/refresh",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Foundation: reused by this build"
+    },
+    {
+      "path": "/api/pay/[token]/checkout",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/pay/[token]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/pay/[token]/simulate",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/places/autocomplete",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/places/details",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/portal/api-credentials",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/card-payments",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/dashboard/counts",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/dashboard/kpis/orders-this-week",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/dashboard/kpis/orders-today",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/dashboard/kpis/revenue-this-week",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/dashboard/kpis/revenue-today",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/estimator/cities",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/estimator/rates",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/inquiries",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/invite/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/invoices/[id]/pdf",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/invoices/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/invoices",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/locations/[id]",
+      "methods": [
+        "PATCH",
+        "DELETE"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/locations",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/me",
+      "methods": [
+        "GET",
+        "PATCH",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]/activity",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]/documents",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]/exceptions",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]/live-tracking",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]/messages",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/orders",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/organizations/[id]/membership",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/organizations",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/preferences",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quote-approval/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quote-preview",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes/[id]/activity",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes/[id]/decision",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes/[id]/documents/[docId]",
+      "methods": [
+        "DELETE"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes/[id]/documents",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/quotes",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/route-rate-sourcing/[token]/decline",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/route-rate-sourcing/[token]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/route-rate-sourcing/[token]/submit",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/statement",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/switch-organization",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/portal/vin/decode",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/api/public/quotes",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/ringcentral/webhook/calls",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/ringcentral/webhook",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/share/rep-form/[token]",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/stats",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/uploads/[...path]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/api/v1/auth/revoke",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/auth/token",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/inquiries/[id]/documents",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/inquiries/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/inquiries",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/invoices/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/invoices",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/me",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/orders/[id]/documents",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/orders/[id]",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/orders",
+      "methods": [
+        "GET"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/v1/releases",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/carriers/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/api/webhook/customers/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/inquiries/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/inquiries/customer",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/invoices/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/migration",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/orders/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/rates/admin",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/stripe",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    },
+    {
+      "path": "/api/webhook/zoho/invoices",
+      "methods": [
+        "POST"
+      ],
+      "disposition": "Server integration: credentials and execution remain server-side"
+    }
+  ],
+  "web_pages": [
+    {
+      "path": "/admin/analytics",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/audit-log",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/blog/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/blog/new",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/blog",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/carriers",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/clients",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/discovery",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/history",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/leaderboard",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/overview",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/prices",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/queue",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/scripts",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/team",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/call-desk/territories",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/calls/discovery",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/calls/leaderboard",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/calls",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/calls/workspace",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/carriers/[id]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/admin/carriers/new",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/admin/carriers",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/customers/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/customers/new",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/customers",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/email-logs/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/email-logs",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/exceptions",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/expenses/approvals",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/expenses",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/finance",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/finance/zoho-sync",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/messages/campaigns/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/messages/campaigns/new",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/messages/campaigns",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/messages/contacts",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/messages",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/my-numbers",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/notifications",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/orders/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/orders/book",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/orders/new",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/orders",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/price-finder",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/quotes/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/quotes",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/rate-database",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/[key]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/custom",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/documents",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/saved/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/saved",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/reports/settings",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/routes/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/routes",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/settings",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/templates",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/tracking-tags/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/tracking-tags",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/tracking-tags/standards",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/users/[id]",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/admin/users",
+      "disposition": "Staff/advanced phases: blocked on staff bearer permissions; dense tools web-first"
+    },
+    {
+      "path": "/blog/[slug]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/blog",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/carrier/onboarding/[token]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carrier/query-email/[token]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carrier/register",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carrier/thank-you",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/documents",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/invite/[token]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/load-acceptance/[token]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/load-update/[token]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/loads/[id]",
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/carriers/loads",
+      "disposition": "Carrier MVP: read access started; mutations/evidence next"
+    },
+    {
+      "path": "/carriers/login",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/carriers/payments/[id]",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/payments",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/pickup",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/profile",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/rate-requests",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/rates/add",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/rates",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/carriers/tracking-tags",
+      "disposition": "Carrier completion: rates, documents, tracking, onboarding, payments"
+    },
+    {
+      "path": "/dev",
+      "disposition": "Web-only: developer tools"
+    },
+    {
+      "path": "/faq",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/forgot-password",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/login",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/.",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/pay/[token]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/portal/book",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/estimator",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/invite/[token]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/invoices/[id]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/invoices",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/login",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/orders/[id]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/orders",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/portal/profile/locations",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/profile",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/profile/settings",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/quote-approval/[token]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/quotes/[id]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/quotes",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/portal/route-rate-sourcing/[token]",
+      "disposition": "Customer phase: organization-scoped native workflows"
+    },
+    {
+      "path": "/privacy",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/register/carrier",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/register/customer",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/register",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/reset-password/[token]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/share/inquiry/[id]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/share/order/[id]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/share/reps/[token]",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/signup",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    },
+    {
+      "path": "/terms",
+      "disposition": "Public/shared: retain web initially; review authorized native deep links later"
+    }
+  ],
+  "findings": [
+    "Docker PostgreSQL is present at host loopback port 55432; Next.js exposes the APIs separately on port 3000.",
+    "Local read-only metadata check found 80 public base tables. Model counts and table counts are different measures; schema/deployment reconciliation remains open.",
+    "Setup.md is historical (39-table design). Use current schema and deployed metadata as evidence.",
+    "Carrier contract has stale cookie-only and status statements. Current requireCarrierAuth supports mobile bearer tokens and checks membership.",
+    "Existing /api/v1 is a server-to-server customer partner API; never embed its refresh credential in mobile.",
+    "Staff bearer authorization and bearer-aware organization switching remain backend work.",
+    "Carrier loads endpoint is unpaginated and can geocode every row. Bounded server reads remain a release prerequisite.",
+    "Refresh rotation concurrency, durable idempotency/conflicts, private uploads, offline drafts/outbox and push remain unfinished.",
+    "Carrier company membership exists; individual driver assignment restrictions are not assumed.",
+    "Local backend rejects unauthenticated carrier requests with HTTP 401; authenticated and deployed contracts are not yet verified.",
+    "Read-only production GET probes: https://centralfleet.ca/api/carriers/me returned JSON 401; /api/mobile/auth/login returned 405. No credentials or mutations were sent; authenticated deployment parity remains unverified."
+  ],
+  "local_database_metadata": {
+    "public_base_tables": 80,
+    "missing_model_tables": [
+      {
+        "model": "RepCallTerritory",
+        "table": "rep_call_territories"
+      },
+      {
+        "model": "ProspectLead",
+        "table": "prospect_leads"
+      },
+      {
+        "model": "LeadRouteReport",
+        "table": "lead_route_reports"
+      },
+      {
+        "model": "CallDeskRate",
+        "table": "call_desk_rates"
+      },
+      {
+        "model": "AuctionLocation",
+        "table": "auction_locations"
+      },
+      {
+        "model": "CallAttempt",
+        "table": "call_attempts"
+      },
+      {
+        "model": "CallDeskEvent",
+        "table": "call_desk_events"
+      },
+      {
+        "model": "RepCallLine",
+        "table": "rep_call_lines"
+      },
+      {
+        "model": "CallPriceRequest",
+        "table": "call_price_requests"
+      }
+    ],
+    "mobile_refresh_table_exists": true,
+    "check": "Read-only table metadata; column and migration compatibility not audited."
+  }
+}

@@ -1,0 +1,2 @@
+# Preserve patch bytes and context-line spaces for git apply.
+*.patch -text -whitespace

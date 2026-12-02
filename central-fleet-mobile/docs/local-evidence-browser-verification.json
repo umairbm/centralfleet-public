@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-02",
+  "environment": "synthetic local Docker backend, 390x844 browser",
+  "live_requests": 0,
+  "checks": [
+    "Dashboard picker compresses and uploads a real authenticated photo",
+    "Saved evidence survives browser reload and its private thumbnail can be viewed",
+    "Lost pickup response recovers by receipt lookup without repeating the mutation",
+    "Receiver draws a signature and delivery is confirmed by the real local server"
+  ],
+  "runtime_errors": []
+}

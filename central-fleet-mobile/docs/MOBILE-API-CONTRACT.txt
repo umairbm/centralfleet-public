@@ -1,0 +1,107 @@
+MOBILE CARRIER CONTRACT - IMPLEMENTED LOCALLY, NOT DEPLOYED
+
+Backend: ../central-fleet-backend-mobile (mobile/native-development)
+Current development origin: http://127.0.0.1:3040
+Production Central Fleet remains READ-ONLY during this work.
+
+AUTH
+POST /api/mobile/auth/login: email/password strings; returns carrier/customer/admin
+account type, bearer access token, rotating refresh token and configured TTLs.
+POST /api/mobile/auth/refresh: refresh_token string; exactly one concurrent consume
+may succeed. Checks current contact/user status, membership and account context.
+POST /api/mobile/auth/logout: revokes the supplied refresh credential.
+Malformed payloads return 400. Expired/revoked/ineligible refresh returns 401.
+Developer accounts remain web-only. No cookie is required by the mobile client.
+
+GET /api/mobile/v1/loads
+Authorization: Bearer <mobile access token>, current carrier membership required.
+filter: active (default), transit, delivered, all.
+limit: integer 1..100, default 25. search: at most 100 characters.
+cursor: opaque next_cursor from the prior response, scoped again by carrier.
+Response: { ok: true, orders: [summary...], next_cursor: string|null }.
+Summaries contain id/status/VIN/vehicle, pickup/delivery city/province, estimated
+dates and updated_at. No customer prices, margin, coordinates or document history.
+Queries take at most limit+1 rows, sort by immutable unique id descending, and do
+not call geocoding. Legacy /api/carriers/loads remains unchanged for web clients.
+
+GET /api/carriers/loads/:id
+Existing carrier-scoped detail endpoint, including stop instructions, current
+updated_at, whitelisted activity, and authorized document references.
+Cross-carrier IDs return 404. This client loads details on demand.
+
+POST /api/carriers/loads/:id/respond
+Body: decision accept|decline; optional note; acceptance requires valid calendar
+estimated_pickup_date and estimated_delivery_date (YYYY-MM-DD). Server enforces
+Toronto date rules and delivery >= pickup. Pending acceptance is required.
+Mobile header: x-load-version: <updated_at from latest detail>.
+Row locking and state/version rechecks reject competing or stale changes (409).
+Acceptance reuses existing delivery promises, finance and notification behavior.
+Decline reuses existing route reassignment behavior and returns only
+{ ok: true, declined: true }; no new carrier/customer/pricing data is returned.
+
+PATCH /api/carriers/loads/:id/eta
+Body: estimated_delivery_date in YYYY-MM-DD. Canonical UTC ISO values from older
+clients are also accepted. Mobile sends x-load-version. The server locks the row,
+rechecks scope/version, current pickup date and terminal status, and records the
+delivery promise with existing grading rules. Stale writes return 409.
+Existing web clients may omit x-load-version; their existing payload remains valid.
+
+CLIENT MUTATION POLICY
+The client checks connectivity, disables repeat submission and sends one request.
+It does not automatically replay mutations on 401, timeout, network loss or 5xx.
+A 409 requires an explicit load refresh. Unknown outcomes require inspection of
+the authoritative load before retry. The UI shows success only after server ack.
+Demo submissions validate the form and explain that no data was changed.
+
+PICKUP/DELIVERY - ADDED 2 DECEMBER 2026
+GET /api/mobile/v1/loads/:id/evidence
+Returns saved evidence metadata for the current carrier/assignment.
+POST /api/mobile/v1/loads/:id/evidence (multipart, one photo per request)
+Fields: upload_id UUID, phase pickup|delivery, category dash|damage|other, file.
+Only decoded JPEG/PNG up to 10 MiB and 16 million pixels; multipart body <=11 MiB.
+Maximum 24 photos per stop. Dash category is pickup-only. Photo bytes are private.
+An identical upload id/content returns the prior record; changed content is 409.
+Upload records are serialized by order and stored atomically with their receipt.
+The load version does not change just because a photo is saved.
+
+GET /api/mobile/v1/loads/:id/evidence/:photoId
+Authenticated original download, attachment disposition and private/no-store.
+?thumbnail=1 returns a small JPEG data URI in JSON, also authenticated/no-store.
+Cross-carrier, prior-assignment and mismatched-photo reads are denied.
+
+PATCH /api/mobile/v1/loads/:id/status
+Required header: x-load-version from detail.updated_at. JSON body <=1 MiB.
+Required: operation_id UUID, parked:true, status in_transit|delivered, photo_ids.
+Pickup report: no_damage boolean, odometer integer or null with
+odometer_unreadable:true, odometer_unit km|mi. Dashboard evidence is mandatory.
+Damage answers require at least one selected real damage photo; photo counts are
+derived from the receipt/record, never accepted from a submitted count.
+Delivery report: no_damage, optional odometer, unit, receiver name and PNG
+signature data URI, OR receiver_unavailable:true with unavailable_reason (5..500
+characters), no signature/name. Blank signatures are rejected. PNG <=600 KiB.
+The current assignment/state/version, evidence and tracking rules are checked.
+Existing domain logic supplies Toronto dates, tracking, grades and finance hooks.
+Status changes and operation receipts commit together under a row lock. Identical
+replays return success without repeating the transition or external effects;
+changed request contents for an existing operation id return 409.
+
+GET /api/mobile/v1/loads/:id/completions/:operationId
+Authenticated same-carrier/actor receipt lookup for an uncertain response.
+Returns confirmation status/time or 404 if no receipt exists. Client can check
+first, then explicitly retry the identical operation while retained on screen.
+Receipts currently use existing activity metadata; no schema migration added.
+
+PRIVATE SIGNATURES
+Stored outside public/. Internal document/PDF readers support the opaque private
+signature URL; it is not an HTTP download link. Receiver-unavailable submissions
+cannot silently retain a prior receiver signature. Photos/signatures need file
+backups in addition to SQL backups.
+
+STILL PENDING
+Durable client form/photo outbox, chunk resume, background transport and general
+acceptance/ETA idempotency. Stop/upload receipts are implemented; a durable
+external-effect job outbox is not. A post-commit email/finance failure may leave
+those effects incomplete even though the stop receipt confirms the state change.
+The legacy web status route keeps its existing report behavior for compatibility;
+the stricter evidence contract applies to the versioned mobile route. Global
+validation consolidation, device/evidence-quality tests and release review remain.

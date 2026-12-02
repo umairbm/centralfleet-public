@@ -1,0 +1,200 @@
+CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
+Updated: 2 December 2026 (Asia/Karachi)
+
+STATUS
+Development has started. The app is NOT 100% complete and is NOT release-ready.
+Current milestone: online pickup/delivery reports, private evidence, odometers,
+receiver signatures and replay-safe stop confirmations implemented locally.
+Next milestone: durable offline drafts/uploads/outbox, recovery of external
+effects, document sharing and physical-device verification.
+
+PERMANENT USER INSTRUCTION
+"Dont push anything in database on live. yes just you can pull."
+Live is READ-ONLY. Read/pull is allowed; no production writes, migrations, schema
+pushes, seeds, restores, uploads or write-producing API tests. Login, refresh and
+logout can write token/activity records, so test those only locally or in mocks.
+Recheck the destination before any database-writing action. Use local Docker for
+development. No new live data pull is required or performed in this session.
+
+COMPLETED - INITIAL DEVELOPMENT
+[Done] Separate Expo / React Native / TypeScript project for iPhone and Android.
+[Done] Reviewed mobile plan and inventoried 32 documents/artifacts, 120 web pages,
+       387 API routes and 88 Prisma models; focused inspection of mobile/carrier
+       auth, load reads, DTOs, local setup and backend gaps.
+[Done] Central Fleet native styling, routing and reusable UI components.
+[Done] Demo workspace using synthetic sample loads; no backend calls in demo.
+[Done] Login, secure native refresh-token storage, single-flight refresh,
+       logout/revocation retry and session-isolated in-memory query caching.
+[Done] Carrier overview, load search/filter, load details, stops, directions,
+       site contact handoff and account/logout screens.
+[Done] Separate /login and /overview routes; fixed blank screen after logout.
+[Done] Local preview server with fallback for client-side navigation paths.
+[Done] Setup/API connection guide and reproducible document review inventory.
+[Done] Read-only Docker metadata comparison: 80 public base tables; nine newer
+       call-desk/CRM model tables missing. Mobile refresh-token table exists.
+[Done] Initial checks passed: types, lint, 9 auth tests, Expo doctor 20/20,
+       Android/iOS/web bundle exports, 5 local unauthenticated API probes and
+       browser walkthrough. Exports are NOT signed installable binaries.
+
+COMPLETED - THIS FOLLOW-UP
+[Done] Recorded the live read-only rule in workspace and mobile AGENTS.md.
+[Done] Created this completed/pending log and linked it from START-HERE.txt.
+[Done] Added an API client guard blocking POST/PUT/PATCH/DELETE and other unsafe
+       methods to centralfleet.ca and subdomains, including mobile auth calls.
+[Done] Blocked the backend POST-probe script from targeting that live domain.
+[Done] Added mocked tests for the production write block and zero-network login
+       rejection. No live request or database write is needed for these tests.
+[Done] Follow-up types, lint and all 11 auth/policy tests passed. The new guard
+       tests use synthetic requests; no live requests were made in this session.
+[Done] Android/iOS/web bundle exports refreshed successfully with the live-write
+       guard. These remain bundle exports, not signed installable builds.
+
+COMPLETED - CURRENT DEVELOPMENT SESSION
+[Done] Created ../central-fleet-backend-mobile as an isolated backend worktree
+       on branch mobile/native-development. Original website checkout preserved.
+[Done] Created a separate synthetic database inside local Docker, with generated
+       local-only credentials stored in ignored .local/backend.json. No existing
+       account password was reset. Restored/live databases received no writes.
+[Done] Added reproducible init/serve, schema comparison and HTTP/browser test
+       commands. The HTTP test attests to the exact synthetic database before POST.
+[Done] Verified real cookie-free carrier login/profile/loads/detail/refresh/logout,
+       denied cross-carrier reads, removed memberships and suspended carriers.
+[Done] Fixed concurrent refresh rotation: one replacement succeeds, other uses
+       fail. Refresh checks current account status, membership and active context.
+[Done] Added validated, bounded cursor summary endpoint /api/mobile/v1/loads;
+       legacy web load-list response remains unchanged and summaries do not geocode.
+[Done] Connected mobile server search/filter/pagination and explicit Load more.
+[Done] Added online acceptance/decline/ETA forms, duplicate-submit prevention,
+       server-confirmed outcomes and explicit conflict refresh/retry.
+[Done] Added row locks, fresh ownership/state/version checks and calendar date
+       validation. Legacy UTC ISO ETA inputs remain supported.
+[Done] Real concurrent acceptance test records one acceptance event and one
+       conflict. Browser test verified a dispatcher edit causes a 409 and that
+       explicit refresh/retry recovers without silently overwriting it.
+[Done] Fixed default browser fetch receiver binding found by authenticated tests.
+[Done] Date-only stop estimates now display as calendar dates without timezone shifts.
+[Done] Mobile types/lint and 14 client tests pass; 3 focused backend tests and
+       changed-backend lint pass. Real HTTP/browser reports are in docs/.
+[Known baseline] Full backend type check reports 391 existing diagnostics; the
+       before/after comparison found no new diagnostics in the measured check.
+[Done] Android/iOS/web bundle exports passed with the new carrier workflows.
+       These are bundle exports, not signed installable binaries.
+
+COMPLETED - PICKUP/DELIVERY MILESTONE (2 DECEMBER 2026)
+[Done] Native pickup/delivery report screens with parked confirmation, dashboard
+       and damage/other photos, explicit damage answers, km/mi odometers and an
+       unreadable option. Delivery captures receiver name/signature or an explicit
+       receiver-unavailable reason. Demo submissions do not change database data.
+[Done] Camera/library picker, JPEG normalization up to 1600px, permission-error
+       handling, native SVG/signature capture and a separate browser canvas pad.
+[Done] Private photo/signature storage outside public/, authenticated original
+       downloads and thumbnail viewing, decoded JPEG/PNG validation, byte/pixel
+       limits, blank-signature rejection and cleanup of failed/replayed file writes.
+[Done] Evidence ids are checked against carrier, load and stop. Client-reported
+       damage counts cannot substitute for uploaded photos. Reassignment denies
+       the prior carrier access, and signature-unavailable reports clear stale proof.
+[Done] Added /api/mobile/v1/loads/:id/status and evidence/completion endpoints.
+       State/version/ownership are rechecked under a row lock; pickup/delivery
+       evidence and required tracking rules are enforced by the mobile endpoint.
+[Done] Durable upload/completion receipts in existing activity metadata. Concurrent
+       retries produce one photo/status event. A changed payload with the same
+       operation id is rejected. No new database model or migration was required.
+[Done] Lost pickup-response browser test: the real local server committed, the
+       response was dropped, and the app recovered by reading the saved receipt
+       without resending the mutation. Saved photos survived a browser reload.
+[Done] The existing document/PDF loader can read private mobile signatures, so
+       delivery proof stays available to the BOL path without a public file URL.
+[Done] Validation: mobile types/lint, 17 client tests, 12 backend unit/regression
+       tests, 11 evidence HTTP scenarios, 4 evidence browser scenarios and Expo
+       doctor 20/20 passed. Android/iOS/web bundle exports passed.
+[Known baseline] Full backend type check still has 391 existing diagnostics;
+       the measured comparison adds none. Full backend type check is not green.
+[Scope] All writes used the isolated synthetic Docker database/private test files.
+       No live requests, live writes, restored-database writes or deployment.
+
+PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
+1. DONE locally: authenticated contracts and read-only restored schema comparison.
+   The restored database is missing 9 newer CRM tables and 5 rep_call_tasks columns;
+   these were reported and left unchanged. Synthetic database uses current schema.
+2. DONE locally: bounded mobile lists, refresh concurrency and membership checks.
+3. DONE locally for the online carrier flow: acceptance/decline/ETA and evidence-
+   backed dispatched -> in_transit -> delivered. Successful hardware-backed tag
+   readiness/attach/detach still needs a configured sandbox and device testing.
+4. ONLINE CORE DONE: pickup/delivery evidence, odometers, signatures, protected
+   original/thumbnail endpoints and server-confirmed stops. Native document
+   download/share UI, evidence-quality review and physical-device checks remain.
+5. Add scoped SQLite cache/drafts/outbox, upload recovery, server idempotency,
+   weak-network/restart/reassignment tests and clear pending/confirmed states.
+6. Carrier rates, payments, documents, profile and tracking workflows.
+7. Customer orders/quotes/booking/billing; server-authorized organization changes.
+8. Staff bearer permissions/audit support, then staff operations and expenses.
+9. Push/deep links, accessibility, French localization and release profiling.
+10. Physical iPhone/Android testing, signing/build accounts, store assets,
+    installable development builds and staged store release.
+
+OPEN DEPENDENCIES / LIMITS
+- Real local synthetic-account HTTP and browser sessions now pass. Live login
+  is deliberately not exercised because it writes server records.
+- The restored local database has nine missing call-desk/CRM tables and five
+  missing rep_call_tasks columns. No repair or schema push was run against it.
+- Backend changes remain in the separate local worktree; they are not in the
+  original port-3000 checkout or a live deployment. Use the isolated port 3040.
+- Full backend type check has an existing 391-diagnostic baseline. The worktree
+  currently shares installed dependencies read-only; install private dependencies
+  before future dependency updates or Prisma client generation.
+- Upload and stop-confirmation receipts now exist. General acceptance/ETA
+  idempotency, a durable external-effect outbox and exactly-once external email/
+  finance recovery remain pending; a committed stop does not prove every
+  integration effect was delivered.
+- No durable offline form drafts, resumable chunks or background upload guarantee
+  yet. Selected photos/signatures/form fields may be lost on process death before
+  upload/confirmation. The screen states this limitation. Uploaded evidence can
+  be fetched again; temporary-device-file cleanup/retention needs device review.
+- Evidence rules apply to the new versioned mobile stop endpoint. The legacy web
+  status endpoint is retained for compatibility; consolidate validation across
+  supported clients before release. No global policy migration was performed.
+- Photos are resized JPEGs in the app; the server preserves the bytes it receives.
+  Original-camera-file retention and small-damage/odometer image quality need
+  agreed acceptance checks on real phones.
+- Private bytes live in the backend worktree's storage/mobile-evidence directory
+  (or configured MOBILE_EVIDENCE_ROOT). Back up those files separately from SQL;
+  multi-instance/object storage and retention are not implemented.
+- Staff/customer accounts have a limited shell, not completed native workflows.
+- Expo's upstream minimatch advisory remains: three moderate npm audit entries
+  in the same dependency chain; no forced SDK downgrade applied.
+- No production database change, deployment, cloud build, or store submission
+  was performed for this mobile work.
+- Known-domain code guard does not identify unknown production aliases or guard
+  direct SQL tools. The user rule applies to all production destinations.
+
+SUPPORTING FILES
+START-HERE.txt                 Setup and API connection instructions
+docs/document-review.json      Document hashes, page/API scope, schema findings
+docs/verification.json         Initial verification evidence and limitations
+docs/local-backend-verification.json   Current real local HTTP checks
+docs/local-browser-verification.json   Current authenticated browser checks
+docs/local-schema-comparison.json      Restored local column/table differences
+docs/MOBILE-API-CONTRACT.txt            Implemented local mobile contracts
+docs/backend-typecheck-comparison.json Existing backend diagnostics comparison
+docs/local-evidence-verification.json  Current pickup/delivery HTTP scenarios
+docs/local-evidence-browser-verification.json  Browser upload/sign/lost-response checks
+_review/browser-smoke.json     Initial browser walkthrough results
+
+MAINTENANCE
+Repository preparation - 2026-12-02
+- Canonical repository: parent mobile-app-plan folder, branch umair.
+- Origin: https://github.com/umairbm/central-fleet-mobie-app.git
+- Removed broken nested Git references from the parent index; mobile source
+  is included as regular files. Earlier mobile Git history is backed up outside
+  this repository at ../central-fleet-mobile-git-backup-20261202 (relative to
+  the parent repository).
+- Backend source changes are captured in ../backend-integration/mobile-backend.patch
+  with the required base revision. The separate backend worktree and production
+  remote remain unchanged. No database contents or credentials are included.
+- Code publication does not deploy the app or change the live database.
+- Pre-push validation: mobile typecheck, lint and all 17 tests passed; the backend
+  patch passed git apply --reverse --check against the current local worktree.
+- Push success must be verified against the remote umair commit after publishing.
+
+Update this log after each session: completed changes, checks actually run,
+remaining work, blockers and the next concrete task. Preserve the live rule.

@@ -1,0 +1,206 @@
+CENTRAL FLEET MOBILE — FIRST DEVELOPMENT BUILD
+Reviewed and started: 1 December 2026
+
+USER RULE: LIVE DATABASE IS READ-ONLY
+Do not push/write anything to live. Only read/pull is allowed.
+No live migrations, schema pushes, seeds, restores, uploads or write-producing
+API calls. Login, refresh and logout also write server records and must be tested
+against local Docker, not live. The mobile API client now blocks write methods
+to centralfleet.ca and its subdomains before sending a request. This guard does
+not cover unknown production aliases or direct database tools; destination checks
+and the persistent AGENTS.md instructions remain mandatory.
+Development status and completed/pending tasks: PROGRESS.txt.
+
+WHAT IS HERE
+One Expo / React Native / TypeScript project for iPhone and Android.
+Separate from the web source and its dependencies. Expo Router navigation,
+Central Fleet design tokens, demo workspace, native secure refresh-token storage,
+single-flight refresh, account-isolated in-memory query cache, carrier overview,
+load search/filter, load details, stop directions/contact handoff, account/logout.
+Customer/admin accounts get an honest limited shell; no staff APIs are enabled.
+Online pickup/delivery is now implemented locally. The app is not store-ready.
+
+NEW: PICKUP / DELIVERY REPORTS (2 DECEMBER 2026)
+On a dispatched load, choose Start pickup report. Confirm you are parked, save
+a dashboard photo, enter the odometer or mark it unreadable, answer the damage
+question and confirm pickup. On an in-transit load, choose Start delivery report,
+answer the condition question and capture the receiver name/signature, or record
+why the receiver is unavailable. Success is shown only after server confirmation.
+Required tracking cannot be disabled in this mobile flow.
+
+Saved photos are private, scoped to the carrier/load, and can be fetched again
+after reopening the workflow. Unsaved form entries, selected photos and signatures
+do not yet have durable offline drafts. If a confirmation response is lost, use
+Check confirmation receipt; retries reuse the same operation while this screen
+is open. No automatic financial/email replay or background upload is promised.
+
+Additional checks (isolated local backend must be running):
+  npm run test:evidence:local
+  npm run test:evidence:browser  (also requires the browser dev server on 8084)
+Reports are in docs/local-evidence-*-verification.json. Native camera, capture,
+permission-denial and process-death behavior still require physical-phone tests.
+The newly added native modules/config require rebuilding your development client.
+
+Private evidence/signature bytes are stored outside public/ in the backend's
+storage/mobile-evidence folder. SQL backups do not include those bytes. Include
+this private storage in backups; retention and multi-instance storage are pending.
+
+NEW: LOCAL AUTHENTICATED CARRIER DEVELOPMENT
+Priorities 1 and 2 now have passing local integration tests. The app uses the new
+bounded /api/mobile/v1/loads endpoint and has online accept/decline/delivery-date
+controls. Evidence-backed pickup/delivery and replay-safe completion now work
+through the new versioned mobile endpoints described in the API contract.
+
+Backend code is isolated in ../central-fleet-backend-mobile, a Git worktree on
+branch mobile/native-development. No code has been deployed or pushed. The
+original web checkout and its restored database were not modified by these tests.
+
+Run these from this mobile directory:
+  npm run backend:init       Create/reuse an isolated synthetic local database
+  npm run backend:serve      Start the separate backend on 127.0.0.1:3040
+  npm run test:backend       Real HTTP tests against that synthetic database only
+  npm run backend:compare    Read-only restored database schema comparison
+
+Local synthetic login details are in .local/backend.json (Git ignored). Keep that
+file private. No existing user's password was reset. Test databases are retained
+for development; no database is automatically dropped or restored.
+
+For the authenticated browser preview, open another PowerShell terminal here:
+  $env:EXPO_PUBLIC_API_BASE_URL='http://127.0.0.1:3040'
+  $env:BROWSER='none'
+  npm run web -- --port 8084
+Then open http://localhost:8084 and use the synthetic credentials above.
+The isolated runner enables CORS only for localhost/127.0.0.1 port 8084. This does
+not change production CORS. For the browser workflow test, keep both servers
+running and use npm run test:browser:local (Chrome or CF_CHROME_PATH required).
+
+The original backend on port 3000 does not contain these new mobile changes.
+Use port 3040 for the new local workflows. Phone testing still needs a reachable
+development backend; the test runner deliberately binds to loopback by default.
+The backend worktree currently shares installed dependency files through a
+directory junction. Do not run dependency updates or Prisma generation there;
+install private dependencies first if schema/client generation is needed.
+
+TRY IT
+Open a terminal in this directory:
+  npm install
+  npm start
+Choose "Explore the demo" in the app. No login or database connection needed.
+Because expo-dev-client is included, Metro defaults to development builds.
+For a compatible installed Expo Go version, use: npx expo start --go
+For the browser preview: npm run web
+For the exported demo without Metro: npm run preview (Python required).
+Open http://localhost:8082 after the preview server starts.
+Browser preview keeps credentials only in memory, not browser storage.
+
+WHERE YOUR API COMES FROM
+Your Docker PostgreSQL database does not itself provide the application's API.
+The existing Next.js backend already provides the API and uses Prisma to query it:
+
+  iPhone / Android -> HTTP(S) backend API -> Prisma -> Docker PostgreSQL
+
+Verified local source:
+  D:\xamp\htdocs\Central-fleet-final
+Verified running local API origin:
+  http://localhost:3000
+Verified Docker database:
+  central-fleet-local-postgres-1 / centralfleet / 127.0.0.1:55432
+
+No database password belongs in the mobile project. Docker's database port stays
+bound to loopback. Do not expose PostgreSQL to phones or the internet.
+The existing web application, not PostgreSQL, must be reachable from the phone.
+
+CONNECT THE APP TO THE CURRENT LOCAL API
+1. Run npm run backend:init and npm run backend:serve here. The runner verifies
+   local Docker port 55432 and uses only its isolated synthetic database.
+2. Use EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:3040 for this PC's browser, or
+   http://10.0.2.2:3040 for the Android emulator. Copy .env.example to .env if you
+   want to keep the local configuration; the authenticated browser command above
+   sets it only for that terminal session. Restart Metro after changing it.
+3. Use the generated synthetic carrier credentials from .local/backend.json.
+   The original restored carrier accounts are not in this synthetic database.
+4. Physical phones need a deliberate LAN-bound development server and reachable
+   PC Wi-Fi address. The current isolated runner binds only to loopback. A phone's
+   localhost means the phone itself. Physical-device setup/testing remains pending.
+5. Production Central Fleet is read-only under your instruction. Do not configure
+   production sign-in or writes for these tests. Release API origins must use
+   HTTPS and require a separately reviewed deployment/testing plan.
+
+EXISTING API ROUTES USED
+POST /api/mobile/auth/login    { email, password }
+POST /api/mobile/auth/refresh  { refresh_token }
+POST /api/mobile/auth/logout   { refresh_token }
+GET  /api/carriers/me
+GET  /api/mobile/v1/loads?filter=active&limit=25&cursor=...
+GET  /api/carriers/loads/:id
+POST /api/carriers/loads/:id/respond  { decision, estimated_pickup_date, estimated_delivery_date, note }
+PATCH /api/carriers/loads/:id/eta     { estimated_delivery_date }
+Mobile writes include x-load-version from the most recent detail updated_at.
+Writes are never automatically replayed after a network failure or 401.
+Authenticated reads send Authorization: Bearer <access_token>, without cookies.
+The server returns account_type on login (carrier/customer/admin).
+Developer accounts remain web-only.
+
+OTHER EXISTING API FAMILIES
+/api/portal/...   Customer mobile/portal workflows; account switching needs work.
+/api/admin/...    Staff web APIs; mobile bearer/permission support needs work.
+/api/v1/...       Customer partner/server integrations, NOT mobile-login tokens.
+/api/webhook/...  Server integrations, NOT phone credentials.
+
+SOURCE DOCUMENTS AND POSTMAN
+The original mobile DOCX and coverage CSV/JSON are in this app's parent folder.
+Backend docs are in D:\xamp\htdocs\Central-fleet-final\docs.
+The carrier API contract and docs/postman/carrier-portal*.json are a useful start,
+but current route code takes precedence over outdated examples.
+docs/document-review.json records scanned documents and the current page/API
+disposition. Rebuild it with python scripts/review-documents.py --backend PATH.
+Add --check-local-database to repeat the read-only local Docker table comparison.
+It is a static review and focused code inspection, not a complete security audit.
+
+NEXT IMPLEMENTATION WORK
+The list below is the original roadmap; PROGRESS.txt is the current status.
+1. Verify authenticated local/staging contracts with synthetic carrier accounts;
+   reconcile the current Prisma schema with the restored Docker database.
+   Local metadata currently reports 80 public base tables; historical documents
+   and the current model inventory are not proof that all migrations are applied.
+   Nine current model tables are missing, all in newer call-desk/CRM features.
+   The mobile_refresh_tokens table exists. Column compatibility is unverified.
+2. Add bounded carrier summary pagination without per-row geocoding; fix
+   single-use refresh rotation under concurrency; verify membership on refresh.
+3. Add online carrier acceptance/decline/ETA, then pickup/delivery evidence,
+   private authenticated file downloads and server-confirmed transitions.
+4. Add SQLite drafts/cache, scoped durable outbox, server idempotency and conflict
+   checks, resumable uploads and restart/weak-network tests before offline writes.
+5. Carrier rates/documents/payments/tracking, then customer workflows, then staff.
+   Staff permission checks, account switching, deep links and push need backend work.
+6. Physical iPhone/Android testing, accessibility, French localization, performance
+   measurements, production icons, signing and store release checks.
+
+BUILD AND VERIFICATION
+npm run typecheck
+npm run lint
+npm test
+npm run export:check
+npx expo-doctor
+
+eas.json contains starter profiles. No cloud project, paid service, signed binary,
+TestFlight upload or Play/App Store submission was created. The bundle identifiers
+are proposed and must be checked against your organization's store accounts.
+Native development builds: npx eas-cli@latest build --profile development --platform all
+Requires your Expo account/project setup and platform signing. Windows supports
+Android/shared development; local iOS compilation and simulator require macOS.
+API origin must be configured separately for each real build environment.
+
+DEPENDENCY NOTE
+The selected Expo SDK has an upstream moderate minimatch advisory through
+@expo/fingerprint (3 npm audit entries for the same dependency chain). npm's
+suggested automatic fix downgrades Expo to SDK 52. It was not applied because it
+would replace the chosen framework version. Track an upstream compatible fix
+before release; no high/critical advisory was reported by this audit.
+
+Official framework references checked:
+https://docs.expo.dev/get-started/create-a-project/
+https://docs.expo.dev/versions/v58.0.0/
+https://docs.expo.dev/versions/v58.0.0/sdk/securestore/
+https://docs.expo.dev/router/installation/
+https://tanstack.com/query/latest/docs/framework/react/react-native

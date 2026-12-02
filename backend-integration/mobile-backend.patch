@@ -1,0 +1,1068 @@
+diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
+index 44a1d9ca..408d9cb8 100644
+--- a/src/app/api/carriers/loads/[id]/eta/route.ts
++++ b/src/app/api/carriers/loads/[id]/eta/route.ts
+@@ -4,6 +4,7 @@ import { requireCarrierAuth } from "@/lib/carrier-auth";
+ import { mapCarrierOrder } from "@/lib/carrier-mappers";
+ import { deliveryDateValidationError } from "@/lib/date-validation";
+ import { prisma } from "@/lib/prisma";
++import { calendarDate, lockCarrierLoad, CarrierLoadConflict } from '@/lib/carrier-load-write';
+ 
+ type Params = { params: Promise<{ id: string }> };
+ 
+@@ -13,10 +14,14 @@ export async function PATCH(request: Request, context: Params) {
+   const { id } = await context.params;
+   const body = (await request.json().catch(() => ({}))) as { estimated_delivery_date?: string };
+ 
+-  if (!body.estimated_delivery_date) {
+-    return NextResponse.json({ ok: false, error: "estimated_delivery_date is required." }, { status: 400 });
++  const rawDate = body?.estimated_delivery_date;
++  const deliveryYmd = typeof rawDate === 'string' ? rawDate.slice(0, 10) : '';
++  // Keep canonical UTC ISO values from older clients working; date columns remain calendar dates.
++  const legacyIso = typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(rawDate) && !Number.isNaN(new Date(rawDate).getTime());
++  if (!calendarDate(deliveryYmd) || (rawDate !== deliveryYmd && !legacyIso)) {
++    return NextResponse.json({ ok: false, error: "A valid estimated_delivery_date (YYYY-MM-DD) is required." }, { status: 400 });
+   }
+-  const parsed = new Date(body.estimated_delivery_date);
++  const parsed = new Date(deliveryYmd + 'T00:00:00.000Z');
+   if (Number.isNaN(parsed.getTime())) {
+     return NextResponse.json({ ok: false, error: "Invalid date format." }, { status: 400 });
+   }
+@@ -30,14 +35,20 @@ export async function PATCH(request: Request, context: Params) {
+   const pickupYmd = existing.estimatedPickupDate
+     ? existing.estimatedPickupDate.toISOString().slice(0, 10)
+     : "";
+-  const dateError = deliveryDateValidationError(body.estimated_delivery_date, pickupYmd);
++  const dateError = deliveryDateValidationError(deliveryYmd, pickupYmd);
+   if (dateError) {
+     return NextResponse.json({ ok: false, error: dateError }, { status: 400 });
+   }
+ 
+   let gradeDeferred: import('@/lib/delivery-promises').DeliveryPromiseDeferredRecompute | undefined;
+-  const promisedDateYmd = body.estimated_delivery_date;
+-  const order = await prisma.$transaction(async (tx) => {
++  const promisedDateYmd = deliveryYmd;
++  let order;
++  try {
++    order = await prisma.$transaction(async (tx) => {
++    const current = await lockCarrierLoad(tx, id, auth.carrierId, request.headers.get('x-load-version'));
++    const currentPickupYmd = current.estimatedPickupDate?.toISOString().slice(0, 10) ?? '';
++    const currentDateError = deliveryDateValidationError(promisedDateYmd, currentPickupYmd);
++    if (currentDateError) throw new CarrierLoadConflict(currentDateError);
+     const updated = await tx.order.update({
+       where: { id },
+       data: { estimatedDeliveryDate: parsed },
+@@ -55,7 +66,11 @@ export async function PATCH(request: Request, context: Params) {
+     );
+     if (deferred) gradeDeferred = deferred;
+     return updated;
+-  });
++    });
++  } catch (error) {
++    if (error instanceof CarrierLoadConflict) return NextResponse.json({ ok: false, error: error.message, code: 'LOAD_CONFLICT' }, { status: 409 });
++    throw error;
++  }
+   if (gradeDeferred) {
+     const { afterDeliveryPromiseRecorded } = await import('@/lib/carrier-grade-hooks');
+     await afterDeliveryPromiseRecorded(gradeDeferred).catch((e) => console.error("[carriers/loads/eta] carrier grade recompute failed", e));
+diff --git a/src/app/api/carriers/loads/[id]/respond/route.ts b/src/app/api/carriers/loads/[id]/respond/route.ts
+index bc124404..e3a6fba0 100644
+--- a/src/app/api/carriers/loads/[id]/respond/route.ts
++++ b/src/app/api/carriers/loads/[id]/respond/route.ts
+@@ -11,6 +11,7 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
+ import { pickNextRouteCarrierOptionAfterDeclines, type RouteCarrierOptionForPick } from "@/lib/pick-route-carrier-option";
+ import { prisma } from "@/lib/prisma";
+ import { createZohoPurchaseOrderForOrder } from "@/lib/services/zoho-sync-flow";
++import { calendarDate, lockCarrierLoad, CarrierLoadConflict } from '@/lib/carrier-load-write';
+ 
+ type Params = { params: Promise<{ id: string }> };
+ 
+@@ -22,9 +23,7 @@ type Body = {
+ };
+ 
+ function toActivityId() {
+-  return `ACT-${Date.now()}${Math.floor(Math.random() * 100)
+-    .toString()
+-    .padStart(2, "0")}`;
++  return `ACT-${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+ }
+ 
+ function makeExceptionId(): string {
+@@ -39,6 +38,12 @@ export async function POST(request: Request, context: Params) {
+ 
+   const { id } = await context.params;
+   const body = (await request.json().catch(() => ({}))) as Body;
++  if (!body || typeof body !== 'object' || Array.isArray(body) ||
++      (body.note != null && (typeof body.note !== 'string' || body.note.length > 1000)) ||
++      (body.estimated_pickup_date != null && typeof body.estimated_pickup_date !== 'string') ||
++      (body.estimated_delivery_date != null && typeof body.estimated_delivery_date !== 'string')) {
++    return NextResponse.json({ ok: false, error: 'Invalid carrier response payload.' }, { status: 400 });
++  }
+   const decision = body.decision;
+   if (decision !== "accept" && decision !== "decline") {
+     return NextResponse.json({ ok: false, error: "Decision must be accept or decline." }, { status: 400 });
+@@ -90,6 +95,9 @@ export async function POST(request: Request, context: Params) {
+     return NextResponse.json({ ok: false, error: "Invalid estimated pickup or delivery date." }, { status: 400 });
+   }
+   if (decision === "accept") {
++    if (!calendarDate(estimatedPickupDateRaw) || !calendarDate(estimatedDeliveryDateRaw)) {
++      return NextResponse.json({ ok: false, error: 'Use valid calendar dates in YYYY-MM-DD format.' }, { status: 400 });
++    }
+     const pickupError = pickupDateValidationError(estimatedPickupDateRaw);
+     const deliveryError = deliveryDateValidationError(estimatedDeliveryDateRaw, estimatedPickupDateRaw);
+     if (pickupError || deliveryError) {
+@@ -114,6 +122,8 @@ export async function POST(request: Request, context: Params) {
+   try {
+     let gradeDeferred: import("@/lib/delivery-promises").DeliveryPromiseDeferredRecompute | undefined;
+     const updated = await prisma.$transaction(async (tx) => {
++      const locked = await lockCarrierLoad(tx, id, auth.carrierId, request.headers.get('x-load-version'), true);
++      if (locked.updatedAt.toISOString() !== existing.updatedAt.toISOString()) throw new CarrierLoadConflict('This load changed while your response was being checked. Refresh before trying again.');
+       if (decision === "accept") {
+         const order = await tx.order.update({
+           where: { id: existing.id },
+@@ -125,7 +135,7 @@ export async function POST(request: Request, context: Params) {
+             carrierAckStatus: "acknowledged",
+             carrierAcknowledgedAt: now,
+             carrierAcceptedAt: now,
+-            carrierAcceptedBy: "web",
++            carrierAcceptedBy: request.headers.get('authorization') ? 'mobile' : 'web',
+           },
+         });
+ 
+@@ -305,7 +315,8 @@ export async function POST(request: Request, context: Params) {
+     if (decision !== "accept") return NextResponse.json({ ok: true, declined: true });
+     return NextResponse.json({ ok: true, order: mapCarrierOrder(updated) });
+   } catch (error) {
+-    const message = error instanceof Error ? error.message : "Failed to process carrier response.";
+-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
++    if (error instanceof CarrierLoadConflict) return NextResponse.json({ ok: false, error: error.message, code: 'LOAD_CONFLICT' }, { status: 409 });
++    console.error('[carrier-response] failed', error instanceof Error ? error.name : 'UnknownError');
++    return NextResponse.json({ ok: false, error: 'The response could not be confirmed. Refresh the load before trying again.' }, { status: 500 });
+   }
+ }
+diff --git a/src/app/api/carriers/loads/[id]/status/route.ts b/src/app/api/carriers/loads/[id]/status/route.ts
+index 45b2b099..4d7f50e3 100644
+--- a/src/app/api/carriers/loads/[id]/status/route.ts
++++ b/src/app/api/carriers/loads/[id]/status/route.ts
+@@ -1,4 +1,5 @@
+ import { OrderStatus } from "@prisma/client";
++import { randomUUID } from 'node:crypto';
+ import { NextResponse } from "next/server";
+ 
+ import { requireCarrierAuth } from "@/lib/carrier-auth";
+@@ -12,13 +13,14 @@ import { assertTagReadyForVehicle } from "@/lib/tracking-tag-standards";
+ import { recordTrackingTagEvent } from "@/lib/tracking-tags";
+ import { torontoTodayAsDateColumn } from "@/lib/business-day";
+ import { formatOdometer, parseDeliveryReport, parseOdometerInput, parseOdometerUnit, saveSignaturePng } from "@/lib/delivery-report";
++import { CarrierLoadConflict } from '@/lib/carrier-load-write';
++import { completionReceipt, parseMobileCompletion, validateCompletionPhotos, type MobileCompletion } from '@/lib/mobile-completion';
++import { EvidenceError, removePrivateFile, savePrivateSignature, validateImage } from '@/lib/mobile-evidence';
+ 
+ type Params = { params: Promise<{ id: string }> };
+ 
+ function toActivityId() {
+-  return `ACT-${Date.now()}${Math.floor(Math.random() * 100)
+-    .toString()
+-    .padStart(2, "0")}`;
++  return 'ACT-' + randomUUID().replace(/-/g, '').slice(0, 16);
+ }
+ 
+ export async function PATCH(request: Request, context: Params) {
+@@ -35,12 +37,20 @@ export async function PATCH(request: Request, context: Params) {
+     /** From the simple delivery screen: odometer, damage, the receiver's name and signature. */
+     delivery_report?: unknown;
+   };
++  if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ ok: false, error: 'Invalid report.' }, { status: 400 });
++  const mobileFlow = new URL(request.url).pathname.startsWith('/api/mobile/v1/');
++  let mobile: MobileCompletion | null = null;
++  if (mobileFlow) {
++    try { mobile = parseMobileCompletion(body as unknown as Record<string, unknown>, request.headers.get('x-load-version')); }
++    catch (error) { return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Invalid report.' }, { status: 400 }); }
++  }
+   const delivery = body.status === "delivered" ? parseDeliveryReport(body.delivery_report) : null;
+   const pickupOdometer = parseOdometerInput(body.pickup_report?.odometer);
+   const pickupUnit = parseOdometerUnit(body.pickup_report?.odometer_unit);
+   const report = body.pickup_report && typeof body.pickup_report === "object" ? body.pickup_report : null;
+-  const damageCount = Math.max(0, Math.floor(Number(report?.damage_photos ?? 0)) || 0);
+-  const reportText = report
++  let damageCount = Math.max(0, Math.floor(Number(report?.damage_photos ?? 0)) || 0);
++  let otherCount = Math.max(0, Math.floor(Number(report?.other_photos ?? 0)) || 0);
++  let reportText = report
+     ? report.no_damage
+       ? " No damage reported."
+       : damageCount > 0
+@@ -55,10 +65,27 @@ export async function PATCH(request: Request, context: Params) {
+ 
+   const existing = await prisma.order.findFirst({
+     where: { id, carrierId: auth.carrierId },
+-    select: { id: true, status: true, carrierId: true, routeId: true, liveTrackingEnabled: true },
++    select: { id: true, status: true, carrierId: true, routeId: true, liveTrackingEnabled: true, updatedAt: true },
+   });
+   if (!existing) return NextResponse.json({ ok: false, error: "Load not found." }, { status: 404 });
+ 
++  if (mobile) {
++    try {
++      if (await completionReceipt(prisma, id, auth.carrierId, auth.contactId, mobile)) {
++        const current = await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId } });
++        if (!current) return NextResponse.json({ ok: false, error: 'Load not found.' }, { status: 404 });
++        return NextResponse.json({ ok: true, replayed: true, order: mapCarrierOrder(current), tracking_tag: null });
++      }
++    } catch (error) { if (error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status }); throw error; }
++    if (existing.status === nextStatus || existing.updatedAt.toISOString() !== mobile.version) return NextResponse.json({ ok: false, error: 'This load changed. Refresh its details before confirming.', code: 'LOAD_CONFLICT' }, { status: 409 });
++    if (existing.liveTrackingEnabled && body.live_tracking_enabled === false) return NextResponse.json({ ok: false, error: 'Required live tracking cannot be disabled from this workflow.' }, { status: 400 });
++    if (delivery && !mobile.unavailable && !delivery.signaturePng) return NextResponse.json({ ok: false, error: 'A valid receiver signature is required.' }, { status: 400 });
++    if (delivery?.signaturePng) {
++      try { await validateImage(delivery.signaturePng, 'image/png', true); }
++      catch (error) { return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Invalid signature.' }, { status: 400 }); }
++    }
++  }
++
+   if (!canTransitionOrderStatus("carrier", existing.status, nextStatus as OrderStatus)) {
+     return NextResponse.json(
+       { ok: false, error: `Invalid transition: ${existing.status} -> ${nextStatus}` },
+@@ -69,7 +96,8 @@ export async function PATCH(request: Request, context: Params) {
+   // Same status again (a double tap, an offline retry): nothing to do. Re-running
+   // would overwrite the real pickup/delivery date and re-send every email.
+   if (existing.status === nextStatus) {
+-    const current = await prisma.order.findUniqueOrThrow({ where: { id } });
++    const current = await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId } });
++    if (!current) return NextResponse.json({ ok: false, error: 'Load not found.' }, { status: 404 });
+     return NextResponse.json({ ok: true, unchanged: true, order: mapCarrierOrder(current), tracking_tag: null });
+   }
+ 
+@@ -168,8 +196,15 @@ export async function PATCH(request: Request, context: Params) {
+ 
+   const now = new Date();
+   // Saved before the status changes, so the BOL made at delivery includes the signature.
+-  const signatureUrl = delivery?.signaturePng ? await saveSignaturePng(id, delivery.signaturePng).catch(() => null) : null;
+-  const deliveryText = delivery
++  let privateSignatureKey: string | null = null; let committed = false; let replayed = false;
++  let signatureUrl: string | null = null;
++  try {
++    if (delivery?.signaturePng) {
++      if (mobile) { const saved = await savePrivateSignature(delivery.signaturePng); privateSignatureKey = saved.key; signatureUrl = saved.url; }
++      else signatureUrl = await saveSignaturePng(id, delivery.signaturePng).catch(() => null);
++    }
++  } catch { return NextResponse.json({ ok: false, error: 'Signature could not be saved. Delivery was not confirmed.' }, { status: 500 }); }
++  let deliveryText = delivery
+     ? [
+         delivery.receivedBy && signatureUrl ? ` Signed by ${delivery.receivedBy}.` : delivery.receivedBy ? ` Received by ${delivery.receivedBy}.` : " Receiver not available to sign.",
+         delivery.odometer !== null ? ` Odometer ${formatOdometer(delivery.odometer, delivery.unit)}.` : "",
+@@ -179,6 +214,17 @@ export async function PATCH(request: Request, context: Params) {
+   const pickupOdoText = nextStatus === "in_transit" && pickupOdometer !== null ? ` Odometer ${formatOdometer(pickupOdometer, pickupUnit)}.` : "";
+   try {
+     const order = await prisma.$transaction(async (tx) => {
++      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
++      const current = await tx.order.findFirst({ where: { id, carrierId: auth.carrierId } });
++      if (!current) throw new CarrierLoadConflict('Load assignment changed. Refresh before confirming.');
++      if (mobile && await completionReceipt(tx, id, auth.carrierId, auth.contactId, mobile)) { replayed = true; return current; }
++      if (current.updatedAt.toISOString() !== existing.updatedAt.toISOString() || !canTransitionOrderStatus('carrier', current.status, nextStatus as OrderStatus)) throw new CarrierLoadConflict('Load changed. Refresh before confirming.');
++      if (mobile) {
++        const counts = await validateCompletionPhotos(tx, id, auth.carrierId, mobile, delivery ? delivery.noDamage : Boolean(report?.no_damage));
++        damageCount = counts.damage; otherCount = counts.other;
++        reportText = report?.no_damage ? ' No damage reported.' : ` Damage reported: ${damageCount} photos.`;
++        if (delivery) { delivery.damagePhotos = counts.damage; deliveryText = `${delivery.receivedBy ? ` Received by ${delivery.receivedBy}.` : ' Receiver unavailable.'}${signatureUrl ? ' Signed receipt captured.' : ''}${delivery.noDamage ? ' No damage reported.' : ` Damage reported: ${counts.damage} photos.`}`; }
++      }
+       const updated = await tx.order.update({
+         where: { id },
+         data: {
+@@ -201,18 +247,22 @@ export async function PATCH(request: Request, context: Params) {
+                   : {}),
+               }
+             : {}),
++          ...(mobile && nextStatus === 'in_transit' ? { pickupOdometer, odometerUnit: pickupUnit ?? 'km' } : {}),
++          ...(mobile && delivery ? { deliveryOdometer: delivery.odometer, deliveryReceivedBy: delivery.receivedBy, deliverySignatureUrl: signatureUrl,
++            deliverySignedAt: signatureUrl ? now : null, deliverySignedLat: signatureUrl ? delivery.lat : null, deliverySignedLng: signatureUrl ? delivery.lng : null } : {}),
+         },
+       });
+ 
+       if (nextStatus === "in_transit" && tagToAttach) {
+-        await tx.trackingTag.update({
+-          where: { id: tagToAttach.id },
++        const attached = await tx.trackingTag.updateMany({
++          where: { id: tagToAttach.id, carrierId: auth.carrierId, status: 'with_carrier', orderId: null },
+           data: {
+             status: "on_order",
+             orderId: id,
+             attachedAt: now,
+           },
+         });
++        if (attached.count !== 1) throw new CarrierLoadConflict('Tracking tag was already assigned. Refresh and select another tag.');
+         await recordTrackingTagEvent(tx, {
+           tagId: tagToAttach.id,
+           eventType: "attached_to_order",
+@@ -226,14 +276,15 @@ export async function PATCH(request: Request, context: Params) {
+ 
+       if (nextStatus === "delivered" && tagToDetach) {
+         // Return tag to carrier inventory so it can be reused on future loads
+-        await tx.trackingTag.update({
+-          where: { id: tagToDetach.id },
++        const detached = await tx.trackingTag.updateMany({
++          where: { id: tagToDetach.id, carrierId: auth.carrierId, orderId: id },
+           data: {
+             status: "with_carrier",
+             orderId: null,
+             attachedAt: null,
+           },
+         });
++        if (detached.count !== 1) throw new CarrierLoadConflict('Tracking tag assignment changed. Refresh before confirming delivery.');
+         await recordTrackingTagEvent(tx, {
+           tagId: tagToDetach.id,
+           eventType: "detached_from_order",
+@@ -265,9 +316,10 @@ export async function PATCH(request: Request, context: Params) {
+             metadata: {
+               kind: nextStatus === "in_transit" ? "picked_up" : "delivered",
+               carrier_id: auth.carrierId,
++              ...(mobile ? { operation_id: mobile.operationId, request_hash: mobile.hash, contact_id: auth.contactId, photo_ids: mobile.photoIds, receiver_unavailable: mobile.unavailable, unavailable_reason: mobile.unavailableReason, signature_url: signatureUrl } : {}),
+               live_tracking_enabled: liveTracking,
+               ...(nextStatus === "in_transit" && report
+-                ? { pickup_report: { no_damage: Boolean(report.no_damage), damage_photos: damageCount, other_photos: Math.max(0, Math.floor(Number(report.other_photos ?? 0)) || 0), odometer: pickupOdometer, odometer_unit: pickupUnit } }
++                ? { pickup_report: { no_damage: Boolean(report.no_damage), damage_photos: damageCount, other_photos: otherCount, odometer: pickupOdometer, odometer_unit: pickupUnit, ...(mobile ? { odometer_unreadable: pickupOdometer === null } : {}) } }
+                 : {}),
+               ...(delivery
+                 ? { delivery_report: { no_damage: delivery.noDamage, damage_photos: delivery.damagePhotos, odometer: delivery.odometer, odometer_unit: delivery.unit, received_by: delivery.receivedBy, signed: Boolean(signatureUrl), lat: delivery.lat, lng: delivery.lng } }
+@@ -286,6 +338,11 @@ export async function PATCH(request: Request, context: Params) {
+ 
+       return updated;
+     });
++    if (replayed) {
++      if (privateSignatureKey) await removePrivateFile(privateSignatureKey);
++      return NextResponse.json({ ok: true, replayed: true, order: mapCarrierOrder(order), tracking_tag: null });
++    }
++    committed = true;
+ 
+     if (nextStatus === "delivered") {
+       const { afterOrderDelivered } = await import("@/lib/carrier-grade-hooks");
+@@ -328,7 +385,9 @@ export async function PATCH(request: Request, context: Params) {
+             : null,
+     });
+   } catch (error) {
+-    console.error("[carriers/loads/status] failed", error);
++    if (!committed && privateSignatureKey) await removePrivateFile(privateSignatureKey);
++    if (error instanceof CarrierLoadConflict || error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message, code: 'LOAD_CONFLICT' }, { status: error instanceof EvidenceError ? error.status : 409 });
++    console.error("[carriers/loads/status] failed", error instanceof Error ? error.name : 'UnknownError');
+     return NextResponse.json({ ok: false, error: "Failed to update load status." }, { status: 500 });
+   }
+ }
+diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
+index 26e4d673..5319dd7c 100644
+--- a/src/app/api/mobile/auth/login/route.ts
++++ b/src/app/api/mobile/auth/login/route.ts
+@@ -34,6 +34,9 @@ export async function POST(request: Request) {
+     return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
+   }
+ 
++  if (!body || typeof body.email !== 'string' || typeof body.password !== 'string' || body.email.length > 255 || body.password.length > 1024) {
++    return NextResponse.json({ ok: false, error: 'Email and password must be strings within the supported limits.' }, { status: 400 });
++  }
+   const auth = await authenticateCredentials(body.email, body.password, { ip: requestIp(request) });
+   // Developers cannot use the mobile app, so their attempt is not a sign-in.
+   if (!(auth.ok && auth.role === "developer")) {
+diff --git a/src/app/api/mobile/auth/logout/route.ts b/src/app/api/mobile/auth/logout/route.ts
+index 98abe62e..768177c6 100644
+--- a/src/app/api/mobile/auth/logout/route.ts
++++ b/src/app/api/mobile/auth/logout/route.ts
+@@ -16,8 +16,8 @@ export async function POST(request: Request) {
+   }
+ 
+   const authHeaderToken = parseBearerToken(request.headers.get("authorization"));
+-  const refreshToken = body.refresh_token ?? authHeaderToken;
+-  if (!refreshToken) {
++  const refreshToken = body?.refresh_token ?? authHeaderToken;
++  if (typeof refreshToken !== 'string' || !refreshToken || refreshToken.length > 8192) {
+     return NextResponse.json({ ok: false, error: "refresh_token is required." }, { status: 400 });
+   }
+ 
+diff --git a/src/app/api/mobile/auth/refresh/route.ts b/src/app/api/mobile/auth/refresh/route.ts
+index 7cbc555d..7e5cf4b4 100644
+--- a/src/app/api/mobile/auth/refresh/route.ts
++++ b/src/app/api/mobile/auth/refresh/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { findValidRefreshTokenRecord, rotateRefreshToken } from "@/lib/mobile-refresh-token-store";
++import { findValidRefreshTokenRecord, rotateRefreshToken, InvalidRefreshSessionError } from "@/lib/mobile-refresh-token-store";
+ import {
+   getAccessTokenTtlSeconds,
+   getRefreshTokenTtlSeconds,
+@@ -29,7 +29,7 @@ export async function POST(request: Request) {
+     return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
+   }
+ 
+-  if (!body.refresh_token) {
++  if (!body || typeof body.refresh_token !== 'string' || !body.refresh_token || body.refresh_token.length > 8192) {
+     return NextResponse.json({ ok: false, error: "refresh_token is required." }, { status: 400 });
+   }
+ 
+@@ -46,7 +46,9 @@ export async function POST(request: Request) {
+   const subjectMismatch =
+     (claims.contactId ?? null) !== (current.contactId ?? null) ||
+     (claims.adminUserId ?? null) !== (current.adminUserId ?? null) ||
+-    claims.role !== current.role;
++    claims.role !== current.role ||
++    (claims.activeCarrierId ?? null) !== (current.activeCarrierId ?? null) ||
++    (claims.activeCustomerId ?? null) !== (current.activeCustomerId ?? null);
+   if (subjectMismatch) {
+     return NextResponse.json({ ok: false, error: "Refresh token subject mismatch." }, { status: 401 });
+   }
+@@ -66,7 +68,8 @@ export async function POST(request: Request) {
+   const nextRefreshExpiresAt = new Date(Date.now() + refreshTtl * 1000);
+   const clientMeta = resolveClientMeta(request);
+ 
+-  await rotateRefreshToken(current.id, {
++  try {
++    await rotateRefreshToken(current.id, {
+     refreshToken: nextRefreshToken,
+     role: tokenPayload.role,
+     contactId: tokenPayload.contactId,
+@@ -76,7 +79,13 @@ export async function POST(request: Request) {
+     userAgent: clientMeta.userAgent,
+     ipAddress: clientMeta.ipAddress,
+     expiresAt: nextRefreshExpiresAt,
+-  });
++    });
++  } catch (error) {
++    if (error instanceof InvalidRefreshSessionError) {
++      return NextResponse.json({ ok: false, error: error.message }, { status: 401 });
++    }
++    throw error;
++  }
+ 
+   return NextResponse.json({
+     ok: true,
+diff --git a/src/app/api/mobile/dev/environment/route.ts b/src/app/api/mobile/dev/environment/route.ts
+new file mode 100644
+index 00000000..a0ca7d87
+--- /dev/null
++++ b/src/app/api/mobile/dev/environment/route.ts
+@@ -0,0 +1,16 @@
++import { timingSafeEqual } from 'node:crypto';
++import { NextResponse } from 'next/server';
++import { prisma } from '@/lib/prisma';
++
++// Disabled unless the local test runner explicitly enables it. Never a production diagnostic API.
++export async function GET(request: Request) {
++  const expected = process.env.CF_MOBILE_TEST_SECRET ?? '';
++  const supplied = request.headers.get('x-cf-mobile-test') ?? '';
++  const url = new URL(process.env.DATABASE_URL ?? 'postgresql://invalid/invalid');
++  if (process.env.NODE_ENV !== 'development' || !expected || supplied.length !== expected.length ||
++      !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected)) ||
++      !['127.0.0.1', 'localhost'].includes(url.hostname) || url.port !== '55432' ||
++      !/^\/central_fleet_mobile_[a-f0-9]{12}$/.test(url.pathname)) return new NextResponse(null, { status: 404 });
++  const rows = await prisma.$queryRaw<Array<{ database: string }>>`SELECT current_database() AS database`;
++  return NextResponse.json({ ok: true, database: rows[0].database, integrations: 'test runner excludes external credentials' });
++}
+diff --git a/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts b/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts
+new file mode 100644
+index 00000000..4df95759
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts
+@@ -0,0 +1,16 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++import { isOperationId } from '@/lib/mobile-evidence';
++type Params = { params: Promise<{ id: string; operationId: string }> };
++export async function GET(request: Request, context: Params) {
++  const auth = await requireCarrierAuth(request); if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const { id, operationId } = await context.params;
++  if (!isOperationId(operationId) || !await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId }, select: { id: true } })) return new NextResponse(null, { status: 404 });
++  const receipt = await prisma.activityEvent.findFirst({ where: { parentType: 'order', parentId: id, AND: [
++    { metadata: { path: ['operation_id'], equals: operationId } }, { metadata: { path: ['carrier_id'], equals: auth.carrierId } }, { metadata: { path: ['contact_id'], equals: auth.contactId } },
++  ] }, select: { createdAt: true, metadata: true } });
++  if (!receipt) return new NextResponse(null, { status: 404 });
++  const kind = (receipt.metadata as Record<string, unknown>).kind;
++  return NextResponse.json({ ok: true, confirmed: true, status: kind === 'picked_up' ? 'in_transit' : 'delivered', recorded_at: receipt.createdAt.toISOString() }, { headers: { 'Cache-Control': 'private, no-store' } });
++}
+diff --git a/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts b/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts
+new file mode 100644
+index 00000000..93798d5c
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts
+@@ -0,0 +1,17 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++import { listMobileEvidence, readPrivateFile } from '@/lib/mobile-evidence';
++type Params = { params: Promise<{ id: string; photoId: string }> };
++export async function GET(request: Request, context: Params) {
++  const auth = await requireCarrierAuth(request); if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const { id, photoId } = await context.params;
++  if (!await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId }, select: { id: true } })) return new NextResponse(null, { status: 404 });
++  const row = (await listMobileEvidence(id, auth.carrierId)).find(row => String(row.id) === photoId);
++  if (!row || !await prisma.orderPhoto.findFirst({ where: { id: row.id, orderId: id } })) return new NextResponse(null, { status: 404 });
++  const thumbnail = new URL(request.url).searchParams.get('thumbnail') === '1';
++  const bytes = await readPrivateFile(thumbnail ? row.thumbnail_key : row.storage_key);
++  if (!bytes) return new NextResponse(null, { status: 404 });
++  if (thumbnail) return NextResponse.json({ ok: true, image: 'data:image/jpeg;base64,' + bytes.toString('base64') }, { headers: { 'Cache-Control': 'private, no-store' } });
++  return new Response(new Uint8Array(bytes), { headers: { 'Content-Type': row.mime, 'Content-Disposition': 'attachment; filename="evidence.' + (row.mime === 'image/png' ? 'png' : 'jpg') + '"', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
++}
+diff --git a/src/app/api/mobile/v1/loads/[id]/evidence/route.ts b/src/app/api/mobile/v1/loads/[id]/evidence/route.ts
+new file mode 100644
+index 00000000..64bca4ae
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/[id]/evidence/route.ts
+@@ -0,0 +1,59 @@
++import { createHash, randomUUID } from 'node:crypto';
++import { mkdir, writeFile } from 'node:fs/promises';
++import path from 'node:path';
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++import { EvidenceError, boundedBytes, evidenceRoot, isOperationId, listMobileEvidence, publicEvidence, removePrivateFile, validateImage } from '@/lib/mobile-evidence';
++
++type Params = { params: Promise<{ id: string }> };
++export const runtime = 'nodejs';
++export async function GET(request: Request, context: Params) {
++  const auth = await requireCarrierAuth(request); if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const { id } = await context.params;
++  if (!await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId }, select: { id: true } })) return NextResponse.json({ ok: false, error: 'Load not found.' }, { status: 404 });
++  return NextResponse.json({ ok: true, evidence: (await listMobileEvidence(id, auth.carrierId)).map(publicEvidence) }, { headers: { 'Cache-Control': 'private, no-store' } });
++}
++export async function POST(request: Request, context: Params) {
++  const keys: string[] = []; let keepFiles = false;
++  try {
++    const auth = await requireCarrierAuth(request); if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++    const { id } = await context.params;
++    if (!await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId }, select: { id: true } })) return NextResponse.json({ ok: false, error: 'Load not found.' }, { status: 404 });
++    const bytes = await boundedBytes(request, 11 * 1024 * 1024);
++    const form = await new Response(new Uint8Array(bytes), { headers: { 'Content-Type': request.headers.get('content-type') ?? '' } }).formData().catch(() => null);
++    if (!form) throw new EvidenceError('Invalid photo upload.');
++    const phase = String(form.get('phase')); const category = String(form.get('category')); const uploadId = form.get('upload_id'); const file = form.get('file');
++    if (!['pickup', 'delivery'].includes(String(phase)) || !['dash', 'damage', 'other'].includes(String(category)) || !isOperationId(uploadId) || !file || typeof file === 'string' || (phase === 'delivery' && category === 'dash')) throw new EvidenceError('Invalid photo phase, category or upload id.');
++    const original = Buffer.from(await file.arrayBuffer()); const image = await validateImage(original, file.type || undefined);
++    const hash = createHash('sha256').update(original).update(String(phase) + ':' + category).digest('hex');
++    const key = randomUUID() + (image.mime === 'image/png' ? '.png' : '.jpg'); const thumbKey = key.replace(/\.(png|jpg)$/, '-thumb.jpg');
++    keys.push(key, thumbKey); await mkdir(evidenceRoot(), { recursive: true });
++    await writeFile(path.join(evidenceRoot(), key), original, { flag: 'wx' }); await writeFile(path.join(evidenceRoot(), thumbKey), image.thumbnail, { flag: 'wx' });
++    const result = await prisma.$transaction(async tx => {
++      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
++      const order = await tx.order.findFirst({ where: { id, carrierId: auth.carrierId }, select: { status: true } });
++      if (!order) throw new EvidenceError('Load not found.', 404);
++      const evidence = await listMobileEvidence(id, auth.carrierId, tx);
++      const prior = evidence.find(row => row.upload_id === uploadId);
++      if (prior) {
++        const receipt = await tx.activityEvent.findFirst({ where: { parentType: 'order', parentId: id, metadata: { path: ['id'], equals: prior.id } }, select: { metadata: true } });
++        if ((receipt?.metadata as Record<string, unknown>)?.hash !== hash) throw new EvidenceError('Upload id was already used for different contents.', 409);
++        return { evidence: publicEvidence(prior), replayed: true };
++      }
++      if ((phase === 'pickup' && order.status !== 'dispatched') || (phase === 'delivery' && order.status !== 'in_transit')) throw new EvidenceError('This load changed. Refresh before adding evidence.', 409);
++      if (evidence.filter(row => row.phase === phase).length >= 24) throw new EvidenceError('This stop already has the maximum 24 photos.');
++      const photo = await tx.orderPhoto.create({ data: { orderId: id, photoType: String(phase), url: '/private-mobile-evidence/' + key } });
++      await tx.orderPhoto.update({ where: { id: photo.id }, data: { url: `/api/mobile/v1/loads/${encodeURIComponent(id)}/evidence/${photo.id}` } });
++      const meta = { kind: 'mobile_evidence', carrier_id: auth.carrierId, contact_id: auth.contactId, id: photo.id, phase, category, upload_id: uploadId, hash, mime: image.mime, size: original.length, storage_key: key, thumbnail_key: thumbKey };
++      await tx.activityEvent.create({ data: { id: 'ACT-' + randomUUID().replace(/-/g, '').slice(0, 16), parentType: 'order', parentId: id, eventType: 'note_added', actorType: 'carrier', actorName: 'Carrier', description: `${phase} evidence uploaded.`, metadata: meta } });
++      return { evidence: publicEvidence(meta as import('@/lib/mobile-evidence').Evidence), replayed: false };
++    });
++    keepFiles = !result.replayed;
++    return NextResponse.json({ ok: true, ...result });
++  } catch (error) {
++    if (error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
++    console.error('[mobile-evidence] upload failed', error instanceof Error ? error.name : 'UnknownError');
++    return NextResponse.json({ ok: false, error: 'Photo upload could not be confirmed. Refresh the evidence list before retrying.' }, { status: 500 });
++  } finally { if (!keepFiles) await Promise.all(keys.map(removePrivateFile)); }
++}
+diff --git a/src/app/api/mobile/v1/loads/[id]/status/route.ts b/src/app/api/mobile/v1/loads/[id]/status/route.ts
+new file mode 100644
+index 00000000..4c081d0e
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/[id]/status/route.ts
+@@ -0,0 +1,15 @@
++import { PATCH as carrierStatus } from '@/app/api/carriers/loads/[id]/status/route';
++import { boundedBytes, EvidenceError } from '@/lib/mobile-evidence';
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++type Params = { params: Promise<{ id: string }> };
++export async function PATCH(request: Request, context: Params) {
++  if (!await requireCarrierAuth(request)) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  try {
++    const bytes = await boundedBytes(request, 1024 * 1024);
++    return carrierStatus(new Request(request.url, { method: 'PATCH', headers: request.headers, body: new Uint8Array(bytes) }), context);
++  } catch (error) {
++    if (error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
++    throw error;
++  }
++}
+diff --git a/src/app/api/mobile/v1/loads/route.ts b/src/app/api/mobile/v1/loads/route.ts
+new file mode 100644
+index 00000000..528e67f5
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/route.ts
+@@ -0,0 +1,25 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++import { parseMobileLoadList, mobileLoadCursor } from '@/lib/mobile-load-list';
++
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  let query: ReturnType<typeof parseMobileLoadList>;
++  try { query = parseMobileLoadList(new URL(request.url), auth.carrierId); }
++  catch (error) { return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Invalid query' }, { status: 400 }); }
++  const rows = await prisma.order.findMany({
++    where: query.where, take: query.limit + 1, orderBy: { id: 'desc' },
++    select: { id: true, status: true, vin: true, year: true, make: true, model: true,
++      pickupCity: true, pickupProvince: true, deliveryCity: true, deliveryProvince: true,
++      estimatedPickupDate: true, estimatedDeliveryDate: true, updatedAt: true },
++  });
++  const page = rows.slice(0, query.limit);
++  return NextResponse.json({ ok: true, orders: page.map(row => ({
++    id: row.id, status: row.status, vin: row.vin, year: row.year, make: row.make, model: row.model,
++    pickup_city: row.pickupCity, pickup_province: row.pickupProvince, delivery_city: row.deliveryCity, delivery_province: row.deliveryProvince,
++    estimated_pickup_date: row.estimatedPickupDate?.toISOString() ?? null,
++    estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null, updated_at: row.updatedAt.toISOString(),
++  })), next_cursor: rows.length > query.limit ? mobileLoadCursor(page[page.length - 1].id) : null });
++}
+diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
+index 76b3a6ed..a9825c1b 100644
+--- a/src/lib/carrier-auth.ts
++++ b/src/lib/carrier-auth.ts
+@@ -27,7 +27,7 @@ async function assertDeveloperSessionAllowed(session: {
+ }
+ 
+ async function assertCarrierAccessAllowed(contactId: number, carrierId: string): Promise<boolean> {
+-  const [contact, membership] = await Promise.all([
++  const [contact, membership, carrier] = await Promise.all([
+     prisma.contact.findUnique({
+       where: { id: contactId },
+       select: { isActive: true, portalAccess: true, type: true },
+@@ -41,11 +41,13 @@ async function assertCarrierAccessAllowed(contactId: number, carrierId: string):
+       },
+       select: { contactId: true },
+     }),
++    prisma.carrier.findUnique({ where: { id: carrierId }, select: { status: true, portalEnabled: true } }),
+   ]);
+ 
+   if (!contact?.isActive || !contact.portalAccess) return false;
+   if (contact.type !== "carrier") return false;
+   if (!membership) return false;
++  if (carrier?.status !== 'active' || !carrier.portalEnabled) return false;
+   return !(await isCarrierDeleted(carrierId));
+ }
+ 
+diff --git a/src/lib/carrier-load-write.test.ts b/src/lib/carrier-load-write.test.ts
+new file mode 100644
+index 00000000..b08dc059
+--- /dev/null
++++ b/src/lib/carrier-load-write.test.ts
+@@ -0,0 +1,8 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { calendarDate } from './carrier-load-write';
++test('carrier promise dates reject rollover dates, timestamps and non-strings', () => {
++  for (const value of ['2026-02-30', '2026-13-01', '2026-01-32', '2026-01-01T00:00:00Z', null, 123]) assert.equal(calendarDate(value), false);
++  assert.equal(calendarDate('2028-02-29'), true);
++  assert.equal(calendarDate('2026-12-03'), true);
++});
+diff --git a/src/lib/carrier-load-write.ts b/src/lib/carrier-load-write.ts
+new file mode 100644
+index 00000000..e3decbf1
+--- /dev/null
++++ b/src/lib/carrier-load-write.ts
+@@ -0,0 +1,19 @@
++import type { Prisma } from '@prisma/client';
++
++export class CarrierLoadConflict extends Error {}
++export function calendarDate(value: unknown): value is string {
++  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
++  const parsed = new Date(value + 'T00:00:00.000Z');
++  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
++}
++export async function lockCarrierLoad(tx: Prisma.TransactionClient, id: string, carrierId: string, expectedVersion: string | null, acceptance = false) {
++  // Serialize competing carrier decisions and dispatcher reassignments on the same row.
++  await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
++  const current = await tx.order.findFirst({ where: { id, carrierId } });
++  if (!current || (acceptance && current.status !== 'carrier_pending_acceptance') ||
++      (expectedVersion && current.updatedAt.toISOString() !== expectedVersion) ||
++      ['delivered', 'cancelled'].includes(current.status)) {
++    throw new CarrierLoadConflict('This load has changed. Refresh its details before trying again.');
++  }
++  return current;
++}
+diff --git a/src/lib/mobile-completion.ts b/src/lib/mobile-completion.ts
+new file mode 100644
+index 00000000..13c8c06d
+--- /dev/null
++++ b/src/lib/mobile-completion.ts
+@@ -0,0 +1,47 @@
++import type { Prisma } from '@prisma/client';
++import { EvidenceError, isOperationId, listMobileEvidence, stableHash } from '@/lib/mobile-evidence';
++
++export type MobileCompletion = {
++  operationId: string; hash: string; version: string; photoIds: number[];
++  phase: 'pickup' | 'delivery'; unavailable: boolean; unavailableReason: string | null;
++};
++export function parseMobileCompletion(body: Record<string, unknown>, version: string | null): MobileCompletion {
++  if (body.parked !== true) throw new EvidenceError('Confirm you are parked before recording a stop report.');
++  if (!isOperationId(body.operation_id) || !version || version.length > 40 || !['in_transit', 'delivered'].includes(String(body.status))) throw new EvidenceError('A completion operation id, load version and pickup/delivery status are required.');
++  const phase = body.status === 'in_transit' ? 'pickup' : 'delivery';
++  const report = body[phase === 'pickup' ? 'pickup_report' : 'delivery_report'];
++  if (!report || typeof report !== 'object' || Array.isArray(report)) throw new EvidenceError('A stop report is required.');
++  const r = report as Record<string, unknown>;
++  if (typeof r.no_damage !== 'boolean') throw new EvidenceError('Choose no damage or add damage evidence.');
++  if (r.odometer !== null && r.odometer !== undefined && (!Number.isInteger(r.odometer) || Number(r.odometer) < 0 || Number(r.odometer) >= 2_000_000)) throw new EvidenceError('Enter a valid whole-number odometer.');
++  if (!['km', 'mi'].includes(String(r.odometer_unit))) throw new EvidenceError('Choose km or mi.');
++  if (phase === 'pickup' && r.odometer == null && r.odometer_unreadable !== true) throw new EvidenceError('Enter the odometer or explicitly mark it unreadable.');
++  if (!Array.isArray(body.photo_ids) || body.photo_ids.length > 24 || body.photo_ids.some(id => !Number.isSafeInteger(id) || Number(id) < 1) || new Set(body.photo_ids).size !== body.photo_ids.length) throw new EvidenceError('Provide valid evidence ids.');
++  const unavailable = r.receiver_unavailable === true;
++  const reason = typeof r.unavailable_reason === 'string' ? r.unavailable_reason.trim() : '';
++  if (phase === 'delivery') {
++    if (unavailable) {
++      if (reason.length < 5 || reason.length > 500 || r.signature || r.received_by) throw new EvidenceError('Provide a receiver-unavailable reason and leave signature/name empty.');
++    } else if (typeof r.received_by !== 'string' || r.received_by.trim().length < 2 || r.received_by.trim().length > 150 || typeof r.signature !== 'string' || !r.signature.startsWith('data:image/png;base64,')) throw new EvidenceError('Receiver name and PNG signature are required, or choose receiver unavailable.');
++  }
++  return { operationId: body.operation_id, version, phase, photoIds: [...body.photo_ids].sort((a, b) => a - b), unavailable, unavailableReason: unavailable ? reason : null, hash: stableHash({ body, version }) };
++}
++export async function validateCompletionPhotos(tx: Prisma.TransactionClient, orderId: string, carrierId: string, mobile: MobileCompletion, noDamage: boolean) {
++  const rows = (await listMobileEvidence(orderId, carrierId, tx)).filter(row => mobile.photoIds.includes(row.id));
++  const actual = await tx.orderPhoto.count({ where: { id: { in: mobile.photoIds }, orderId, photoType: mobile.phase } });
++  if (rows.length !== mobile.photoIds.length || actual !== rows.length || rows.some(row => row.phase !== mobile.phase)) throw new EvidenceError('Evidence must belong to this carrier, load and stop.');
++  if (mobile.phase === 'pickup' && !rows.some(row => row.category === 'dash')) throw new EvidenceError('A dashboard photo is required for pickup.');
++  const damage = rows.filter(row => row.category === 'damage').length;
++  if (!noDamage && !damage) throw new EvidenceError('Add at least one damage photo, or choose no damage.');
++  if (noDamage && damage) throw new EvidenceError('Damage photos conflict with the no-damage answer.');
++  return { damage, other: rows.filter(row => row.category === 'other').length };
++}
++export async function completionReceipt(tx: Pick<Prisma.TransactionClient, 'activityEvent'>, orderId: string, carrierId: string, contactId: number, mobile: MobileCompletion) {
++  const row = await tx.activityEvent.findFirst({ where: { parentType: 'order', parentId: orderId, AND: [
++    { metadata: { path: ['operation_id'], equals: mobile.operationId } },
++    { metadata: { path: ['carrier_id'], equals: carrierId } },
++    { metadata: { path: ['contact_id'], equals: contactId } },
++  ] }, select: { metadata: true } });
++  if (row && (row.metadata as Record<string, unknown>).request_hash !== mobile.hash) throw new EvidenceError('Completion id was already used for a different report.', 409);
++  return Boolean(row);
++}
+diff --git a/src/lib/mobile-evidence.test.ts b/src/lib/mobile-evidence.test.ts
+new file mode 100644
+index 00000000..996126fc
+--- /dev/null
++++ b/src/lib/mobile-evidence.test.ts
+@@ -0,0 +1,51 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { createCanvas } from '@napi-rs/canvas';
++import { imageHeader, stableHash, validateImage } from './mobile-evidence';
++import { parseMobileCompletion } from './mobile-completion';
++import { mkdtemp, rmdir } from 'node:fs/promises';
++import { tmpdir } from 'node:os';
++import path from 'node:path';
++import { savePrivateSignature, removePrivateFile, readPrivateMobileSignature } from './mobile-evidence';
++import { readPublicUpload } from './upload-storage';
++
++function png(blank = false) {
++  const canvas = createCanvas(300, 150); const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 300, 150);
++  if (!blank) { ctx.strokeStyle = '#111'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(10, 90); ctx.lineTo(80, 20); ctx.lineTo(160, 120); ctx.stroke(); }
++  return canvas.toBuffer('image/png');
++}
++test('images are decoded, bounded and checked against their declared MIME', async () => {
++  const bytes = png(); assert.equal(imageHeader(bytes).mime, 'image/png');
++  assert.equal((await validateImage(bytes, 'image/png')).width, 300);
++  await assert.rejects(validateImage(bytes, 'image/jpeg'), /do not match/);
++  await assert.rejects(validateImage(Buffer.from('not an image'), 'image/png'));
++  const huge = Buffer.from(bytes); huge.writeUInt32BE(9000, 16); assert.throws(() => imageHeader(huge), /too large/);
++});
++test('blank signatures are rejected; captured ink is accepted', async () => {
++  await assert.rejects(validateImage(png(true), 'image/png', true), /blank/);
++  assert.equal((await validateImage(png(), 'image/png', true)).mime, 'image/png');
++});
++test('completion contracts require parked confirmation, dashboard ids and explicit unavailable reasons', () => {
++  const body = { parked: true, operation_id: '12345678-1234-4234-8234-123456789012', status: 'in_transit', photo_ids: [1], pickup_report: { no_damage: true, odometer: 123, odometer_unit: 'km' } };
++  assert.equal(parseMobileCompletion(body, '2026-12-02T00:00:00.000Z').phase, 'pickup');
++  assert.throws(() => parseMobileCompletion({ ...body, parked: false }, 'v'), /parked/);
++  assert.throws(() => parseMobileCompletion({ ...body, pickup_report: { ...body.pickup_report, odometer: null } }, 'v'), /unreadable/);
++  assert.throws(() => parseMobileCompletion({ ...body, photo_ids: [1, 1] }, 'v'), /evidence/);
++  assert.throws(() => parseMobileCompletion({ ...body, status: 'delivered', delivery_report: { no_damage: true, odometer_unit: 'km', receiver_unavailable: true } }, 'v'), /unavailable/);
++});
++test('replay hashes ignore object property order but detect changed evidence', () => {
++  assert.equal(stableHash({ a: 1, b: { c: 2 } }), stableHash({ b: { c: 2 }, a: 1 }));
++  assert.notEqual(stableHash({ photo_ids: [1] }), stableHash({ photo_ids: [2] }));
++});
++test('the document/PDF loader can read private signatures without exposing filesystem paths', async () => {
++  const directory = await mkdtemp(path.join(tmpdir(), 'central-fleet-signature-')); const previous = process.env.MOBILE_EVIDENCE_ROOT;
++  process.env.MOBILE_EVIDENCE_ROOT = directory; let key: string | null = null;
++  try {
++    const bytes = png(); const saved = await savePrivateSignature(bytes); key = saved.key;
++    const file = await readPublicUpload(saved.url); assert.ok(file); assert.deepEqual(Buffer.from(file.bytes), bytes);
++    assert.equal(await readPrivateMobileSignature('/private-mobile-signatures/../../secret.png'), null);
++  } finally {
++    if (key) await removePrivateFile(key); await rmdir(directory);
++    if (previous === undefined) delete process.env.MOBILE_EVIDENCE_ROOT; else process.env.MOBILE_EVIDENCE_ROOT = previous;
++  }
++});
+diff --git a/src/lib/mobile-evidence.ts b/src/lib/mobile-evidence.ts
+new file mode 100644
+index 00000000..64b9740f
+--- /dev/null
++++ b/src/lib/mobile-evidence.ts
+@@ -0,0 +1,98 @@
++import { createHash, randomUUID } from 'node:crypto';
++import { mkdir, writeFile, readFile, unlink } from 'node:fs/promises';
++import path from 'node:path';
++import { createCanvas, loadImage } from '@napi-rs/canvas';
++import type { Prisma } from '@prisma/client';
++import { prisma } from '@/lib/prisma';
++
++export class EvidenceError extends Error { constructor(message: string, public status = 400) { super(message); } }
++export const isOperationId = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
++export const evidenceRoot = () => path.resolve(process.env.MOBILE_EVIDENCE_ROOT || path.join(process.cwd(), 'storage/mobile-evidence'));
++const safeKey = (key: string) => /^[a-f0-9-]{36}(?:-thumb)?\.(png|jpg)$/.test(key);
++export async function removePrivateFile(key: string) { if (safeKey(key)) await unlink(path.join(evidenceRoot(), key)).catch(() => {}); }
++export async function readPrivateFile(key: string) {
++  if (!safeKey(key)) return null;
++  try { return await readFile(path.join(evidenceRoot(), key)); } catch { return null; }
++}
++export async function readPrivateMobileSignature(url: string) {
++  const key = url.startsWith('/private-mobile-signatures/') ? url.slice('/private-mobile-signatures/'.length) : '';
++  return key.endsWith('.png') ? readPrivateFile(key) : null;
++}
++export async function savePrivateSignature(bytes: Buffer) {
++  const key = randomUUID() + '.png'; await mkdir(evidenceRoot(), { recursive: true });
++  await writeFile(path.join(evidenceRoot(), key), bytes, { flag: 'wx' });
++  return { key, url: '/private-mobile-signatures/' + key };
++}
++export async function boundedBytes(request: Request, maximum: number) {
++  if (Number(request.headers.get('content-length')) > maximum) throw new EvidenceError('Upload is too large.', 413);
++  const reader = request.body?.getReader(); if (!reader) throw new EvidenceError('Missing request body.');
++  const parts: Buffer[] = []; let total = 0;
++  while (true) {
++    const result = await reader.read(); if (result.done) break;
++    total += result.value.length;
++    if (total > maximum) { await reader.cancel(); throw new EvidenceError('Upload is too large.', 413); }
++    parts.push(Buffer.from(result.value));
++  }
++  return Buffer.concat(parts);
++}
++
++// Inspect dimensions BEFORE decoding. Only single PNG/JPEG photos are accepted.
++export function imageHeader(bytes: Buffer) {
++  let width = 0, height = 0; let mime: 'image/png' | 'image/jpeg';
++  if (bytes.length >= 33 && bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' && bytes.toString('ascii', 12, 16) === 'IHDR' && bytes.readUInt32BE(8) === 13) {
++    mime = 'image/png'; width = bytes.readUInt32BE(16); height = bytes.readUInt32BE(20);
++    let offset = 8; let ended = false;
++    while (offset + 12 <= bytes.length) {
++      const length = bytes.readUInt32BE(offset); const kind = bytes.toString('ascii', offset + 4, offset + 8);
++      if (length > bytes.length - offset - 12 || kind === 'acTL') throw new EvidenceError('Use a complete, non-animated PNG image.');
++      offset += length + 12;
++      if (kind === 'IEND') { ended = true; break; }
++    }
++    if (!ended || offset !== bytes.length) throw new EvidenceError('PNG contains missing or unexpected data.');
++  } else if (bytes.length > 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
++    mime = 'image/jpeg'; let offset = 2;
++    while (offset + 4 <= bytes.length) {
++      if (bytes[offset] !== 0xff) break;
++      const marker = bytes[offset + 1]; offset += 2;
++      if (marker === 0xda || marker === 0xd9) break;
++      const length = bytes.readUInt16BE(offset);
++      if (length < 2 || offset + length > bytes.length) break;
++      if ([0xc0, 0xc1, 0xc2].includes(marker) && length >= 8) { height = bytes.readUInt16BE(offset + 3); width = bytes.readUInt16BE(offset + 5); break; }
++      offset += length;
++    }
++  } else throw new EvidenceError('Use a JPEG or PNG image.');
++  if (!width || !height || width > 8000 || height > 8000 || width * height > 16_000_000) throw new EvidenceError('Image dimensions are unsupported or too large.');
++  return { width, height, mime };
++}
++export async function validateImage(bytes: Buffer, declaredMime?: string, signature = false) {
++  if (!bytes.length || bytes.length > (signature ? 600 * 1024 : 10 * 1024 * 1024)) throw new EvidenceError('Image size is outside the supported limit.');
++  const header = imageHeader(bytes);
++  if (declaredMime && declaredMime !== header.mime) throw new EvidenceError('Image contents do not match the file type.');
++  if (signature && (header.mime !== 'image/png' || header.width * header.height > 2_000_000)) throw new EvidenceError('Signature must be a small PNG image.');
++  let image;
++  try { image = await loadImage(bytes); } catch { throw new EvidenceError('Image could not be decoded.'); }
++  if (image.width !== header.width || image.height !== header.height) throw new EvidenceError('Image dimensions do not match its header.');
++  if (signature) {
++    const canvas = createCanvas(header.width, header.height); const context = canvas.getContext('2d'); context.drawImage(image, 0, 0);
++    const pixels = context.getImageData(0, 0, header.width, header.height).data; let ink = 0;
++    for (let i = 0; i < pixels.length && ink < 20; i += 4) if (pixels[i + 3] > 32 && Math.min(pixels[i], pixels[i + 1], pixels[i + 2]) < 200) ink++;
++    if (ink < 20) throw new EvidenceError('The signature is blank. Ask the receiver to sign or choose receiver unavailable.');
++  }
++  const scale = Math.min(1, 384 / Math.max(header.width, header.height));
++  const canvas = createCanvas(Math.max(1, Math.round(header.width * scale)), Math.max(1, Math.round(header.height * scale)));
++  const context = canvas.getContext('2d'); context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
++  return { ...header, thumbnail: canvas.toBuffer('image/jpeg', 85) };
++}
++type Client = Pick<Prisma.TransactionClient, 'activityEvent' | 'orderPhoto'>;
++export type Evidence = { id: number; phase: 'pickup' | 'delivery'; category: 'dash' | 'damage' | 'other'; upload_id: string; mime: string; size: number; storage_key: string; thumbnail_key: string };
++export async function listMobileEvidence(orderId: string, carrierId: string, client: Client = prisma): Promise<Evidence[]> {
++  const rows = await client.activityEvent.findMany({ where: { parentType: 'order', parentId: orderId, AND: [
++    { metadata: { path: ['kind'], equals: 'mobile_evidence' } }, { metadata: { path: ['carrier_id'], equals: carrierId } },
++  ] }, orderBy: { createdAt: 'asc' }, take: 60 });
++  return rows.map(row => row.metadata as unknown as Evidence).filter(row => Number.isInteger(row.id) && ['pickup', 'delivery'].includes(row.phase));
++}
++export const publicEvidence = (row: Evidence) => ({ id: row.id, phase: row.phase, category: row.category, upload_id: row.upload_id, mime: row.mime, size: row.size });
++export function stableHash(value: unknown): string {
++  function ordered(input: unknown): unknown { return Array.isArray(input) ? input.map(ordered) : input && typeof input === 'object' ? Object.fromEntries(Object.entries(input).sort(([a], [b]) => a.localeCompare(b)).map(([key, val]) => [key, ordered(val)])) : input; }
++  return createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex');
++}
+diff --git a/src/lib/mobile-load-list.test.ts b/src/lib/mobile-load-list.test.ts
+new file mode 100644
+index 00000000..167048a6
+--- /dev/null
++++ b/src/lib/mobile-load-list.test.ts
+@@ -0,0 +1,19 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { parseMobileLoadList, mobileLoadCursor } from './mobile-load-list';
++
++test('bounded load queries preserve carrier scope through search and cursor filters', () => {
++  const url = new URL('http://localhost/api/mobile/v1/loads?filter=transit&search=Toyota&limit=2');
++  url.searchParams.set('cursor', mobileLoadCursor('TEST-004'));
++  const query = parseMobileLoadList(url, 'TEST-CARRIER');
++  assert.equal(query.where.carrierId, 'TEST-CARRIER');
++  assert.equal(query.where.status, 'in_transit');
++  assert.deepEqual(query.where.AND, [{ id: { lt: 'TEST-004' } }]);
++  assert.equal(query.limit, 2);
++  assert.equal(query.where.OR?.length, 6);
++});
++test('invalid limits, filters and cursors fail closed', () => {
++  for (const query of ['limit=0', 'limit=101', 'limit=1.5', 'limit=-1', 'filter=unknown', 'cursor=not-json']) {
++    assert.throws(() => parseMobileLoadList(new URL('http://localhost/?' + query), 'TEST-CARRIER'));
++  }
++});
+diff --git a/src/lib/mobile-load-list.ts b/src/lib/mobile-load-list.ts
+new file mode 100644
+index 00000000..07caf7b9
+--- /dev/null
++++ b/src/lib/mobile-load-list.ts
+@@ -0,0 +1,29 @@
++import type { Prisma } from '@prisma/client';
++
++export function parseMobileLoadList(url: URL, carrierId: string) {
++  const rawLimit = url.searchParams.get('limit') ?? '25';
++  if (!/^\d+$/.test(rawLimit) || Number(rawLimit) < 1 || Number(rawLimit) > 100) throw new Error('limit must be between 1 and 100.');
++  const search = (url.searchParams.get('search') ?? '').trim();
++  if (search.length > 100) throw new Error('search must be at most 100 characters.');
++  const filter = url.searchParams.get('filter') ?? 'active';
++  const where: Prisma.OrderWhereInput = { carrierId };
++  if (filter === 'active') where.status = { notIn: ['delivered', 'cancelled'] };
++  else if (filter === 'transit') where.status = 'in_transit';
++  else if (filter === 'delivered') where.status = 'delivered';
++  else if (filter !== 'all') throw new Error('Invalid load filter.');
++  if (search) where.OR = ['id', 'vin', 'make', 'model', 'pickupCity', 'deliveryCity'].map(field => ({ [field]: { contains: search, mode: 'insensitive' } }));
++  let after: string | null = null;
++  const rawCursor = url.searchParams.get('cursor');
++  if (rawCursor) {
++    if (rawCursor.length > 256) throw new Error('Invalid cursor.');
++    try {
++      const cursor = JSON.parse(Buffer.from(rawCursor, 'base64url').toString('utf8'));
++      if (typeof cursor.id !== 'string' || cursor.id.length > 30 || !cursor.id) throw new Error();
++      after = cursor.id;
++    } catch { throw new Error('Invalid cursor.'); }
++  }
++  // Immutable unique id ordering avoids offset drift when other loads are inserted.
++  if (after) where.AND = [{ id: { lt: after } }];
++  return { where, limit: Number(rawLimit) };
++}
++export function mobileLoadCursor(id: string) { return Buffer.from(JSON.stringify({ id })).toString('base64url'); }
+diff --git a/src/lib/mobile-refresh-token-store.ts b/src/lib/mobile-refresh-token-store.ts
+index 4d66f31b..7a985f22 100644
+--- a/src/lib/mobile-refresh-token-store.ts
++++ b/src/lib/mobile-refresh-token-store.ts
+@@ -19,6 +19,8 @@ function createStoreId() {
+   return `MRT-${crypto.randomBytes(12).toString("hex")}`;
+ }
+ 
++export class InvalidRefreshSessionError extends Error {}
++
+ export async function storeRefreshToken(input: StoreInput) {
+   const tokenHash = hashRefreshToken(input.refreshToken);
+   return prisma.mobileRefreshToken.create({
+@@ -51,6 +53,37 @@ export async function findValidRefreshTokenRecord(refreshToken: string) {
+ 
+ export async function rotateRefreshToken(currentRecordId: string, nextTokenInput: StoreInput) {
+   return prisma.$transaction(async (tx) => {
++    // Single-use consume happens inside the transaction. Two concurrent refreshes
++    // cannot both turn the same credential into a new session.
++    const now = new Date();
++    const current = await tx.mobileRefreshToken.findUnique({ where: { id: currentRecordId } });
++    if (!current || current.revokedAt || current.expiresAt <= now) throw new InvalidRefreshSessionError('Refresh session is expired or revoked.');
++    if (current.contactId) {
++      const contact = await tx.contact.findUnique({ where: { id: current.contactId }, select: { isActive: true, portalAccess: true, type: true } });
++      if (!contact?.isActive || !contact.portalAccess || contact.type !== current.role) throw new InvalidRefreshSessionError('Account access was removed.');
++      if (current.role === 'carrier' && current.activeCarrierId) {
++        const [membership, carrier] = await Promise.all([
++          tx.carrierMembership.findUnique({ where: { contactId_carrierId: { contactId: current.contactId, carrierId: current.activeCarrierId } } }),
++          tx.carrier.findUnique({ where: { id: current.activeCarrierId }, select: { status: true, portalEnabled: true, deletedAt: true } }),
++        ]);
++        if (!membership || !carrier || carrier.status !== 'active' || !carrier.portalEnabled || carrier.deletedAt) throw new InvalidRefreshSessionError('Carrier access was removed.');
++      } else if (current.role === 'customer' && current.activeCustomerId) {
++        const [membership, organization] = await Promise.all([
++          tx.orgMembership.findUnique({ where: { contactId_organizationId: { contactId: current.contactId, organizationId: current.activeCustomerId } } }),
++          tx.organization.findUnique({ where: { id: current.activeCustomerId }, select: { status: true, portalEnabled: true, deletedAt: true } }),
++        ]);
++        if (!membership || !organization || organization.status !== 'active' || !organization.portalEnabled || organization.deletedAt) throw new InvalidRefreshSessionError('Customer access was removed.');
++      } else throw new InvalidRefreshSessionError('Account context is missing.');
++    } else if (current.role === 'admin' && current.adminUserId) {
++      const user = await tx.user.findUnique({ where: { id: current.adminUserId }, select: { isActive: true, role: true } });
++      if (!user?.isActive || user.role === 'developer') throw new InvalidRefreshSessionError('Staff access was removed.');
++    } else throw new InvalidRefreshSessionError('Account context is missing.');
++
++    const consumed = await tx.mobileRefreshToken.updateMany({
++      where: { id: currentRecordId, revokedAt: null, expiresAt: { gt: now } },
++      data: { revokedAt: now, lastUsedAt: now },
++    });
++    if (consumed.count !== 1) throw new InvalidRefreshSessionError('Refresh session was already used.');
+     const replacement = await tx.mobileRefreshToken.create({
+       data: {
+         id: createStoreId(),
+diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
+index c88987d5..1f4e3842 100644
+--- a/src/lib/upload-storage.ts
++++ b/src/lib/upload-storage.ts
+@@ -44,6 +44,11 @@ export async function readPublicUpload(fileUrl: string): Promise<{
+   mime: string;
+   filename: string;
+ } | null> {
++  if (fileUrl.startsWith('/private-mobile-signatures/')) {
++    const { readPrivateMobileSignature } = await import('@/lib/mobile-evidence');
++    const bytes = await readPrivateMobileSignature(fileUrl);
++    return bytes ? { bytes: new Uint8Array(bytes), mime: 'image/png', filename: 'delivery-signature.png' } : null;
++  }
+   if (fileUrl.startsWith("/private-carrier-documents/") || fileUrl.startsWith("/private-carrier-agreements/")) {
+     const bytes = await readPrivateCarrierPdf(fileUrl);
+     if (!bytes) return null;
+diff --git a/src/middleware.ts b/src/middleware.ts
+index a1e7e7d7..a41731d1 100644
+--- a/src/middleware.ts
++++ b/src/middleware.ts
+@@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {
+   return /^Bearer\s+\S+/i.test(header);
+ }
+ 
+-export function middleware(request: NextRequest) {
++function handleMiddleware(request: NextRequest) {
+   const { pathname } = request.nextUrl;
+   const rawSessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
+   const { sessionId, role: embeddedRole } = parseSessionCookieValue(rawSessionCookie);
+@@ -168,6 +168,23 @@ export function middleware(request: NextRequest) {
+   return NextResponse.next();
+ }
+ 
++export function middleware(request: NextRequest) {
++  // Only the isolated local runner enables browser testing across the Metro origin.
++  // No production CORS policy is changed and no authentication gate is bypassed.
++  const origin = request.headers.get('origin');
++  const testCors = process.env.NODE_ENV === 'development' && Boolean(process.env.CF_MOBILE_TEST_SECRET) &&
++    (origin === 'http://localhost:8084' || origin === 'http://127.0.0.1:8084') &&
++    (request.nextUrl.pathname.startsWith('/api/mobile/') || request.nextUrl.pathname.startsWith('/api/carriers/'));
++  const response = testCors && request.method === 'OPTIONS' ? new NextResponse(null, { status: 204 }) : handleMiddleware(request);
++  if (testCors) {
++    response.headers.set('Access-Control-Allow-Origin', origin!);
++    response.headers.set('Vary', 'Origin');
++    response.headers.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,OPTIONS');
++    response.headers.set('Access-Control-Allow-Headers', 'Authorization,Content-Type,x-load-version');
++  }
++  return response;
++}
++
+ export const config = {
+   matcher: [
+     "/",
+@@ -185,6 +202,7 @@ export const config = {
+     "/privacy",
+     "/terms",
+     "/api/admin",
++    "/api/mobile/:path*",
+     "/api/admin/:path*",
+     "/api/dev",
+     "/api/dev/:path*",

@@ -1,0 +1,12 @@
+{
+  "environment": "isolated local backend, synthetic accounts, 390x844 browser",
+  "live_requests": 0,
+  "checks": [
+    "Real local browser login and scoped overview",
+    "Native-style acceptance controls confirm the real server result",
+    "Dispatcher edit triggers conflict; explicit refresh and ETA retry recover",
+    "Explicit decline confirmation removes the load from this carrier",
+    "Real logout returns to login with no browser runtime errors"
+  ],
+  "runtime_errors": []
+}
