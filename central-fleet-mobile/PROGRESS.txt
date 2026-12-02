@@ -200,3 +200,12 @@ Repository preparation - 2026-12-02
 
 Update this log after each session: completed changes, checks actually run,
 remaining work, blockers and the next concrete task. Preserve the live rule.
+
+Source Control display - 2026-12-02
+- Added workspace Git settings for both the parent and mobile folders. Nested
+  repository discovery is disabled and the separate local backend is ignored
+  by the editor's Git view. The mobile folder opens its parent repository.
+- The app uses umair; the backend's branch, staged changes, remote and Git history
+  are preserved. Hiding the backend in the editor does not commit or publish it.
+- If the backend was already open in Source Control, run Developer: Reload Window
+  once so the editor reopens repositories using these settings.

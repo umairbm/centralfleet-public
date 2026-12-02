@@ -1,0 +1,7 @@
+{
+  "git.autoRepositoryDetection": false,
+  "git.openRepositoryInParentFolders": "always",
+  "git.ignoredRepositories": [
+    "../central-fleet-backend-mobile"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "git.autoRepositoryDetection": false,
+  "git.ignoredRepositories": [
+    "central-fleet-backend-mobile"
+  ],
+  "git.repositoryScanIgnoredFolders": [
+    "node_modules",
+    ".local",
+    "central-fleet-backend-mobile"
+  ]
+}
