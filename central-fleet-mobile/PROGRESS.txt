@@ -194,7 +194,9 @@ Repository preparation - 2026-12-02
 - Code publication does not deploy the app or change the live database.
 - Pre-push validation: mobile typecheck, lint and all 17 tests passed; the backend
   patch passed git apply --reverse --check against the current local worktree.
-- Push success must be verified against the remote umair commit after publishing.
+- Initial code publication succeeded: ec2b723 was verified against GitHub's
+  refs/heads/umair. The remote currently has one branch, umair. The local branch
+  tracks origin/umair; the mobile folder resolves to the same parent repository.
 
 Update this log after each session: completed changes, checks actually run,
 remaining work, blockers and the next concrete task. Preserve the live rule.
