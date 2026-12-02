@@ -9,6 +9,15 @@ npm ci
 npm start
 ```
 
+
+
+
+
+
+cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+npm ci
+npm start
+
 Leave the API URL unset to use the synthetic demo. See the setup notes before
 connecting an isolated local backend. This is development code; device testing,
 release builds and store submission remain pending.

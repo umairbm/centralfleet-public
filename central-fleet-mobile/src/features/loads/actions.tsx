@@ -7,6 +7,7 @@ import { ApiError, MutationOutcomeUnknown } from '../../api/client';
 import { AppText, Button, Card, Notice, styles } from '../../components/ui';
 import { errorMessage, useAuth } from '../auth/provider';
 import { validateLoadDates } from './action-validation';
+import { DateField } from '../../components/date-field';
 
 type Command = 'accept' | 'decline' | 'eta';
 export function LoadActions({ load, refreshing, refresh }: { load: Load; refreshing: boolean; refresh(): Promise<boolean> }) {
@@ -48,11 +49,11 @@ export function LoadActions({ load, refreshing, refresh }: { load: Load; refresh
   if (!accepting && !['dispatched', 'in_transit', 'on_hold'].includes(load.status)) return null;
   const disabled = refreshing || needsRefresh || mutation.isPending;
   return <Card><AppText tone="heading">{accepting ? 'Respond to this load' : 'Update delivery date'}</AppText>
-    <AppText tone="muted">Use dates in YYYY-MM-DD format. Changes require an online server confirmation.</AppText>
+    <AppText tone="muted">Choose dates from the calendar. Changes require an online server confirmation.</AppText>
     {session?.demo && <Notice message="Preview these controls with sample data. Demo submissions do not change loads." />}
-    {accepting && <><AppText tone="muted">Estimated pickup date</AppText><TextInput style={styles.input} accessibilityLabel="Estimated pickup date" value={pickup} onChangeText={setPickup} placeholder="YYYY-MM-DD" editable={!disabled} autoCorrect={false} maxLength={10} /></>}
-    <AppText tone="muted">Estimated delivery date</AppText>
-    <TextInput style={styles.input} accessibilityLabel="Estimated delivery date" value={delivery} onChangeText={setDelivery} placeholder="YYYY-MM-DD" editable={!disabled} autoCorrect={false} maxLength={10} />
+    {accepting && <DateField label="Estimated pickup date" value={pickup} onChange={setPickup} disabled={disabled} />}
+    <DateField label="Estimated delivery date" value={delivery} onChange={setDelivery} disabled={disabled}
+      minimumDate={accepting ? pickup || undefined : load.estimated_pickup_date?.slice(0, 10)} />
     {accepting && <><AppText tone="muted">Note (optional)</AppText><TextInput style={styles.input} accessibilityLabel="Carrier response note" value={note} onChangeText={setNote} editable={!disabled} maxLength={1000} multiline /></>}
     {message && <Notice message={message} />}
     {mutation.isError && <Notice error message={errorMessage(mutation.error)} />}

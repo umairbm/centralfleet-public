@@ -47,16 +47,30 @@ try {
   await page.waitForSelector(input); await replace(input, 'MOB-LOAD-004');
   await page.waitForSelector('[data-testid="loads-list"] [aria-label^="Open load MOB-LOAD-004,"]');
   await page.locator('[data-testid="loads-list"] [aria-label^="Open load MOB-LOAD-004,"]').click();
-  await page.waitForSelector('input[aria-label="Estimated pickup date"]'); await page.waitForNetworkIdle();
+  await page.waitForSelector('[role="button"][aria-label^="Estimated pickup date:"]'); await page.waitForNetworkIdle();
+  async function chooseDate(label, date) {
+    const field = `[role="button"][aria-label^="${label}:"]`;
+    await page.click(field);
+    await page.waitForSelector('[data-testid="calendar-month"]');
+    const displayed = await page.$eval('[data-testid="calendar-month"]', element => element.textContent);
+    const currentMonth = new Date(displayed);
+    const monthNumber = value => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7));
+    const offset = monthNumber(date) - (currentMonth.getFullYear() * 12 + currentMonth.getMonth() + 1);
+    for (let step = 0; step < Math.abs(offset); step++) {
+      await page.click(`[role="button"][aria-label="${offset > 0 ? 'Next' : 'Previous'} month"]`);
+    }
+    await page.click(`[role="button"][aria-label="${date}"]`);
+    await page.waitForSelector('[aria-label="Next month"]', { hidden: true });
+  }
   const future = new Date(); future.setUTCDate(future.getUTCDate() + 4); const pickup = future.toISOString().slice(0, 10);
   future.setUTCDate(future.getUTCDate() + 1); const delivery = future.toISOString().slice(0, 10);
-  await replace('input[aria-label="Estimated pickup date"]', pickup); await replace('input[aria-label="Estimated delivery date"]', delivery);
+  await chooseDate('Estimated pickup date', pickup); await chooseDate('Estimated delivery date', delivery);
   await page.locator('::-p-text(Accept load)').click();
   await page.waitForFunction(() => document.body.innerText.includes('Load accepted by the server.'));
   await page.waitForNetworkIdle(); assert.equal((await db.order.findUnique({ where: { id: 'MOB-LOAD-004' } })).status, 'dispatched');
   pass('Native-style acceptance controls confirm the real server result');
   await db.order.update({ where: { id: 'MOB-LOAD-004' }, data: { pickupInstructions: 'Synthetic dispatcher edit during local UI test' } });
-  future.setUTCDate(future.getUTCDate() + 1); await replace('input[aria-label="Estimated delivery date"]', future.toISOString().slice(0, 10));
+  future.setUTCDate(future.getUTCDate() + 1); await chooseDate('Estimated delivery date', future.toISOString().slice(0, 10));
   await page.locator('::-p-text(Save delivery date)').click();
   await page.waitForFunction(() => document.body.innerText.includes('Refresh load before retrying'));
   await page.locator('::-p-text(Refresh load before retrying)').click();

@@ -125,7 +125,8 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
    download/share UI, evidence-quality review and physical-device checks remain.
 5. Add scoped SQLite cache/drafts/outbox, upload recovery, server idempotency,
    weak-network/restart/reassignment tests and clear pending/confirmed states.
-6. Carrier rates, payments, documents, profile and tracking workflows.
+6. Carrier rates, payments, documents, profile and tracking workflows. Directions
+   currently hand off to Google Maps; embedded maps/live route tracking remain.
 7. Customer orders/quotes/booking/billing; server-authorized organization changes.
 8. Staff bearer permissions/audit support, then staff operations and expenses.
 9. Push/deep links, accessibility, French localization and release profiling.
@@ -209,3 +210,28 @@ Source Control display - 2026-12-02
   are preserved. Hiding the backend in the editor does not commit or publish it.
 - If the backend was already open in Source Control, run Developer: Reload Window
   once so the editor reopens repositories using these settings.
+
+Calendar date selection - 2026-12-02
+- UI follow-up: replaced the date field's "Calendar" text with the existing
+  Ionicons calendar-outline icon across pickup/delivery/ETA fields. The field
+  keeps its accessible label and calendar interaction. Typecheck and lint passed;
+  no database access occurred. Native-device verification remains pending.
+- Replaced all current editable date inputs (acceptance pickup/delivery and
+  delivery ETA update) with a shared calendar modal for native and web screens.
+- Month/year navigation, selected-day state, cancel, disabled form state and
+  accessible labels are included. Delivery days before pickup are disabled;
+  existing date-order validation remains and the server checks business rules.
+- Selected values remain YYYY-MM-DD; calendar arithmetic uses UTC to avoid
+  moving calendar days across device timezones. No new package is required.
+- Updated the local browser acceptance/ETA script to select calendar days.
+- Validation: typecheck/lint, all 19 client tests, web bundle export and a
+  synthetic-only 390x844 browser check passed. Browser check covered year/month
+  navigation, both date selections, delivery minimum, cancel and demo submission
+  with no runtime errors. Physical native-device checks remain pending. The
+  authenticated local backend browser suite was adapted but not rerun here.
+- Reviewed completion/map status: online carrier core is implemented locally;
+  offline recovery, documents, additional account workflows, tracking and
+  release/device checks remain. Existing stop directions open Google Maps from
+  the load address; no embedded map or live route tracking is implemented.
+- No database requests/writes, production access, deployment or installable
+  build was performed in this session.
