@@ -98,6 +98,12 @@ test('only one replay occurs when the replacement access token is rejected', asy
 test('release origins require HTTPS; credentials and URL paths are rejected', () => {
   assert.equal(validateBaseUrl('http://10.0.2.2:3000', true), 'http://10.0.2.2:3000');
   assert.throws(() => validateBaseUrl('http://10.0.2.2:3000', false));
+  // Shared-address Wi-Fi (100.64.0.0/10) counts as local in development only; neighbours outside it do not.
+  assert.equal(validateBaseUrl('http://100.64.0.152:3040', true), 'http://100.64.0.152:3040');
+  assert.equal(validateBaseUrl('http://100.127.255.1:3040', true), 'http://100.127.255.1:3040');
+  assert.throws(() => validateBaseUrl('http://100.64.0.152:3040', false));
+  assert.throws(() => validateBaseUrl('http://100.128.0.1:3040', true));
+  assert.throws(() => validateBaseUrl('http://100.63.0.1:3040', true));
   assert.throws(() => validateBaseUrl('http://centralfleet.ca', true));
   assert.throws(() => validateBaseUrl('https://user:password@example.com', true));
   assert.throws(() => validateBaseUrl('https://example.com/api', true));

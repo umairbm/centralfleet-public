@@ -60,6 +60,19 @@ export function buildQuote(draft: QuoteDraft, options: { types: VehicleType[]; r
 }
 
 /** Vehicle types the request asks about, in the standard order; all types when it names none. */
+/**
+ * The customer's lane as "City, PROV → City, PROV". Carriers quoting a request see cities only,
+ * never street addresses (web privacy rule, 2 Dec 2026), whatever the server version sends.
+ */
+export function inquiryLane(location: unknown): string | null {
+  if (!location || typeof location !== 'object') return null;
+  const l = location as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+  const side = (city: unknown, province: unknown) => [text(city), text(province)].filter(Boolean).join(', ');
+  const from = side(l.pickup_city, l.pickup_province), to = side(l.delivery_city, l.delivery_province);
+  return from || to ? `${from || '?'} → ${to || '?'}` : null;
+}
+
 export function requestedTypes(request: Pick<RouteRequest, 'requested_rates'>): VehicleType[] {
   const keys = Object.keys(request.requested_rates ?? {});
   const types = VEHICLE_TYPES.filter(type => keys.includes(type));

@@ -1,0 +1,55 @@
+import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
+import type { ApiClient } from '../../api/client';
+import {
+  orderQuery, type CustomerMe, type CustomerQuote, type Invoice, type OrderCounts, type OrderDetail, type OrderFilter, type OrderPage, type QuoteFilter,
+} from '../../api/customer';
+import { useAuth } from '../auth/provider';
+import { useCarrierWrite } from '../carrier/queries';
+
+const enc = encodeURIComponent;
+/** Lists on the phone show the newest 50; older history stays on the web portal. */
+export const CUSTOMER_LIST_LIMIT = 50;
+
+/** Account-scoped query for customer accounts only (never cached across sign-ins). */
+function useCustomerQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, options: { enabled?: boolean; staleTime?: number } = {}) {
+  const { session, api } = useAuth();
+  return useQuery({
+    queryKey: [session?.key, 'customer', ...key], enabled: session?.accountType === 'customer' && !session.demo && Boolean(api) && (options.enabled ?? true),
+    staleTime: options.staleTime, queryFn: ({ signal }) => run(api!, signal),
+  });
+}
+
+/** The person, their dealership and every dealership they can see. Rarely changes. */
+export const useCustomerMe = () => useCustomerQuery<CustomerMe>(['me'], (api, signal) => api.get('/api/portal/me', signal), { staleTime: 5 * 60_000 });
+/** Four counts (database counts, no rows): waiting for a carrier, in transit, late, delivered. */
+export const useOrderCounts = () => useCustomerQuery<OrderCounts>(['counts'], async (api, signal) => (await api.get<{ counts: OrderCounts }>('/api/portal/dashboard/counts', signal)).counts);
+
+export function useCustomerOrders(filter: OrderFilter) {
+  const { session, api } = useAuth();
+  const query = useInfiniteQuery({
+    queryKey: [session?.key, 'customer', 'orders', filter], enabled: session?.accountType === 'customer' && !session.demo && Boolean(api),
+    initialPageParam: 1,
+    queryFn: async ({ signal, pageParam }): Promise<OrderPage> => {
+      const page = await api!.get<OrderPage>(orderQuery(filter, pageParam), signal);
+      if (!Array.isArray(page.orders)) throw new Error('Unexpected orders response.');
+      return page;
+    },
+    getNextPageParam: (page, pages) => pages.length * page.limit < page.total ? page.page + 1 : undefined,
+  });
+  const pages = query.data?.pages;
+  return { ...query, total: pages?.[0]?.total, data: pages ? [...new Map(pages.flatMap(page => page.orders).map(order => [order.id, order])).values()] : undefined };
+}
+export const useCustomerOrder = (id: string) => useCustomerQuery<OrderDetail>(['order', id], (api, signal) => api.get('/api/portal/orders/' + enc(id), signal), { enabled: Boolean(id) });
+
+export const useCustomerQuotes = (status: QuoteFilter) => useCustomerQuery<CustomerQuote[]>(['quotes', status],
+  async (api, signal) => (await api.get<{ quotes: CustomerQuote[] }>(`/api/portal/quotes?status=${status}&limit=${CUSTOMER_LIST_LIMIT}`, signal)).quotes ?? []);
+export const useCustomerQuote = (id: string) => useCustomerQuery<CustomerQuote>(['quote', id],
+  async (api, signal) => (await api.get<{ quote: CustomerQuote }>('/api/portal/quotes/' + enc(id), signal)).quote, { enabled: Boolean(id) });
+
+export const useInvoices = () => useCustomerQuery<Invoice[]>(['invoices'],
+  async (api, signal) => (await api.get<{ invoices: Invoice[] }>(`/api/portal/invoices?limit=${CUSTOMER_LIST_LIMIT}`, signal)).invoices ?? []);
+
+/** One customer write: sent once, never replayed; refreshes the listed customer data afterwards. */
+export function useCustomerWrite<I, O = unknown>(options: Omit<Parameters<typeof useCarrierWrite<I, O>>[0], 'account' | 'invalidate'> & { invalidate?: QueryKey[] }) {
+  return useCarrierWrite<I, O>({ ...options, account: 'customer', invalidate: options.invalidate?.map(key => ['customer', ...key]) });
+}

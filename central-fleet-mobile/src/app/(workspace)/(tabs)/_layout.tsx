@@ -12,11 +12,12 @@ function icon(on: Icon, off: Icon) {
   };
 }
 
-/** Carrier tabs: Today, Loads, Map, Requests, More. Customer/admin shells only see Today and More. */
+/** Carrier: Today, Loads, Map, Requests, More. Customer: Today, Orders, Quotes, More. Staff (for now): Today, More. */
 export default function TabLayout() {
   const { session } = useAuth();
   const insets = useSafeAreaInsets();
   const carrierOnly = session?.accountType === 'carrier' ? undefined : null;
+  const customerOnly = session?.accountType === 'customer' ? undefined : null;
   return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.deep, tabBarInactiveTintColor: colors.subtle,
     // Item = 5px padding + 24px icon + 16px label + 5px padding. Earlier fixed heights left ~6px for labels, clipping them.
     tabBarStyle: { backgroundColor: '#fff', borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },
@@ -27,6 +28,8 @@ export default function TabLayout() {
     {/* The map mounts only when opened (lazy tabs), so map tiles never load in the background. */}
     <Tabs.Screen name="map" options={{ title: 'Map', href: carrierOnly, tabBarIcon: icon('map', 'map-outline') }} />
     <Tabs.Screen name="requests" options={{ title: 'Requests', href: carrierOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
+    <Tabs.Screen name="orders" options={{ title: 'Orders', href: customerOnly, tabBarIcon: icon('car', 'car-outline') }} />
+    <Tabs.Screen name="quotes" options={{ title: 'Quotes', href: customerOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
     <Tabs.Screen name="account" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
   </Tabs>;
 }

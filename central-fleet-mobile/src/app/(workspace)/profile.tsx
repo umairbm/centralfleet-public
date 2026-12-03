@@ -89,8 +89,8 @@ function Language() {
 
 function Password() {
   const [current, setCurrent] = useState(''); const [next, setNext] = useState(''); const [repeat, setRepeat] = useState(''); const [problem, setProblem] = useState<string | null>(null);
-  const save = useCarrierWrite<{ current_password: string; new_password: string }>({ run: (api, body) => api.write('PATCH', '/api/carriers/profile', { action: 'password', ...body }),
-    success: 'Password changed. Use it next time you sign in.' });
+  const save = useCarrierWrite<{ current_password: string; new_password: string }>({ run: (api, body) => api.changePassword('PATCH', '/api/carriers/profile', { action: 'password', ...body }),
+    success: 'Password changed. Your other phones were signed out; this one stays signed in.' });
   async function submit() {
     if (next.length < 8) { setProblem('Use at least 8 characters.'); return; }
     if (next !== repeat) { setProblem('The new passwords do not match.'); return; }

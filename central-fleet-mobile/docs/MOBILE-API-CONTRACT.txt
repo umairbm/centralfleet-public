@@ -185,3 +185,31 @@ Writes
 Not implemented
 Push notifications (device registration, APNs/FCM). Password change does not yet
 revoke existing mobile refresh tokens. Fleet equipment/services editing is web-only.
+
+CUSTOMER APP PHASE 1 AND PASSWORD SESSIONS - 3 DECEMBER 2026
+Customer routes used (existing web portal routes; mobile bearer accepted, every
+request re-checks the contact's link to the dealership):
+  GET  /api/portal/me                          contact, dealership, accessible dealerships
+  PATCH /api/portal/me                         { name, phone }  (email not sent = unchanged)
+  POST /api/portal/me                          { current_password, new_password, confirm_password, keep_refresh_token }
+  GET  /api/portal/dashboard/counts            { counts: needs_carrier, in_transit, late, completed }
+  GET  /api/portal/orders?page=N&limit=25&map_coords=0[&status=active|delivered]
+                                               { orders, page, limit, total }  (always paged, no geocoding)
+  GET  /api/portal/orders/:id                  { order, documents }  (GET may create the BOL of a delivered order)
+  GET  /api/portal/quotes?status=pending_response|active|completed&limit=50
+                                               (NEW optional limit; GET marks past-due quotes expired)
+  GET  /api/portal/quotes/:id
+  POST /api/portal/quotes/:id/decision         { action: accept|decline, reason }  race-safe claim
+  GET  /api/portal/invoices?limit=50           (NEW optional limit; drafts never returned)
+  GET  /api/uploads/<path>                     order documents (file_url /uploads/<path>)
+Password changes: carrier PATCH /api/carriers/profile {action:"password", ...,
+keep_refresh_token} and customer POST /api/portal/me revoke the person's other
+mobile refresh sessions; the session named by keep_refresh_token stays. Admin
+carrier set-password and developer admin set-password revoke all of them.
+Customer refresh rule now equals the web portal rule: active contact with portal
+access, linked to a dealership that is not deleted (status/portal switch not
+checked, as on the web). Carrier refresh rule unchanged (status active, portal on).
+Not implemented for customers yet: estimator/new quote request, card payments,
+statement and invoice PDFs, switch-organization (cookie-only today), live tracking,
+order messages and exceptions.
+

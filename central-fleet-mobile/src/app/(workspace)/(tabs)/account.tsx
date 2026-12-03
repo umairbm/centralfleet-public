@@ -8,17 +8,19 @@ import { colors } from '../../../design/theme';
 import { apiOrigin, errorMessage, useAuth } from '../../../features/auth/provider';
 import { useCarrier } from '../../../features/loads/queries';
 import { useFeatures } from '../../../features/carrier/queries';
+import { useCustomerMe } from '../../../features/customer/queries';
 import { draftStorage } from '../../../storage/drafts';
 import { initials } from '../../../lib/format';
 
 type Item = { icon: IconName; title: string; subtitle: string; href: Href };
-/** "More": everything a carrier needs beyond today's loads, plus the account itself. */
+/** "More": everything beyond the main tabs for carriers and customers, plus the account itself. */
 export default function More() {
-  const auth = useAuth(); const carrier = useCarrier(); const features = useFeatures();
+  const auth = useAuth(); const carrier = useCarrier(); const features = useFeatures(); const customer = useCustomerMe();
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false); const [unsent, setUnsent] = useState(0);
-  const demo = Boolean(auth.session?.demo); const isCarrier = auth.session?.accountType === 'carrier';
-  const name = carrier.data?.company_name ?? 'Central Fleet account';
+  const demo = Boolean(auth.session?.demo); const isCarrier = auth.session?.accountType === 'carrier'; const isCustomer = auth.session?.accountType === 'customer';
+  const name = carrier.data?.company_name ?? customer.data?.customer.company_name ?? 'Central Fleet account';
+  const person = carrier.data ? { name: carrier.data.contact_name, email: carrier.data.contact_email } : customer.data ? { name: customer.data.contact.name, email: customer.data.contact.email } : null;
   const link = (url: string) => { setError(null); void Linking.openURL(url).catch(e => setError(errorMessage(e))); };
   async function askSignOut() {
     if (demo) { void auth.logout(); return; }
@@ -39,6 +41,10 @@ export default function More() {
     { icon: 'business-outline', title: 'Company profile', subtitle: 'Contact, notifications, language and password', href: '/(workspace)/profile' },
     { icon: 'navigate-circle-outline', title: 'Coverage and equipment', subtitle: 'Where you drive and what you haul', href: '/(workspace)/coverage' },
   ];
+  const customerItems: Item[] = [
+    { icon: 'receipt-outline', title: 'Invoices', subtitle: 'What is owed, overdue and paid', href: '/(workspace)/invoices' },
+    { icon: 'person-circle-outline', title: 'My profile', subtitle: 'Name, phone, dealerships and password', href: '/(workspace)/my-profile' },
+  ];
   const rows = (items: Item[]) => <Card style={{ gap: 0, paddingVertical: 6 }}>
     {items.map(item => <ListRow key={item.title} icon={item.icon} title={item.title} subtitle={item.subtitle} onPress={() => router.push(item.href)} />)}
   </Card>;
@@ -52,13 +58,14 @@ export default function More() {
       </View>
       <View style={{ flex: 1, gap: 4 }}>
         <AppText tone="subheading">{name}</AppText>
-        {carrier.data?.contact_name && <AppText tone="muted">{carrier.data.contact_name}</AppText>}
-        {carrier.data?.contact_email && <AppText tone="caption" selectable>{carrier.data.contact_email}</AppText>}
+        {person?.name && <AppText tone="muted">{person.name}</AppText>}
+        {person?.email && <AppText tone="caption" selectable>{person.email}</AppText>}
         <Pill label={`${auth.session?.accountType ?? 'account'} account`} tone="success" />
       </View>
     </Card>
 
     {isCarrier && <><SectionHeader title="Your work" />{rows(work)}<SectionHeader title="Your company" />{rows(company)}</>}
+    {isCustomer && <><SectionHeader title="Your account" />{rows(customerItems)}</>}
 
     <SectionHeader title="Support" />
     <Card style={{ gap: 0, paddingVertical: 6 }}>

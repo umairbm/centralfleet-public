@@ -1,3 +1,24 @@
+diff --git a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
+index bcbd2484..4fed8dcd 100644
+--- a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
++++ b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
+@@ -1,6 +1,7 @@
+ import { hashSync } from "bcryptjs";
+ import { NextResponse } from "next/server";
+ 
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
+ 
+@@ -82,6 +83,8 @@ export async function POST(request: Request, { params }: Params) {
+         },
+         data: { usedAt: new Date() },
+       }),
++      // Phones signed in with the old password are signed out.
++      revokeMobileSessions({ contactId: parsedContactId }),
+     ]);
+ 
+     return NextResponse.json({ ok: true });
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
 index 44a1d9ca..408d9cb8 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
@@ -405,6 +426,45 @@ index 45b2b099..14d389b2 100644
      return NextResponse.json({ ok: false, error: "Failed to update load status." }, { status: 500 });
    }
  }
+diff --git a/src/app/api/carriers/profile/route.ts b/src/app/api/carriers/profile/route.ts
+index 8f23deb3..ad31937e 100644
+--- a/src/app/api/carriers/profile/route.ts
++++ b/src/app/api/carriers/profile/route.ts
+@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
+ import { verifyPassword } from "@/lib/auth";
+ import { requireCarrierAuth } from "@/lib/carrier-auth";
+ import { mapCarrierProfile } from "@/lib/carrier-mappers";
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ 
+ const PREF_KEYS = ["rate_requests", "load_updates", "payment_notifications", "tag_low_battery"] as const;
+@@ -77,6 +78,7 @@ export async function PATCH(request: Request) {
+     blackout_notes?: string;
+     current_password?: string;
+     new_password?: string;
++    keep_refresh_token?: string;
+     rate_requests?: boolean;
+     load_updates?: boolean;
+     payment_notifications?: boolean;
+@@ -175,10 +177,14 @@ export async function PATCH(request: Request) {
+     if (contact?.passwordHash && !verifyPassword(body.current_password ?? "", contact.passwordHash)) {
+       return NextResponse.json({ ok: false, error: "Current password is incorrect." }, { status: 400 });
+     }
+-    await prisma.contact.update({
+-      where: { id: auth.contactId },
+-      data: { passwordHash: hashSync(body.new_password, 10), portalAccess: true, isActive: true },
+-    });
++    // Other phones signed in with the old password are signed out; the phone making the change stays.
++    await prisma.$transaction([
++      prisma.contact.update({
++        where: { id: auth.contactId },
++        data: { passwordHash: hashSync(body.new_password, 10), portalAccess: true, isActive: true },
++      }),
++      revokeMobileSessions({ contactId: auth.contactId }, body.keep_refresh_token),
++    ]);
+     return NextResponse.json({ ok: true });
+   }
+ 
 diff --git a/src/app/api/carriers/rate-requests/[id]/accept/route.ts b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
 index 9112d4f1..871d35d6 100644
 --- a/src/app/api/carriers/rate-requests/[id]/accept/route.ts
@@ -479,6 +539,27 @@ index 5f50ee56..13b6bbb9 100644
    }
    const transitEstimate = etaAmount(transitInput);
    if (transitInput != null && String(transitInput).trim() && !transitEstimate) {
+diff --git a/src/app/api/dev/admins/[id]/set-password/route.ts b/src/app/api/dev/admins/[id]/set-password/route.ts
+index 0a3f10f1..b1d219f1 100644
+--- a/src/app/api/dev/admins/[id]/set-password/route.ts
++++ b/src/app/api/dev/admins/[id]/set-password/route.ts
+@@ -2,6 +2,7 @@ import { hashSync } from "bcryptjs";
+ import { NextResponse } from "next/server";
+ 
+ import { logDeveloperAccess, requireDeveloperSession } from "@/lib/developer-auth";
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ 
+ type Params = { params: Promise<{ id: string }> };
+@@ -62,6 +63,8 @@ export async function POST(request: Request, { params }: Params) {
+         },
+         data: { usedAt: now },
+       }),
++      // Phones signed in with the old password are signed out.
++      revokeMobileSessions({ adminUserId: admin.id }),
+     ]);
+ 
+     await logDeveloperAccess({
 diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
 index 26e4d673..5319dd7c 100644
 --- a/src/app/api/mobile/auth/login/route.ts
@@ -808,6 +889,88 @@ index 00000000..c4debf2d
 +  if (!carrier) return NextResponse.json({ ok: false, error: 'Carrier not found.' }, { status: 404 });
 +  return NextResponse.json({ ok: true, carrier: mapCarrier(carrier), features: { live_tracking: LIVE_TRACKING_ENABLED } });
 +}
+diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
+index dc1c1545..df5d2a36 100644
+--- a/src/app/api/portal/invoices/route.ts
++++ b/src/app/api/portal/invoices/route.ts
+@@ -20,6 +20,8 @@ export async function GET(request: Request) {
+   const url = new URL(request.url);
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every invoice.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -66,6 +68,7 @@ export async function GET(request: Request) {
+       },
+     },
+     orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
++    ...(limit ? { take: limit } : {}),
+   });
+ 
+   return NextResponse.json({
+diff --git a/src/app/api/portal/me/route.ts b/src/app/api/portal/me/route.ts
+index 3b4caf15..f9741a30 100644
+--- a/src/app/api/portal/me/route.ts
++++ b/src/app/api/portal/me/route.ts
+@@ -8,6 +8,7 @@ import { mapPortalCustomer } from '@/lib/portal-mappers';
+ import { getPortalPreferencesBundle } from '@/lib/portal-preferences';
+ import { getPortalOrganizationsProfile } from '@/lib/portal-profile-orgs';
+ import { parsePhoneField } from '@/lib/phone';
++import { revokeMobileSessions } from '@/lib/mobile-refresh-token-store';
+ import { prisma } from '@/lib/prisma';
+ 
+ export async function GET() {
+@@ -146,7 +147,7 @@ export async function POST(request: Request) {
+     const auth = await requirePortalAuth();
+     if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+ 
+-    let body: { current_password?: string; new_password?: string; confirm_password?: string };
++    let body: { current_password?: string; new_password?: string; confirm_password?: string; keep_refresh_token?: string };
+     try {
+       body = (await request.json()) as typeof body;
+     } catch {
+@@ -183,10 +184,14 @@ export async function POST(request: Request) {
+       return NextResponse.json({ ok: false, error: 'Current password is incorrect.' }, { status: 400 });
+     }
+ 
+-    await prisma.contact.update({
+-      where: { id: auth.contactId },
+-      data: { passwordHash: hashSync(newPassword, 10), portalAccess: true, isActive: true },
+-    });
++    // Other phones signed in with the old password are signed out; the phone making the change stays.
++    await prisma.$transaction([
++      prisma.contact.update({
++        where: { id: auth.contactId },
++        data: { passwordHash: hashSync(newPassword, 10), portalAccess: true, isActive: true },
++      }),
++      revokeMobileSessions({ contactId: auth.contactId }, body.keep_refresh_token),
++    ]);
+ 
+     return NextResponse.json({ ok: true });
+   } catch (error) {
+diff --git a/src/app/api/portal/quotes/route.ts b/src/app/api/portal/quotes/route.ts
+index 0b76f05d..6c2d1b88 100644
+--- a/src/app/api/portal/quotes/route.ts
++++ b/src/app/api/portal/quotes/route.ts
+@@ -23,6 +23,8 @@ export async function GET(request: Request) {
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
+   const mapCoords = url.searchParams.get('map_coords') === '1';
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every quote.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -64,6 +66,7 @@ export async function GET(request: Request) {
+     where,
+     include: { quoteVehicles: true },
+     orderBy: { createdAt: 'desc' },
++    ...(limit ? { take: limit } : {}),
+   });
+ 
+   const mapped = quotes.map((quote) => ({
 diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
 index 76b3a6ed..a9825c1b 100644
 --- a/src/lib/carrier-auth.ts
@@ -1149,7 +1312,7 @@ index 00000000..07caf7b9
 +}
 +export function mobileLoadCursor(id: string) { return Buffer.from(JSON.stringify({ id })).toString('base64url'); }
 diff --git a/src/lib/mobile-refresh-token-store.ts b/src/lib/mobile-refresh-token-store.ts
-index 4d66f31b..7a985f22 100644
+index 4d66f31b..ab7500d1 100644
 --- a/src/lib/mobile-refresh-token-store.ts
 +++ b/src/lib/mobile-refresh-token-store.ts
 @@ -19,6 +19,8 @@ function createStoreId() {
@@ -1161,7 +1324,7 @@ index 4d66f31b..7a985f22 100644
  export async function storeRefreshToken(input: StoreInput) {
    const tokenHash = hashRefreshToken(input.refreshToken);
    return prisma.mobileRefreshToken.create({
-@@ -51,6 +53,37 @@ export async function findValidRefreshTokenRecord(refreshToken: string) {
+@@ -51,6 +53,40 @@ export async function findValidRefreshTokenRecord(refreshToken: string) {
  
  export async function rotateRefreshToken(currentRecordId: string, nextTokenInput: StoreInput) {
    return prisma.$transaction(async (tx) => {
@@ -1182,9 +1345,12 @@ index 4d66f31b..7a985f22 100644
 +      } else if (current.role === 'customer' && current.activeCustomerId) {
 +        const [membership, organization] = await Promise.all([
 +          tx.orgMembership.findUnique({ where: { contactId_organizationId: { contactId: current.contactId, organizationId: current.activeCustomerId } } }),
-+          tx.organization.findUnique({ where: { id: current.activeCustomerId }, select: { status: true, portalEnabled: true, deletedAt: true } }),
++          tx.organization.findUnique({ where: { id: current.activeCustomerId }, select: { deletedAt: true } }),
 +        ]);
-+        if (!membership || !organization || organization.status !== 'active' || !organization.portalEnabled || organization.deletedAt) throw new InvalidRefreshSessionError('Customer access was removed.');
++        // Same rule as the web customer portal (portal-auth assertPortalAccessAllowed): an active
++        // contact linked to a dealership that is not deleted. The web portal does not check the
++        // dealership's status or portal switch, so neither does a mobile refresh.
++        if (!membership || !organization || organization.deletedAt) throw new InvalidRefreshSessionError('Customer access was removed.');
 +      } else throw new InvalidRefreshSessionError('Account context is missing.');
 +    } else if (current.role === 'admin' && current.adminUserId) {
 +      const user = await tx.user.findUnique({ where: { id: current.adminUserId }, select: { isActive: true, role: true } });
@@ -1199,6 +1365,27 @@ index 4d66f31b..7a985f22 100644
      const replacement = await tx.mobileRefreshToken.create({
        data: {
          id: createStoreId(),
+@@ -78,6 +114,20 @@ export async function rotateRefreshToken(currentRecordId: string, nextTokenInput
+   });
+ }
+ 
++/**
++ * A new password signs the person out of their mobile sessions. `keepRefreshToken` spares the
++ * phone that made the change itself; it only matches a session of the same person. Returns a
++ * Prisma promise so callers can put it in the same transaction as the password update.
++ */
++export function revokeMobileSessions(owner: { contactId: number } | { adminUserId: number }, keepRefreshToken?: unknown) {
++  const keep = typeof keepRefreshToken === "string" && keepRefreshToken.length > 0 && keepRefreshToken.length <= 2048
++    ? hashRefreshToken(keepRefreshToken) : null;
++  return prisma.mobileRefreshToken.updateMany({
++    where: { ...owner, revokedAt: null, ...(keep ? { tokenHash: { not: keep } } : {}) },
++    data: { revokedAt: new Date() },
++  });
++}
++
+ export async function revokeRefreshToken(refreshToken: string) {
+   const tokenHash = hashRefreshToken(refreshToken);
+   await prisma.mobileRefreshToken.updateMany({
 diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
 index c88987d5..1f4e3842 100644
 --- a/src/lib/upload-storage.ts
@@ -1216,7 +1403,7 @@ index c88987d5..1f4e3842 100644
      const bytes = await readPrivateCarrierPdf(fileUrl);
      if (!bytes) return null;
 diff --git a/src/middleware.ts b/src/middleware.ts
-index a1e7e7d7..219c98c8 100644
+index a1e7e7d7..5727155e 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
 @@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {
@@ -1237,8 +1424,8 @@ index a1e7e7d7..219c98c8 100644
 +  // No production CORS policy is changed and no authentication gate is bypassed.
 +  const origin = request.headers.get('origin');
 +  const testCors = process.env.NODE_ENV === 'development' && Boolean(process.env.CF_MOBILE_TEST_SECRET) &&
-+    (origin === 'http://localhost:8084' || origin === 'http://127.0.0.1:8084') &&
-+    (request.nextUrl.pathname.startsWith('/api/mobile/') || request.nextUrl.pathname.startsWith('/api/carriers/'));
++    /^http:\/\/(localhost|127\.0\.0\.1):(8081|8084)$/.test(origin ?? '') &&
++    ['/api/mobile/', '/api/carriers/', '/api/portal/', '/api/uploads/'].some(prefix => request.nextUrl.pathname.startsWith(prefix));
 +  const response = testCors && request.method === 'OPTIONS' ? new NextResponse(null, { status: 204 }) : handleMiddleware(request);
 +  if (testCors) {
 +    response.headers.set('Access-Control-Allow-Origin', origin!);

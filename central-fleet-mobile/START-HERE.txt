@@ -55,6 +55,13 @@ restart); "Retry same confirmation" resends the identical operation id.
 Signing out deletes drafts. Photos are still sent only while the report is open:
 no background upload, and no automatic financial/email replay is promised.
 
+NEW: CUSTOMER APP, PHASE 1 (3 DECEMBER 2026)
+Customer logins get Today / Orders / Quotes / More: counts, orders (25 per page),
+order detail with documents, quote accept/decline, invoices and profile.
+Staff logins still see a basic home screen; staff screens are the next phase.
+  npm run test:customer:local     Customer HTTP checks (isolated local backend)
+  npm run test:customer:browser   Customer browser walk-through (preview on 8084)
+
 DEMO UI CHECK (no backend needed)
   npx expo export --platform web --output-dir dist
   npm run preview                 (serves dist on http://localhost:8082)
@@ -87,16 +94,22 @@ Run these from this mobile directory:
   npm run test:backend       Real HTTP tests against that synthetic database only
   npm run backend:compare    Read-only restored database schema comparison
 
-Local synthetic login details are in .local/backend.json (Git ignored). Keep that
-file private. No existing user's password was reset. Test databases are retained
+Test logins (carrier, second carrier, customer, admin, dispatcher) and their
+dummy password are listed in ../README.md. They exist only in the isolated local
+database; npm run backend:accounts recreates/unlocks them. No real user's password
+was reset. .local/backend.json (Git ignored) holds the local connection details. Test databases are retained
 for development; no database is automatically dropped or restored.
 
-For the authenticated browser preview, open another PowerShell terminal here:
+ONE COMMAND (recommended): npm run dev:local  (or ..\start-local.cmd)
+It checks Docker, resets the test logins, reuses/starts the test server on 3040
+and opens the app on http://localhost:8081 connected to it. Logins: ../README.md.
+
+Manual alternative for the authenticated browser preview (another terminal):
   $env:EXPO_PUBLIC_API_BASE_URL='http://127.0.0.1:3040'
   $env:BROWSER='none'
   npm run web -- --port 8084
 Then open http://localhost:8084 and use the synthetic credentials above.
-The isolated runner enables CORS only for localhost/127.0.0.1 port 8084. This does
+The isolated runner enables CORS only for localhost/127.0.0.1 ports 8081 and 8084. This does
 not change production CORS. For the browser workflow test, keep both servers
 running and use npm run test:browser:local (Chrome or CF_CHROME_PATH required).
 
@@ -142,11 +155,12 @@ CONNECT THE APP TO THE CURRENT LOCAL API
    http://10.0.2.2:3040 for the Android emulator. Copy .env.example to .env if you
    want to keep the local configuration; the authenticated browser command above
    sets it only for that terminal session. Restart Metro after changing it.
-3. Use the generated synthetic carrier credentials from .local/backend.json.
+3. Use the test logins listed in ../README.md (local test database only).
    The original restored carrier accounts are not in this synthetic database.
-4. Physical phones need a deliberate LAN-bound development server and reachable
-   PC Wi-Fi address. The current isolated runner binds only to loopback. A phone's
-   localhost means the phone itself. Physical-device setup/testing remains pending.
+4. Physical phones (Expo Go): npm run dev:phone (or ..\start-phone.cmd). It uses
+   this PC's Wi-Fi address for the API, starts the test server on 0.0.0.0:3040
+   (synthetic data only; trusted Wi-Fi) and Expo with --go --lan --clear. A phone's
+   127.0.0.1 is the phone itself. Wider device testing remains pending.
 5. Production Central Fleet is read-only under your instruction. Do not configure
    production sign-in or writes for these tests. Release API origins must use
    HTTPS and require a separately reviewed deployment/testing plan.

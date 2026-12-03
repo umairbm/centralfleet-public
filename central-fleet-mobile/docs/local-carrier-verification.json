@@ -13,6 +13,7 @@
     "Profile: notification switches and language save; a wrong current password is refused",
     "Coverage: at least one area required; provinces and haul details save",
     "Payments, VIN lookup (own loads only) and tag inventory respond",
-    "Pickup is not blocked by a per-load tracking flag while the tracking switch is off"
+    "Pickup is not blocked by a per-load tracking flag while the tracking switch is off",
+    "Password change signs out other phones and keeps the phone that made it; the old password stops working"
   ]
 }

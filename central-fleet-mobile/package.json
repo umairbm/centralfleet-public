@@ -53,13 +53,18 @@
     "check:backend": "node scripts/check-backend.mjs",
     "backend:init": "node scripts/local-backend.mjs init",
     "backend:serve": "node scripts/local-backend.mjs serve",
+    "dev:local": "node scripts/dev-local.mjs",
+    "dev:phone": "node scripts/dev-local.mjs --phone",
+    "backend:accounts": "node scripts/local-backend.mjs accounts",
     "backend:compare": "node scripts/local-backend.mjs compare",
     "test:backend": "node scripts/test-local-backend.mjs",
     "test:browser:local": "node scripts/test-local-browser.mjs",
     "test:evidence:local": "node scripts/test-local-evidence.mjs",
     "test:evidence:browser": "node scripts/test-local-evidence-browser.mjs",
     "test:demo:browser": "node scripts/test-demo-browser.mjs",
-    "test:carrier:local": "node scripts/test-local-carrier.mjs"
+    "test:carrier:local": "node scripts/test-local-carrier.mjs",
+    "test:customer:local": "node scripts/test-local-customer.mjs",
+    "test:customer:browser": "node scripts/test-local-customer-browser.mjs"
   },
   "private": true
 }

@@ -53,12 +53,18 @@ export type RateBatch = {
   created_at: string; order_ids?: string[];
 };
 export type QuoteRates = Partial<Record<VehicleType, { carrier_rate: number | null; na?: boolean }>>;
+export type InquiryLocation = {
+  pickup_city?: string | null; pickup_province?: string | null; pickup_address?: string | null;
+  delivery_city?: string | null; delivery_province?: string | null; delivery_address?: string | null;
+};
 export type RouteRequest = {
   id: string; route_id: string; status: string; notes: string | null; decline_reason: string | null;
   requested_rates: Partial<Record<VehicleType, unknown>> | null; viewed_at: string | null; replied_at: string | null; created_at: string;
   route_name: string; origin_city: string | null; origin_province: string | null; destination_city: string | null; destination_province: string | null;
   closed_outcome: 'booked' | 'other_carrier' | 'not_going_ahead' | 'withdrawn' | 'declined' | null;
-  inquiry_id: string | null; inquiry_vehicles: unknown; inquiry_preferred_date: string | null; inquiry_location: string | null;
+  inquiry_id: string | null; inquiry_vehicles: unknown; inquiry_preferred_date: string | null;
+  /** An object from the server (street addresses included on older servers); show it through inquiryLane(). */
+  inquiry_location: InquiryLocation | null;
   reply_rates: QuoteRates | null; reply_notes: string | null; reply_transit: string | number | null; contract_end_date: string | null;
 };
 export type RateRequests = { ok: true; batches: RateBatch[]; route_requests: RouteRequest[] };

@@ -20,6 +20,7 @@ assert.ok(!base.includes('centralfleet.ca'));
 const checks = [];
 const pass = message => { checks.push(message); console.log('PASS ' + message); };
 let token = '';
+let passwordChanged = false;
 async function request(path, { method = 'GET', body, form, headers = {} } = {}) {
   const response = await fetch(base + path, { method, redirect: 'error', signal: AbortSignal.timeout(90000),
     headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...headers },
@@ -150,7 +151,25 @@ try {
   await db.order.update({ where: { id: 'MOB-LOAD-003' }, data: { liveTrackingEnabled: false } });
   pass('Pickup is not blocked by a per-load tracking flag while the tracking switch is off');
 
+  // A new password signs out the person's other phones; the phone that changed it stays signed in.
+  const phoneA = await request('/api/mobile/auth/login', { method: 'POST', body: { email: state.email, password: state.password } });
+  const phoneB = await request('/api/mobile/auth/login', { method: 'POST', body: { email: state.email, password: state.password } });
+  assert.equal(phoneA.status, 200); assert.equal(phoneB.status, 200);
+  const mainToken = token; token = phoneA.data.access_token;
+  const changed = await request('/api/carriers/profile', { method: 'PATCH', body: { action: 'password', current_password: state.password, new_password: state.password + '-changed', keep_refresh_token: phoneA.data.refresh_token } });
+  token = mainToken; passwordChanged = changed.status === 200;
+  assert.equal(changed.status, 200, JSON.stringify(changed.data));
+  const refreshB = await request('/api/mobile/auth/refresh', { method: 'POST', body: { refresh_token: phoneB.data.refresh_token } });
+  const refreshA = await request('/api/mobile/auth/refresh', { method: 'POST', body: { refresh_token: phoneA.data.refresh_token } });
+  assert.equal(refreshB.status, 401, 'the other phone must be signed out'); assert.equal(refreshA.status, 200, 'the changing phone stays signed in');
+  assert.equal((await request('/api/mobile/auth/login', { method: 'POST', body: { email: state.email, password: state.password } })).status, 401);
+  pass('Password change signs out other phones and keeps the phone that made it; the old password stops working');
+
   await request('/api/mobile/auth/logout', { method: 'POST', body: { refresh_token: login.data.refresh_token } });
   writeFileSync(resolve(mobile, 'docs/local-carrier-verification.json'), JSON.stringify({ environment: 'isolated local Docker database with synthetic records', live_requests: 0, checks }, null, 2) + '\n');
   console.log(`\n${checks.length} carrier HTTP checks passed.`);
-} finally { await db.$disconnect(); }
+} finally {
+  // Put the documented test password back, whatever happened above.
+  if (passwordChanged) await db.contact.update({ where: { email: state.email }, data: { passwordHash: require('bcryptjs').hashSync(state.password, 10), failedAttempts: 0, lockedUntil: null } });
+  await db.$disconnect();
+}

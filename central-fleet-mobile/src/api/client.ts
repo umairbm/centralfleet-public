@@ -26,7 +26,8 @@ export function validateBaseUrl(raw: string, allowLocalHttp: boolean) {
   if (url.username || url.password || url.search || url.hash || url.pathname !== '/') {
     throw new Error('Use only the API server origin, for example https://staging.example.com.');
   }
-  const local = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(url.hostname);
+  // Private network addresses, including 100.64.0.0/10 (used by some Wi-Fi networks and phone hotspots).
+  const local = /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+)$/.test(url.hostname);
   if (url.protocol !== 'https:' && !(allowLocalHttp && local && url.protocol === 'http:')) {
     throw new Error('Use HTTPS. Local HTTP is allowed only in development on a private network.');
   }
@@ -212,6 +213,13 @@ export class ApiClient {
       }
       throw error;
     } finally { this.pendingWrites.delete(key); }
+  }
+  /**
+   * Password change. The server signs this person out on their other phones; this phone's own
+   * session is named so it stays signed in. Sent once, like write().
+   */
+  changePassword<T>(method: 'PATCH' | 'POST', path: string, body: Record<string, unknown>): Promise<T> {
+    return this.write<T>(method, path, { ...body, keep_refresh_token: this.saved?.refreshToken });
   }
   async upload<T>(path: string, form: FormData, busyMessage = 'A photo is already uploading.'): Promise<T> {
     if (this.pendingWrites.has(path)) throw new ApiError(busyMessage, 409);

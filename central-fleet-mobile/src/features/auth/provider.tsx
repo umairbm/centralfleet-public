@@ -16,7 +16,12 @@ type Auth = {
 };
 const Context = createContext<Auth | null>(null);
 export function useAuth() { const value = useContext(Context); if (!value) throw new Error('AuthProvider missing'); return value; }
-export const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Unable to connect. Please try again.';
+const loopbackApi = /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(process.env.EXPO_PUBLIC_API_BASE_URL ?? '');
+/** On a phone, 127.0.0.1 is the phone itself: a connection failure there means the app was started for the PC browser. */
+const phoneHint = (message: string) => Platform.OS !== 'web' && loopbackApi && /fetch failed|connect|network request failed/i.test(message)
+  ? 'This phone cannot reach the test server: the app was started for the PC browser (address 127.0.0.1). On the PC, close that window and run start-phone.cmd (npm run dev:phone), then scan the new QR code.'
+  : message;
+export const errorMessage = (error: unknown) => error instanceof Error ? phoneHint(error.message) : 'Unable to connect. Please try again.';
 const config = (() => {
   try {
     const raw = process.env.EXPO_PUBLIC_API_BASE_URL;

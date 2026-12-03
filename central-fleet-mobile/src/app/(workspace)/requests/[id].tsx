@@ -5,7 +5,7 @@ import { AppText, Button, Card, CardSkeleton, EmptyState, ListRow, Notice, Pill,
 import { errorMessage } from '../../../features/auth/provider';
 import { useCarrierWrite, useRateRequests } from '../../../features/carrier/queries';
 import { QuoteForm } from '../../../features/carrier/quote-form';
-import { draftFrom, emptyQuote, outcomeLabel, requestBucket, requestedTypes, type QuoteBody } from '../../../features/carrier/quote';
+import { draftFrom, emptyQuote, inquiryLane, outcomeLabel, requestBucket, requestedTypes, type QuoteBody } from '../../../features/carrier/quote';
 import { money, vehicleTypeLabel, type VehicleType } from '../../../api/carrier';
 import { formatDateTime, formatDay, place } from '../../../lib/format';
 
@@ -43,7 +43,7 @@ export default function RequestDetail() {
       {request.inquiry_id && <Card style={{ gap: 0, paddingVertical: 6 }}>
         <ListRow icon="car-outline" title="Vehicles" subtitle={typeof request.inquiry_vehicles === 'string' ? request.inquiry_vehicles : types.map(type => vehicleTypeLabel[type]).join(', ')} />
         {request.inquiry_preferred_date && <ListRow icon="calendar-outline" title="Wanted" subtitle={formatDay(request.inquiry_preferred_date) ?? undefined} />}
-        {request.inquiry_location && <ListRow icon="location-outline" title="Location" subtitle={request.inquiry_location} />}
+        {inquiryLane(request.inquiry_location) && <ListRow icon="location-outline" title="Customer's route" subtitle={inquiryLane(request.inquiry_location) ?? undefined} />}
       </Card>}
       {replied.length > 0 && <Card style={{ gap: 6 }}>
         <AppText tone="label">Your quote{request.replied_at ? ` · ${formatDateTime(request.replied_at)}` : ''}</AppText>

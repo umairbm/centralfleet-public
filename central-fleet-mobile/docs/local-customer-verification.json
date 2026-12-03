@@ -1,0 +1,19 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "checks": [
+    "HTTP backend attests to the isolated local Docker database",
+    "Customer login is recognized as a customer account",
+    "Profile: own dealership only",
+    "Home counts are database counts (four numbers)",
+    "Orders: bounded pages with a total, own dealership only",
+    "Order detail opens own orders; another dealership's order is not found",
+    "Quotes: waiting list honours the limit and hides other dealerships",
+    "Quote answers: accept and decline work once; a closed or foreign quote is refused",
+    "Invoices: drafts hidden, balance owing reported",
+    "Profile: name and phone save; the sign-in email is unchanged",
+    "Segregation: carrier and admin logins cannot read customer data; the customer cannot read carrier data",
+    "Browser preview on 8081 may call the customer API (local development only)",
+    "Password change signs out the other phone and keeps this one"
+  ]
+}

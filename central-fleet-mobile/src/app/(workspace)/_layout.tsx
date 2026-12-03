@@ -24,5 +24,9 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="tracking-tags" options={{ title: 'Tracking tags' }} />
     <Stack.Screen name="profile" options={{ title: 'Company profile' }} />
     <Stack.Screen name="coverage" options={{ title: 'Coverage and equipment' }} />
+    <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+    <Stack.Screen name="quotes/[id]" options={{ title: 'Quote' }} />
+    <Stack.Screen name="invoices" options={{ title: 'Invoices' }} />
+    <Stack.Screen name="my-profile" options={{ title: 'My profile' }} />
   </Stack>;
 }

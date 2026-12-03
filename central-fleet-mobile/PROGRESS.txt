@@ -410,3 +410,124 @@ Open items from this session
 Scope: all writes went to the attested synthetic Docker database and local
 test files. No live requests or writes, no restored-database writes, no
 deployment, no installable build and no commit.
+
+NEW DATABASE DUMP AND WEB UPDATES - 3 DECEMBER 2026 (EVENING)
+- Dump Database/azure_new_centralfleet_2026-12-03_17-46-17-208.sql (65 MB, real
+  customer data, pg_dump 17.11). Database/ and *.sql are now git-ignored; never
+  commit or copy rows from it. Read so far: schema only, no rows were printed.
+- Schema: 89 tables = all 88 current web Prisma models + _prisma_migrations, so
+  live is up to date with the web code (the older local restore lacked 9).
+  _prisma_migrations records 36 of 66 migration folders although every table
+  exists; do not run prisma migrate deploy against a restore of this dump.
+- Size is small (largest table ~34k rows); speed depends on query design.
+  Indexes exist for orders(carrier_id/customer_id/status), carrier_memberships,
+  rate requests, payments, tracking tags and mobile_refresh_tokens.
+- Not yet restored locally. Plan: restore into a separate local Docker
+  database (never over the synthetic test database), read-only use for realistic
+  screens; write tests stay on the synthetic database.
+- Web HEAD now 4085aabc. fcb0ef62 removes customer names, phones and street
+  addresses from carrier rate requests. 4085aabc is admin-only. The mobile
+  backend patch still applies cleanly (git apply --check).
+- Fixed: the price request screen printed inquiry_location (an object) as text,
+  which crashes React Native for requests built from a customer inquiry. It now
+  shows "City, PROV -> City, PROV" only (inquiryLane, unit tested).
+  Validation: typecheck and lint clean, unit tests 46/46.
+
+TEST LOGINS PER ACCOUNT TYPE - 3 DECEMBER 2026
+- npm run backend:accounts (also run by backend:init) creates/unlocks five dummy
+  logins in the isolated synthetic database only: two carriers, one customer
+  (owner of MOB-CUSTOMER), one admin and one dispatcher (staff users table).
+  Shared dummy password and emails are documented in ../README.md.
+- Verified on 127.0.0.1:3040: each login returns the expected account_type
+  (carrier/customer/admin; dispatcher signs in as admin with fewer permissions);
+  a wrong password is rejected. test:backend, test:carrier:local (12/12) and
+  test:evidence:local pass with the new password.
+- Customer and staff accounts currently see the limited shell (Today, More).
+
+ONE-COMMAND LOCAL START - 3 DECEMBER 2026
+- npm run dev:local (scripts/dev-local.mjs) or ..\start-local.cmd: checks the
+  Docker database, runs backend:accounts (or backend:init first time), reuses or
+  starts the test server on 127.0.0.1:3040, then starts Expo web on 8081 with
+  EXPO_PUBLIC_API_BASE_URL set. Refuses clearly if 8081 or 3040 is taken.
+- Cause of the reported sign-in failure: plain npm start had no API URL, and
+  the test server's dev-only CORS allowed port 8084 only. CORS now allows
+  localhost/127.0.0.1 on 8081 and 8084 (dev + test secret only; any other origin
+  is still refused). backend:serve errors when 3040 is already in use.
+- Verified: launcher reached Metro on 8084; CORS preflight 8081/8084 allowed,
+  9999 refused; test:browser:local 5/5. Backend patch regenerated (29 files),
+  git apply --check passes on web HEAD 4085aabc.
+
+CARRIER CLOSE-OUT AND CUSTOMER APP (PHASE 1) - 3 DECEMBER 2026
+Carrier (code complete locally; device items remain):
+- Password change now signs out the person's other phones and keeps the phone
+  that made it (keep_refresh_token). Admin carrier set-password and developer
+  admin set-password also revoke mobile sessions (the forgot-password reset
+  already did). Shared helper revokeMobileSessions in the refresh-token store.
+Customer app (new; customer logins now get their own tabs):
+- Tabs: Today / Orders / Quotes / More. Today: four database counts (being
+  scheduled, in transit, late, delivered), quotes waiting, latest active orders.
+  Orders: 25 per page, filters Active/Delivered/All, map lookups off
+  (map_coords=0), all dealerships the contact belongs to. Order detail: portal
+  status banner and 4-step progress, both stops with call buttons, price,
+  documents (downloaded through /api/uploads with the mobile login).
+  Quotes: Waiting for you / Being priced / Past; detail with accept/decline,
+  each confirmed first, sent once. More: Invoices (newest 50, balance owing,
+  drafts hidden) and My profile (name, phone, dealerships, password; sign-in
+  email changes stay on the web).
+- Wording follows the web portal (portal-i18n.ts) so both say the same thing.
+Backend changes (patch regenerated, 35 files, applies on web HEAD 4085aabc):
+- Optional limit on /api/portal/quotes and /api/portal/invoices (web sends none,
+  unchanged). Dev-only CORS also covers /api/portal and /api/uploads.
+- Fixed: mobile refresh for customers required the dealership's status=active
+  and portal switch, which the web portal never checks. Real-data count (read
+  from the dump, counts only): 29 live inactive dealerships still have portal
+  users, who would have been signed out of the app after 15 minutes. Refresh now
+  uses the web rule (active linked contact, dealership not deleted).
+Validation (isolated local database only): customer HTTP 13/13, customer
+browser 5/5 (screenshots _review/customer-*.png), carrier HTTP 13/13, backend
+16/16, evidence 11/11, carrier browser 5/5, demo browser 15/15, unit tests
+51/51, typecheck and lint clean, export all platforms ok.
+Not in customer phase 1: new quote request (estimator), card payments,
+statement/invoice PDFs (Zoho), switching the active dealership, live tracking
+map, order messages/issue reports. Staff (admin/dispatcher) screens are next;
+admin API routes accept only browser cookies today and need bearer support with
+the same permission checks first.
+
+PHONE TESTING WITH EXPO GO - 3 DECEMBER 2026
+- Reported: Expo Go sign-in failed with "Failed to connect to /127.0.0.1:3040"
+  (on a phone, 127.0.0.1 is the phone itself; the test server listened on the
+  PC's loopback only).
+- Added npm run dev:phone / ..\start-phone.cmd: finds the PC's Wi-Fi address,
+  starts the synthetic test server on 0.0.0.0:3040 (CF_BACKEND_HOST), and starts
+  Expo with --go --lan --clear and EXPO_PUBLIC_API_BASE_URL=http://<wifi-ip>:3040.
+  Refuses to reuse a loopback-only server. --ip overrides the address.
+- The development HTTP rule now also accepts 100.64.0.0/10 (this PC's Wi-Fi uses
+  100.64.0.152); still development builds only. Unit test added (51/51).
+- Verified on this PC: login through http://100.64.0.152:3040 returns
+  account_type carrier; Windows Firewall allows Node.js inbound on the Wi-Fi
+  profile. Sign-in on the physical phone itself still to be confirmed.
+
+PICKUP REPORT CHECKLIST - 3 DECEMBER 2026
+- Reported from Expo Go: "Dashboard photo saved" and "Vehicle condition
+  answered" stayed unticked in Review and confirm, and it was not clear where to
+  fill them.
+- Cause: they are step 3 (Dashboard photo) and step 4 (Vehicle condition) higher
+  up the same screen; photo buttons stay disabled until "I am parked" is ticked
+  in step 1, and errors were shown only at the bottom. The server log showed no
+  photo upload from the phone.
+- Changed src/features/loads/inspection.tsx: each unfinished checklist line is a
+  button that scrolls to its step; a notice in the photo step says photos
+  unlock after "I am parked" with a "Go to step 1" button; busy text and errors
+  now appear inside the step that caused them.
+- Verified in the browser (8084, synthetic data): tapping "Dashboard photo
+  saved" scrolls the Dashboard photo step into view and the notice shows;
+  test:evidence:browser 4/4 passes (photo upload, reload, receipt recovery,
+  delivery signature); unit tests 51/51; typecheck and lint clean.
+- Customer test fixtures (MOB-OORD-*) no longer use the main test carrier, so
+  they do not appear in mobile.carrier's loads.
+- Pending: confirm photo capture on the physical phone in Expo Go.
+- Expo Go "fetch failed ... 127.0.0.1:3040" again: start-local.cmd (browser
+  mode) had been used. On a phone, a connection failure with a 127.0.0.1 API
+  address now shows "the app was started for the PC browser ... run
+  start-phone.cmd" (src/features/auth/provider.tsx); the start-local banner
+  points phone testers to start-phone.cmd. Typecheck, lint, unit 51/51.

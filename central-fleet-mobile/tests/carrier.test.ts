@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildQuote, draftFrom, emptyQuote, parseAmount, requestBucket, requestedTypes, transitError } from '../src/features/carrier/quote';
+import { buildQuote, draftFrom, emptyQuote, inquiryLane, parseAmount, requestBucket, requestedTypes, transitError } from '../src/features/carrier/quote';
 import { ageLabel, minutesSince, trackingHealth } from '../src/features/carrier/tracking';
 import { toggleCity, toggleProvince, toggleZone } from '../src/features/carrier/coverage';
 import { projector, regionFor, validPoint } from '../src/components/map/model';
@@ -68,4 +68,14 @@ test('map helpers ignore bad coordinates and keep every point inside the preview
 test('issue types that stop a load match the server', () => {
   assert.ok(issueHoldsLoad('carrier_cancelled') && issueHoldsLoad('delivery_refused') && !issueHoldsLoad('delivery_delayed'));
   assert.equal(laneName({ origin_city: 'Toronto', origin_province: 'ON', destination_city: 'Halifax', destination_province: 'NS' }), 'Toronto, ON → Halifax, NS');
+});
+
+test('inquiry lane shows cities only and tolerates any server shape', () => {
+  const location = { pickup_address: '1 Example St', pickup_city: 'Toronto', pickup_province: 'ON', delivery_address: '2 Example Rd', delivery_city: 'Ottawa', delivery_province: 'ON' };
+  assert.equal(inquiryLane(location), 'Toronto, ON → Ottawa, ON');
+  assert.ok(!inquiryLane(location)!.includes('Example'));
+  assert.equal(inquiryLane({ pickup_city: 'Laval', delivery_city: '' }), 'Laval → ?');
+  assert.equal(inquiryLane(null), null);
+  assert.equal(inquiryLane('Toronto'), null);
+  assert.equal(inquiryLane({}), null);
 });

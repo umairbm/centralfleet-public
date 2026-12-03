@@ -1,0 +1,11 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "checks": [
+    "Customer sign-in opens the customer home (counts, quotes waiting, latest orders)",
+    "Orders list and order detail",
+    "Quote detail and accept with confirmation (server shows accepted)",
+    "More: invoices and profile",
+    "No carrier tabs, no runtime errors and no failed API calls"
+  ]
+}

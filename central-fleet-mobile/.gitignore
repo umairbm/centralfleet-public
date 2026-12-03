@@ -42,3 +42,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Production database dumps: real customer data, never commit
+/Database/
+*.sql
+*.sql.gz
+*.dump

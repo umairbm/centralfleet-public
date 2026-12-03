@@ -12,6 +12,16 @@ const require = createRequire(resolve(backend, 'package.json'));
 const { PrismaClient } = require('@prisma/client');
 const { hashSync } = require('bcryptjs');
 const port = 3040;
+// Documented dummy password for the synthetic test accounts below. They exist only in the isolated
+// local database (example.invalid emails); never create them anywhere else.
+const TEST_PASSWORD = 'CfTest-2026!';
+const TEST_ACCOUNTS = [
+  { type: 'carrier', email: 'mobile.carrier@example.invalid', company: 'MOB-CARRIER' },
+  { type: 'carrier', email: 'other.carrier@example.invalid', company: 'MOB-OTHER' },
+  { type: 'customer', email: 'mobile.customer@example.invalid', company: 'MOB-CUSTOMER' },
+  { type: 'staff', email: 'mobile.admin@example.invalid', role: 'admin' },
+  { type: 'staff', email: 'mobile.dispatcher@example.invalid', role: 'dispatcher' },
+];
 const command = process.argv[2] ?? 'serve';
 
 function assertLocal(raw, synthetic = true) {
@@ -46,7 +56,7 @@ async function init() {
   let state;
   if (existsSync(statePath)) {
     state = loadState();
-    if (state.ready) { console.log('Existing isolated mobile database retained.'); return; }
+    if (state.ready) { console.log('Existing isolated mobile database retained.'); await accounts(); return; }
   }
   if (!state) {
   // Read the known original LOCAL configuration, then verify before any database write.
@@ -88,7 +98,33 @@ async function init() {
     state.ready = true;
     writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
     console.log('Ready: isolated synthetic database', new URL(state.databaseUrl).pathname.slice(1));
-    console.log('Private local connection and login details: .local/backend.json (Git ignored).');
+  } finally { await db.$disconnect(); }
+  await accounts();
+}
+
+/** Create or refresh the README test logins (one per account type) in the isolated database only. */
+async function accounts() {
+  const state = loadState(); // assertLocal: refuses anything but central_fleet_mobile_<hex> on local port 55432
+  const passwordHash = hashSync(TEST_PASSWORD, 10);
+  const unlock = { passwordHash, failedAttempts: 0, lockedUntil: null, isActive: true };
+  const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } });
+  try {
+    for (const account of TEST_ACCOUNTS) {
+      if (account.type === 'staff') {
+        await db.user.upsert({ where: { email: account.email }, update: { ...unlock, role: account.role },
+          create: { ...unlock, email: account.email, name: 'Synthetic ' + account.role, role: account.role } });
+      } else if (account.type === 'carrier') {
+        await db.contact.update({ where: { email: account.email }, data: { ...unlock, portalAccess: true } });
+      } else {
+        const contact = await db.contact.upsert({ where: { email: account.email }, update: { ...unlock, portalAccess: true, type: 'customer' },
+          create: { ...unlock, name: 'Synthetic Mobile Customer', email: account.email, type: 'customer', portalAccess: true } });
+        await db.orgMembership.upsert({ where: { contactId_organizationId: { contactId: contact.id, organizationId: account.company } }, update: {},
+          create: { contactId: contact.id, organizationId: account.company, role: 'owner', isPrimary: true } });
+      }
+    }
+    state.password = TEST_PASSWORD; // the HTTP/browser test scripts sign in with this
+    writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
+    console.log('Test logins ready (password in README.md):', TEST_ACCOUNTS.map(account => account.email).join(', '));
   } finally { await db.$disconnect(); }
 }
 
@@ -118,10 +154,14 @@ async function compare() {
 
 if (command === 'init') await init();
 else if (command === 'compare') await compare();
+else if (command === 'accounts') await accounts();
 else if (command === 'serve') {
   const state = loadState();
-  console.log('Starting isolated local backend on 127.0.0.1:' + port + '; third-party credentials excluded.');
-  const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: backend, env: environment(state), stdio: 'inherit' });
+  // Loopback by default. Phone testing (npm run dev:phone) sets CF_BACKEND_HOST=0.0.0.0 so a phone on the same
+  // Wi-Fi can reach this synthetic test server; nothing else changes.
+  const host = process.env.CF_BACKEND_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
+  console.log(`Starting isolated local backend on ${host}:${port}; third-party credentials excluded.`);
+  const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(port)], { cwd: backend, env: environment(state), stdio: 'inherit' });
   process.on('SIGINT', () => child.kill('SIGINT'));
   child.on('exit', code => { process.exitCode = code ?? 1; });
-} else throw new Error('Use init, compare or serve.');
+} else throw new Error('Use init, accounts, compare or serve.');

@@ -10,8 +10,14 @@ import { requestBucket } from '../../../features/carrier/quote';
 import { LoadCard } from '../../../features/loads/components';
 import { terminalStatus } from '../../../api/contracts';
 import { greeting } from '../../../lib/format';
+import { CustomerHome } from '../../../features/customer/home';
 
 export default function Overview() {
+  const { session } = useAuth();
+  return session?.accountType === 'customer' && !session.demo ? <CustomerHome /> : <CarrierOverview />;
+}
+
+function CarrierOverview() {
   const { session } = useAuth(); const carrier = useCarrier(); const loads = useLoads(); const online = useIsOnline(); const requests = useRateRequests();
   const active = (loads.data ?? []).filter(load => !terminalStatus(load.status));
   const awaiting = active.filter(load => load.status === 'carrier_pending_acceptance');
@@ -29,7 +35,7 @@ export default function Overview() {
       {session?.demo && <Notice tone="info" message="Demo workspace · Sample loads only. Nothing you do here is sent." />}
       {!online && !session?.demo && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
       {session?.accountType !== 'carrier' ? <Card><EmptyState icon="construct-outline" title="You’re signed in"
-        message="This first mobile release focuses on carrier loads. Customer and staff workflows are coming in later phases; please keep using the web portal for those tasks for now." /></Card> : <>
+        message="Staff screens are the next phase of the mobile app. Please keep using the web admin for now." /></Card> : <>
         <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
           <AppText tone="label" style={{ color: colors.onDeep }}>Your work at a glance</AppText>
           <View style={[styles.row, { alignItems: 'stretch', gap: 8 }]}>
