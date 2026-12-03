@@ -11,10 +11,13 @@ import { LoadCard } from '../../../features/loads/components';
 import { terminalStatus } from '../../../api/contracts';
 import { greeting } from '../../../lib/format';
 import { CustomerHome } from '../../../features/customer/home';
+import { StaffHome } from '../../../features/staff/home';
 
 export default function Overview() {
   const { session } = useAuth();
-  return session?.accountType === 'customer' && !session.demo ? <CustomerHome /> : <CarrierOverview />;
+  if (session?.accountType === 'customer' && !session.demo) return <CustomerHome />;
+  if (session?.accountType === 'admin' && !session.demo) return <StaffHome />;
+  return <CarrierOverview />;
 }
 
 function CarrierOverview() {

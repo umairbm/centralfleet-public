@@ -19,6 +19,79 @@ index bcbd2484..4fed8dcd 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/orders/[id]/route.ts b/src/app/api/admin/orders/[id]/route.ts
+index 40fbfd54..6312d2c7 100644
+--- a/src/app/api/admin/orders/[id]/route.ts
++++ b/src/app/api/admin/orders/[id]/route.ts
+@@ -57,12 +57,14 @@ type UpdateOrderBody = {
+   transit_days?: string | null;
+ };
+ 
+-export async function GET(_: Request, { params }: Params) {
++export async function GET(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+ 
+   try {
+     const { id } = await params;
++    // ?carriers=0 (mobile): skip the assignable-carrier list and its compliance lookup.
++    const withCarriers = new URL(request.url).searchParams.get("carriers") !== "0";
+     const complianceTypes: ExceptionType[] = ["insurance_expired", "carrier_agreement_missing"];
+ 
+     const [order, activityEvents, exceptions, notes, attachments, carriers, complianceExceptions, carrierPayments, invoices] = await Promise.all([
+@@ -125,27 +127,31 @@ export async function GET(_: Request, { params }: Params) {
+         where: { parentType: "order", parentId: id, status: { not: "replaced" } },
+         orderBy: { uploadedAt: "desc" },
+       }),
+-      prisma.carrier.findMany({
+-        where: { status: "active" },
+-        orderBy: { companyName: "asc" },
+-        select: {
+-          id: true,
+-          companyName: true,
+-          status: true,
+-          insuranceStatus: true,
+-        },
+-      }),
+-      prisma.exception.findMany({
+-        where: {
+-          status: "open",
+-          type: { in: complianceTypes },
+-          order: { carrierId: { not: null } },
+-        },
+-        select: {
+-          type: true,
+-          order: { select: { carrierId: true } },
+-        },
+-      }),
++      withCarriers
++        ? prisma.carrier.findMany({
++            where: { status: "active" },
++            orderBy: { companyName: "asc" },
++            select: {
++              id: true,
++              companyName: true,
++              status: true,
++              insuranceStatus: true,
++            },
++          })
++        : Promise.resolve([]),
++      withCarriers
++        ? prisma.exception.findMany({
++            where: {
++              status: "open",
++              type: { in: complianceTypes },
++              order: { carrierId: { not: null } },
++            },
++            select: {
++              type: true,
++              order: { select: { carrierId: true } },
++            },
++          })
++        : Promise.resolve([]),
+       prisma.carrierPayment.findMany({
+         where: { orderId: id },
+         orderBy: { createdAt: "desc" },
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
 index 44a1d9ca..408d9cb8 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
@@ -889,6 +962,38 @@ index 00000000..c4debf2d
 +  if (!carrier) return NextResponse.json({ ok: false, error: 'Carrier not found.' }, { status: 404 });
 +  return NextResponse.json({ ok: true, carrier: mapCarrier(carrier), features: { live_tracking: LIVE_TRACKING_ENABLED } });
 +}
+diff --git a/src/app/api/mobile/v1/staff/route.ts b/src/app/api/mobile/v1/staff/route.ts
+new file mode 100644
+index 00000000..8cf5ca50
+--- /dev/null
++++ b/src/app/api/mobile/v1/staff/route.ts
+@@ -0,0 +1,26 @@
++import { NextResponse } from 'next/server';
++import { requireAdminAuth } from '@/lib/admin-auth';
++import { permissionList } from '@/lib/permissions';
++import { prisma } from '@/lib/prisma';
++import { loadPermissionSubject } from '@/lib/staff-access';
++import { staffRoleLabel } from '@/lib/staff-roles';
++
++/**
++ * GET /api/mobile/v1/staff: the signed-in staff member and what they may use, in one request at startup.
++ * Read-only. The permissions are the same ones the web admin enforces on every /api/admin request;
++ * the app only uses them to hide screens, the server still checks each request.
++ */
++export async function GET() {
++  const auth = await requireAdminAuth();
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const [user, subject] = await Promise.all([
++    prisma.user.findUnique({ where: { id: auth.adminUserId }, select: { id: true, name: true, email: true, role: true } }),
++    loadPermissionSubject(auth.adminUserId),
++  ]);
++  if (!user || !subject) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  return NextResponse.json({
++    ok: true,
++    staff: { id: user.id, name: user.name, email: user.email, role: user.role, role_label: staffRoleLabel(user.role) },
++    permissions: permissionList(subject),
++  });
++}
 diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
 index dc1c1545..df5d2a36 100644
 --- a/src/app/api/portal/invoices/route.ts
@@ -971,6 +1076,62 @@ index 0b76f05d..6c2d1b88 100644
    });
  
    const mapped = quotes.map((quote) => ({
+diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
+index f9a7b4c7..c76f38f2 100644
+--- a/src/lib/admin-auth.ts
++++ b/src/lib/admin-auth.ts
+@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
+ 
+ import { recordAdminRequest } from "@/lib/audit-log";
+ import { getSessionFromCookie } from "@/lib/auth";
++import { parseBearerToken, verifyAccessToken } from "@/lib/mobile-token";
++import { prisma } from "@/lib/prisma";
+ import { effectivePermissions, permissionForAdminApi } from "@/lib/permissions";
+ import { loadPermissionSubject } from "@/lib/staff-access";
+ 
+@@ -15,13 +17,38 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
+ }
+ 
+ /**
+- * Require a valid admin session (cookie-backed) with an adminUserId.
+- * Returns null when unauthorized.
++ * Staff signed in on the mobile app: a valid access token for an active staff account.
++ * Developer accounts are web-only (the mobile login and refresh refuse them too).
++ */
++async function adminFromBearer(): Promise<AdminAuthSession | null> {
++  const headerStore = await headers();
++  const bearer = parseBearerToken(headerStore.get("authorization"));
++  if (!bearer) return null;
++  const claims = verifyAccessToken(bearer);
++  if (claims?.role !== "admin" || !claims.adminUserId) return null;
++  const user = await prisma.user.findUnique({ where: { id: claims.adminUserId }, select: { isActive: true, role: true } });
++  if (!user?.isActive || user.role === "developer") return null;
++  return {
++    id: `mobile:${claims.jti}`,
++    expiresAt: new Date(claims.exp * 1000),
++    adminUserId: claims.adminUserId,
++    contactId: null,
++    activeCustomerId: null,
++    activeCarrierId: null,
++    portalMode: null,
++    isDeveloperSession: false,
++    activeOrganizationId: null,
++  };
++}
++
++/**
++ * Require a valid admin session with an adminUserId: the web session cookie, or a
++ * mobile staff bearer token. Returns null when unauthorized.
+  */
+ export async function requireAdminAuth(): Promise<AdminAuthSession | null> {
+   const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return null;
+-  return session as AdminAuthSession;
++  if (session?.adminUserId) return session as AdminAuthSession;
++  return adminFromBearer();
+ }
+ 
+ /**
 diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
 index 76b3a6ed..a9825c1b 100644
 --- a/src/lib/carrier-auth.ts
@@ -1403,7 +1564,7 @@ index c88987d5..1f4e3842 100644
      const bytes = await readPrivateCarrierPdf(fileUrl);
      if (!bytes) return null;
 diff --git a/src/middleware.ts b/src/middleware.ts
-index a1e7e7d7..5727155e 100644
+index a1e7e7d7..02ecea28 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
 @@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {
@@ -1415,7 +1576,17 @@ index a1e7e7d7..5727155e 100644
    const { pathname } = request.nextUrl;
    const rawSessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
    const { sessionId, role: embeddedRole } = parseSessionCookieValue(rawSessionCookie);
-@@ -168,6 +168,23 @@ export function middleware(request: NextRequest) {
+@@ -56,7 +56,8 @@ export function middleware(request: NextRequest) {
+ 
+   // ── API auth gates (JSON 401; never redirect) ─────────────────────────────
+   if (pathname.startsWith("/api/admin")) {
+-    if (!sessionId || role !== "admin") return unauthorizedApi();
++    // Web staff session, or a mobile staff bearer token (verified, with permissions, in the route).
++    if (!(sessionId && role === "admin") && !hasBearerAuthorization(request)) return unauthorizedApi();
+     const requestHeaders = new Headers(request.headers);
+     requestHeaders.set("x-admin-path", `${pathname}${request.nextUrl.search}`);
+     requestHeaders.set("x-admin-method", request.method);
+@@ -168,6 +169,23 @@ export function middleware(request: NextRequest) {
    return NextResponse.next();
  }
  
@@ -1425,7 +1596,7 @@ index a1e7e7d7..5727155e 100644
 +  const origin = request.headers.get('origin');
 +  const testCors = process.env.NODE_ENV === 'development' && Boolean(process.env.CF_MOBILE_TEST_SECRET) &&
 +    /^http:\/\/(localhost|127\.0\.0\.1):(8081|8084)$/.test(origin ?? '') &&
-+    ['/api/mobile/', '/api/carriers/', '/api/portal/', '/api/uploads/'].some(prefix => request.nextUrl.pathname.startsWith(prefix));
++    ['/api/mobile/', '/api/carriers/', '/api/portal/', '/api/admin/', '/api/uploads/'].some(prefix => request.nextUrl.pathname.startsWith(prefix));
 +  const response = testCors && request.method === 'OPTIONS' ? new NextResponse(null, { status: 204 }) : handleMiddleware(request);
 +  if (testCors) {
 +    response.headers.set('Access-Control-Allow-Origin', origin!);
@@ -1439,7 +1610,7 @@ index a1e7e7d7..5727155e 100644
  export const config = {
    matcher: [
      "/",
-@@ -185,6 +202,7 @@ export const config = {
+@@ -185,6 +203,7 @@ export const config = {
      "/privacy",
      "/terms",
      "/api/admin",

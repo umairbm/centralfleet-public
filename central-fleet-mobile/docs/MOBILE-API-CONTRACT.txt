@@ -213,3 +213,27 @@ Not implemented for customers yet: estimator/new quote request, card payments,
 statement and invoice PDFs, switch-organization (cookie-only today), live tracking,
 order messages and exceptions.
 
+
+STAFF (ADMIN, DISPATCHER, SALES, ACCOUNTING, MANAGEMENT) - 4 DECEMBER 2026
+Staff sign in through the same /api/mobile/auth/login (account_type "admin").
+The web admin API now also accepts that mobile access token as a Bearer:
+- middleware: /api/admin/* passes a web staff session OR a Bearer header; the
+  route verifies it. x-admin-path/x-admin-method are still set, so
+  requireAdminAuthOrResponse applies the same per-request permission check
+  (permissionForAdminApi + effectivePermissions) and the same audit log.
+- requireAdminAuth: cookie session first; otherwise a valid access token with
+  role admin, for an active user whose role is not developer (developer
+  accounts stay web-only). A disabled account is refused at once.
+- Routes that read the web cookie directly (SMS, email logs/templates,
+  exceptions list, some PDFs/files) still refuse a Bearer (fail closed).
+GET /api/mobile/v1/staff (read-only)
+  { staff: { id, name, email, role, role_label }, permissions: [...] }
+  The app hides screens with these; the server still checks every request.
+Used by the app (all reads):
+  GET /api/admin/counts?module=orders[&carrier_id=]   board counts (no rows)
+  GET /api/admin/orders?page&limit=25&map_coords=0&include_carriers=0
+      [&status=<board column>|late][&q=][&carrier_id=]
+  GET /api/admin/orders/:id?carriers=0   (new optional switch: skips the
+      assignable-carrier list and its compliance lookup; web unchanged)
+  GET /api/admin/carriers?page&limit=25[&search=]
+Not yet on mobile: any staff write (assign carrier, status, dates, notes).

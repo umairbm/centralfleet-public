@@ -48,3 +48,5 @@ yarn-error.*
 *.sql
 *.sql.gz
 *.dump
+/dist-cloudways/
+/central-fleet-demo-cloudways.zip

@@ -531,3 +531,48 @@ PICKUP REPORT CHECKLIST - 3 DECEMBER 2026
   address now shows "the app was started for the PC browser ... run
   start-phone.cmd" (src/features/auth/provider.tsx); the start-local banner
   points phone testers to start-phone.cmd. Typecheck, lint, unit 51/51.
+
+CLIENT DEMO ON CLOUDWAYS - 3 DECEMBER 2026
+- Prepared a demo-only web export (no API address, so only "Explore the demo"
+  with synthetic sample data; no backend, no live calls) in dist-cloudways/
+  plus central-fleet-demo-cloudways.zip (both git-ignored), with an .htaccess
+  that sends app paths to index.html. Checked locally: demo opens, no runtime
+  errors, no requests outside the site. This is a browser demo for review, not
+  an installable app build. Upload to a Cloudways "Custom App" public_html.
+- 4 Dec 2026: demo uploaded to Cloudways (Custom/Simple PHP app, public_html
+  holds only the 5 export entries). Sign-in there stays disabled by decision:
+  Cloudways cannot run the Node + PostgreSQL test server and the live API must
+  not be used. Client sign-in waits for a separate staging server with
+  synthetic data (pending).
+
+STAFF APP - PHASE 1 (READ) - 4 DECEMBER 2026
+Backend (central-fleet-backend-mobile; patch regenerated, 38 files, applies
+to the web checkout with git apply --check):
+- src/lib/admin-auth.ts: requireAdminAuth accepts the mobile staff access
+  token (active, non-developer user), after the web cookie session.
+- src/middleware.ts: /api/admin/* lets a Bearer through to the route checks;
+  local-only test CORS also covers /api/admin/.
+- New GET /api/mobile/v1/staff: name, role, role label, permissions.
+- /api/admin/orders/:id accepts ?carriers=0 (phone skips the carrier list).
+App:
+- Staff tabs: Today, Orders (board), Carriers, More. Shown only for a live
+  staff session; screens hidden by permission (orders.view, carriers.view).
+- Today: six board counts (Unassigned, Dispatched, Awaiting pickup, In
+  transit, Late, Exceptions) from /api/admin/counts, then the first late and
+  unassigned orders; tiles open that board column.
+- Orders: web board columns as chips with counts, search (order #, VIN,
+  customer, city), 25 per page. Order detail: status, open exceptions,
+  customer and carrier with call/email, both stops with call/map, money,
+  notes, latest activity. Read-only; changes stay on the web admin for now.
+- Carriers: search with call; a carrier opens their orders on the board.
+- Files: src/api/staff.ts, src/features/staff/*, (tabs)/board.tsx,
+  (tabs)/carriers.tsx, board/[id].tsx, staff-carriers/[id].tsx.
+Validation (local Docker database, synthetic data, no live requests):
+- npm run test:staff:local 8/8 (permissions per request: dispatcher gets 403
+  on finance and users; carrier/customer/bad tokens refused; disabled staff
+  refused at once). npm run test:staff:browser 6/6 (admin and dispatcher,
+  screenshots _review/staff-*.png). Unit 56/56. Typecheck and lint clean.
+- Regression: carrier 13/13, customer 13/13, backend suite passed.
+Pending (staff): writes from the phone (assign carrier, status and dates,
+notes, request update), quotes/inquiries pricing, finance screens for
+accounting, device testing. Remaining customer items unchanged.

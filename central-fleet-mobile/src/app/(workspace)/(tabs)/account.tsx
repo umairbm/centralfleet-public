@@ -9,18 +9,20 @@ import { apiOrigin, errorMessage, useAuth } from '../../../features/auth/provide
 import { useCarrier } from '../../../features/loads/queries';
 import { useFeatures } from '../../../features/carrier/queries';
 import { useCustomerMe } from '../../../features/customer/queries';
+import { useStaffMe } from '../../../features/staff/queries';
 import { draftStorage } from '../../../storage/drafts';
 import { initials } from '../../../lib/format';
 
 type Item = { icon: IconName; title: string; subtitle: string; href: Href };
-/** "More": everything beyond the main tabs for carriers and customers, plus the account itself. */
+/** "More": everything beyond the main tabs for carriers and customers, plus the account itself (staff: account and support). */
 export default function More() {
-  const auth = useAuth(); const carrier = useCarrier(); const features = useFeatures(); const customer = useCustomerMe();
+  const auth = useAuth(); const carrier = useCarrier(); const features = useFeatures(); const customer = useCustomerMe(); const staff = useStaffMe();
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false); const [unsent, setUnsent] = useState(0);
   const demo = Boolean(auth.session?.demo); const isCarrier = auth.session?.accountType === 'carrier'; const isCustomer = auth.session?.accountType === 'customer';
-  const name = carrier.data?.company_name ?? customer.data?.customer.company_name ?? 'Central Fleet account';
-  const person = carrier.data ? { name: carrier.data.contact_name, email: carrier.data.contact_email } : customer.data ? { name: customer.data.contact.name, email: customer.data.contact.email } : null;
+  const name = carrier.data?.company_name ?? customer.data?.customer.company_name ?? staff.data?.staff.name ?? 'Central Fleet account';
+  const person = carrier.data ? { name: carrier.data.contact_name, email: carrier.data.contact_email } : customer.data ? { name: customer.data.contact.name, email: customer.data.contact.email }
+    : staff.data ? { name: staff.data.staff.role_label, email: staff.data.staff.email } : null;
   const link = (url: string) => { setError(null); void Linking.openURL(url).catch(e => setError(errorMessage(e))); };
   async function askSignOut() {
     if (demo) { void auth.logout(); return; }
@@ -60,7 +62,7 @@ export default function More() {
         <AppText tone="subheading">{name}</AppText>
         {person?.name && <AppText tone="muted">{person.name}</AppText>}
         {person?.email && <AppText tone="caption" selectable>{person.email}</AppText>}
-        <Pill label={`${auth.session?.accountType ?? 'account'} account`} tone="success" />
+        <Pill label={auth.session?.accountType === 'admin' ? 'Staff account' : `${auth.session?.accountType ?? 'account'} account`} tone="success" />
       </View>
     </Card>
 

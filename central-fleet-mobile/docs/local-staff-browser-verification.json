@@ -1,0 +1,12 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "checks": [
+    "Admin sign-in opens the staff home (board counts, late, needs a carrier)",
+    "A board tile opens that column; an order opens with customer, carrier, both stops",
+    "Carrier search and a carrier's orders",
+    "More shows the staff account; carrier and customer tabs are hidden",
+    "Dispatcher sees the board home and never requests finance or staff data",
+    "No runtime errors and no failed API calls"
+  ]
+}

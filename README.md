@@ -53,8 +53,9 @@ What each account sees today:
 - Carrier: Today, Loads, Map, Requests, More (complete; device testing pending).
 - Customer: Today, Orders, Quotes, More (phase 1: orders, quote accept/decline,
   invoices, profile).
-- Admin and dispatcher: sign in to a basic home screen; staff screens are the
-  next phase.
+- Admin and dispatcher (staff): Today, Orders, Carriers, More (phase 1: order
+  board, order details, carrier search; viewing only, changes stay on the web
+  admin). Each person sees only what their web role allows.
 
 ## Run everything with one command
 

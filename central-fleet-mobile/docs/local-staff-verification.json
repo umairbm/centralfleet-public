@@ -1,0 +1,14 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "checks": [
+    "HTTP backend attests to the isolated local Docker database",
+    "Admin and dispatcher logins are recognized as staff accounts",
+    "Staff profile returns the role and the same permissions the web uses (dispatcher: no finance, no users)",
+    "Dispatcher reads the order board with the mobile token (bounded page, board counts)",
+    "Permissions enforced per request: dispatcher refused finance and users (403); admin allowed",
+    "Segregation: no token, a bad token, carrier and customer tokens cannot use the staff API; staff cannot use carrier/customer APIs",
+    "A disabled staff account is refused at once, even with an unexpired token",
+    "Browser preview on 8081 may call the staff API (local development only)"
+  ]
+}
