@@ -1,5 +1,5 @@
 // Demo-mode browser walkthrough of the exported web bundle. No backend, database or credentials:
-// every request must stay on localhost, and demo submissions never leave the page.
+// every request must stay on the demo's own site (localhost, or CF_DEMO_URL), and demo submissions never leave the page.
 // Usage: npm run export:check (or expo export --platform web), npm run preview, then npm run test:demo:browser
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -39,7 +39,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error' && !message.text().includes('404 (File not found)')) errors.push(message.text()); });
   page.on('response', response => { if (response.status() >= 400 && !response.url().endsWith('/favicon.ico')) errors.push(`HTTP ${response.status()} ${response.url()}`); });
-  page.on('request', request => { const host = new URL(request.url()).hostname; if (!['localhost', '127.0.0.1'].includes(host) && !request.url().startsWith('data:') && !request.url().startsWith('blob:')) remote.push(request.url()); });
+  page.on('request', request => { const host = new URL(request.url()).hostname; if (!['localhost', '127.0.0.1', new URL(origin).hostname].includes(host) && !request.url().startsWith('data:') && !request.url().startsWith('blob:')) remote.push(request.url()); });
 
   await page.goto(origin + '/login', { waitUntil: 'networkidle0' }); await text('Explore the demo'); await shot('01-login');
   await click('Show password'); await page.waitForSelector('[aria-label="Hide password"]'); pass('Login renders with a password visibility toggle');
@@ -128,6 +128,47 @@ try {
 
   await text('About this app'); await shot('21-account');
   await click('Leave demo'); await page.waitForSelector('[aria-label="Email address"]'); pass('More shows support/about and leaving the demo returns to login');
+
+  // Customer (dealership) demo: sample orders, quotes and invoices; every action is a demo preview.
+  await page.locator('[role="radio"][aria-label="Customer"]').click(); await click('Explore the demo');
+  await text('Demo dealership'); await text('Prices ready for you'); await shot('22-customer-home');
+  await page.locator('[role="button"][aria-label^="Open order DEMO-2051,"]').click(); await text('Your vehicle is on its way'); await text('Questions and changes');
+  await page.locator('[role="button"][aria-label^="Messages"]').click(); await text('Sample reply');
+  await page.type('textarea[aria-label="Your message"]', 'Demo question'); await click('Send message'); await text('Demo preview only'); await shot('23-customer-messages');
+  await page.goBack(); await page.goBack();
+  pass('Customer demo: home, order detail and messages from sample data; sending stays on the phone');
+  await tab('Quotes'); await page.locator('[role="button"][aria-label^="Open quote DEMO-Q-311,"]').click(); await text('Accept $890.00');
+  await click('Accept $890.00'); await page.locator('[data-testid="confirm-dialog"] [role="button"][aria-label="Accept quote"]').click(); await text('Demo preview only'); await shot('24-customer-quote');
+  await page.goBack();
+  await tab('More'); await click('Invoices, What is owed, overdue and paid'); await page.locator('[role="button"][aria-label^="Invoice DEMO-INV-1031,"]').click();
+  await text('HST 13%'); await click('Open invoice PDF'); await text('Demo preview: the invoice PDF'); await shot('25-customer-invoice');
+  await page.goBack(); await page.goBack();
+  pass('Customer demo: quote acceptance and invoice PDF are demo previews; invoice shows tax');
+  await tab('Today'); await click('Request transport'); await text('Saved addresses');
+  await page.locator('[role="tab"][aria-label="Main lot · Demo"]').click();
+  const deliveryChips = await page.$$('[role="tab"][aria-label="Montréal store · Demo"]'); assert.equal(deliveryChips.length, 2); await deliveryChips[1].click();
+  await page.type('input[aria-label="VIN"]', '1HGCM82633A004352');
+  await page.type('input[aria-label="Year"]', '2021'); await page.type('input[aria-label="Make"]', 'Honda'); await page.type('input[aria-label="Model"]', 'Accord');
+  await page.locator('[role="tab"][aria-label="Sedan"]').click(); await page.locator('[role="radio"][aria-label="Not required"]').click();
+  await click('Check price'); await text('$425.00');
+  await click('Book for $425.00'); await page.locator('[data-testid="confirm-dialog"] [role="button"][aria-label="Book now"]').click();
+  await text('Demo only'); await text('Nothing was sent.'); await shot('26-customer-book');
+  pass('Customer demo: request transport with saved addresses and a sample price; booking sends nothing');
+  await tab('More'); await click('Leave demo'); await page.waitForSelector('[aria-label="Email address"]');
+
+  // Staff (admin) demo: sample board and carriers, read-only like the staff app.
+  await page.locator('[role="radio"][aria-label="Admin"]').click(); await click('Explore the demo');
+  await text('Demo staff workspace'); await text('Administrator'); await text('DEMO-3106'); await shot('27-admin-home');
+  await click('3 In transit. Show orders'); await page.locator('[data-testid="board-list"] [role="button"][aria-label^="Open order DEMO-3105,"]').click();
+  await text('Maple Transport · Demo'); await text('Sample note'); await shot('28-admin-order');
+  await page.goBack();
+  pass('Admin demo: board counts, late orders and order detail from sample data');
+  await tab('Carriers'); await page.waitForSelector('input[aria-label="Search carriers by name, city, phone, DOT or MC"]'); await text('Lakehead Carriers · Demo');
+  await page.type('input[aria-label="Search carriers by name, city, phone, DOT or MC"]', 'Rive'); await click('Open carrier Rive-Sud Auto Transport · Demo');
+  await page.waitForSelector('[data-testid="carrier-orders"]'); await text('DEMO-3106'); await shot('29-admin-carrier');
+  await page.goBack();
+  await tab('More'); await click('Leave demo'); await page.waitForSelector('[aria-label="Email address"]');
+  pass('Admin demo: carrier search and the orders of one carrier; leaving returns to login');
 
   assert.deepEqual(remote, [], 'Demo must not contact any remote host');
   assert.deepEqual(errors, [], 'No browser runtime errors');

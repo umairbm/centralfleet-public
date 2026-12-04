@@ -759,3 +759,34 @@ Scope: no live requests or writes; writes only to the new local copy.
   cloudways-demo rebuilt (a53c150: .htaccess, _expo, assets, favicon.ico,
   index.html, index.php, metadata.json); local demo test 15/15. Whether
   Cloudways routes /login to index.php is to be confirmed on the live site.
+- Live re-check after the user pulled a53c150 (4 Dec, 15:46 server time): all 7
+  files present; "/", /login and /orders/123 answer 200 through index.php with
+  "no-cache, must-revalidate" (Varnish MISS); build entry-d65ff092 matches the
+  local build; favicon 200; /README.md now returns the app page, /.git 403.
+  Full test:demo:browser against the live URL: 15/15 (the test now also counts
+  CF_DEMO_URL's own host as local, so only requests leaving that site fail it).
+  Demo only: no sign-in on Cloudways, no backend, no database.
+
+DEMO FOR CUSTOMER AND ADMIN - 4 DECEMBER 2026 (NIGHT)
+Request: let the client see carrier, customer and admin on Cloudways (demo only,
+no sign-in there).
+- Login screen: a "Demo as" choice (Carrier / Customer / Admin) above "Explore
+  the demo" (default Carrier, so the old flow is unchanged). auth.demo(type)
+  opens a demo session of that account type (session key demo-<type>).
+- src/features/customer/demo.ts: synthetic dealership (2 dealerships), 8 orders
+  in every state incl. late and on hold, 5 quotes, messages, a resolved change
+  request, 3 invoices with HST, 2 saved addresses, sample lane prices.
+  src/features/staff/demo.ts: synthetic staff member (Administrator), 11 board
+  orders, 4 carriers; board stages follow the web rules (admin-order-board.ts:
+  dispatched vs awaiting pickup by carrier acknowledgement, exceptions, late).
+  No real names, addresses, VINs or emails (example.invalid, 555 numbers).
+- Customer and staff queries now answer from that sample data in a demo session
+  (same pattern as the carrier queries); staff tabs and the customer/staff
+  Today screens show in demo with a "Nothing you do here is sent" notice.
+  Writes stay demo previews (useCarrierWrite short-circuit). Booking: sample
+  price on the device, booking shows "Demo only / Nothing was sent". Invoice
+  PDF, order documents, VIN look-up and dealership switch show a demo message.
+- test:demo:browser extended to 20 checks (5 new: customer home/order/messages,
+  quote accept + invoice, booking, admin board/order, admin carriers); 20/20 on
+  the local export; typecheck, lint, unit 65/65.
+- cloudways-demo branch rebuilt (dbaac31). Push and Cloudways Pull pending (user).

@@ -17,10 +17,11 @@ const words = (value: string | null) => value ? value.replace(/_/g, ' ').replace
 /** One order as the customer sees it on the web portal: status, vehicle, both stops, price and documents. */
 export default function OrderDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { api } = useAuth(); const detail = useCustomerOrder(id);
+  const { api, session } = useAuth(); const detail = useCustomerOrder(id);
   const [error, setError] = useState<string | null>(null); const [opening, setOpening] = useState<number | null>(null);
   function call(phone: string) { setError(null); void Linking.openURL('tel:' + phone.replace(/[^+\d]/g, '')).catch(e => setError(errorMessage(e))); }
   async function open(doc: OrderDocument) {
+    if (session?.demo) { setError('Demo preview: documents open when you sign in.'); return; }
     if (!api || opening !== null) return;
     setError(null); setOpening(doc.id);
     try { await openFile(api, customerDocumentPath(doc.file_url), { filename: doc.filename, label: documentTypeLabel(doc.document_type) }); }

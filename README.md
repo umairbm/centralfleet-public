@@ -145,7 +145,8 @@ Azure database, and the app is built with `EXPO_PUBLIC_API_BASE_URL=https://cent
 
 ## Cloudways demo (Git)
 
-Cloudways shows only the browser demo ("Explore the demo", sample data). It
+Cloudways shows only the browser demo ("Explore the demo", sample data; choose
+Carrier, Customer or Admin above the button). It
 pulls the branch `cloudways-demo`, which holds only the built files, never the
 source code. Never point Cloudways at the `umair` branch.
 

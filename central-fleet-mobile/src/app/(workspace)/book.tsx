@@ -8,6 +8,7 @@ import { colors } from '../../design/theme';
 import { errorMessage, useAuth } from '../../features/auth/provider';
 import { useIsOnline } from '../../features/loads/queries';
 import { useCustomerHome, useCustomerWrite, useSavedLocations } from '../../features/customer/queries';
+import { demoPricePreview } from '../../features/customer/demo';
 import { FilterChips } from '../../features/customer/components';
 import { appendFile, fileSize, pickFile, type PickedFile } from '../../features/carrier/pick-file';
 import {
@@ -94,7 +95,9 @@ export default function Book() {
     try {
       // One small request per vehicle type (usually one), only when asked: never on every keystroke.
       for (const type of counts.keys()) {
-        answers.set(type, await api!.write('POST', '/api/portal/quote-preview', { pickup_city: form.pickup.city.trim(), delivery_city: form.delivery.city.trim(), vehicle_type: type }));
+        // Demo: a sample price on the device; nothing is sent.
+        answers.set(type, session?.demo ? demoPricePreview(form.pickup.city, form.delivery.city, type)
+          : await api!.write('POST', '/api/portal/quote-preview', { pickup_city: form.pickup.city.trim(), delivery_city: form.delivery.city.trim(), vehicle_type: type }));
       }
       setPreview({ key, result: combinePreviews(counts, answers) });
     } catch (e) { setPriceError(errorMessage(e)); } finally { setPricing(false); }
@@ -119,7 +122,7 @@ export default function Book() {
     if (result) setOutcome(result);
   }
 
-  if (session?.accountType !== 'customer' || session.demo) return <View style={styles.page}><Notice tone="info" message="Requesting transport is available to signed-in customer accounts." /></View>;
+  if (session?.accountType !== 'customer') return <View style={styles.page}><Notice tone="info" message="Requesting transport is available to customer accounts." /></View>;
   if (outcome) return <Done outcome={outcome} demo={submit.demo} />;
   if (home.isPending) return <ScrollView contentContainerStyle={styles.page}><CardSkeleton /><CardSkeleton /></ScrollView>;
 
@@ -228,10 +231,11 @@ function StopFields({ title, number, stop, attempted, locations, onChange }: {
 }
 
 function VehicleFields({ index, vehicle, attempted, onChange, onRemove }: { index: number; vehicle: VehicleForm; attempted: boolean; onChange(patch: Partial<VehicleForm>): void; onRemove?: () => void }) {
-  const { api } = useAuth(); const [decoding, setDecoding] = useState(false); const [note, setNote] = useState<string | null>(null);
+  const { api, session } = useAuth(); const [decoding, setDecoding] = useState(false); const [note, setNote] = useState<string | null>(null);
   const errors = attempted ? vehicleErrors(vehicle) : {};
   const vin = sanitizeVin(vehicle.vin);
   async function decode() {
+    if (session?.demo && vin.length === 17) { setNote('Demo preview: VIN look-up works when you sign in. Enter the details below.'); return; }
     if (!api || vin.length !== 17 || decoding) return;
     setDecoding(true); setNote(null);
     try {

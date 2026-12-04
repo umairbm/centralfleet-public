@@ -3,7 +3,8 @@ import { Redirect } from 'expo-router';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, Field, IconButton, Notice, TextField, styles } from '../components/ui';
+import { AppText, Button, Card, Field, IconButton, Notice, Segmented, TextField, styles } from '../components/ui';
+import type { AccountType } from '../api/contracts';
 import { colors, radius } from '../design/theme';
 import { errorMessage, useAuth } from '../features/auth/provider';
 
@@ -11,6 +12,7 @@ export default function Login() {
   const auth = useAuth();
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const [demoAs, setDemoAs] = useState<AccountType>('carrier');
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   async function submit() {
     if (!email.trim() || !password) { setError('Enter your email address and password.'); return; }
@@ -48,8 +50,10 @@ export default function Login() {
         <Button title="Sign in" onPress={() => void submit()} busy={busy} disabled={!auth.api} />
       </Card>
       <View style={[styles.row, { gap: 10 }]}><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /><AppText tone="caption">or</AppText><View style={{ flex: 1, height: 1, backgroundColor: colors.border }} /></View>
-      <Button title="Explore the demo" variant="ghost" icon="play-circle-outline" onPress={auth.demo} disabled={busy} />
+      <Segmented<AccountType> label="Demo as" value={demoAs} onChange={setDemoAs} disabled={busy}
+        options={[{ value: 'carrier', label: 'Carrier' }, { value: 'customer', label: 'Customer' }, { value: 'admin', label: 'Admin' }]} />
+      <Button title="Explore the demo" variant="ghost" icon="play-circle-outline" onPress={() => auth.demo(demoAs)} disabled={busy} />
       {auth.error && <Button title={auth.cleanupPending ? 'Retry sign-out cleanup' : 'Retry saved session'} secondary icon="refresh" onPress={() => void (auth.cleanupPending ? auth.logout() : auth.retryRestore())} disabled={busy} />}
-      <AppText tone="caption" style={{ textAlign: 'center' }}>The demo uses sample loads and sends nothing. Sign in with your existing Central Fleet carrier account.</AppText>
+      <AppText tone="caption" style={{ textAlign: 'center' }}>The demo uses sample data and sends nothing. Choose carrier, customer or admin to see the screens of that account. Sign in with your existing Central Fleet account.</AppText>
     </ScrollView></KeyboardAvoidingView></SafeAreaView>;
 }

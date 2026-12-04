@@ -126,7 +126,8 @@ TRY IT
 Open a terminal in this directory:
   npm install
   npm start
-Choose "Explore the demo" in the app. No login or database connection needed.
+Choose Carrier, Customer or Admin, then "Explore the demo". No login or database
+connection needed; sample data only and nothing is sent.
 Because expo-dev-client is included, Metro defaults to development builds.
 For a compatible installed Expo Go version, use: npx expo start --go
 For the browser preview: npm run web

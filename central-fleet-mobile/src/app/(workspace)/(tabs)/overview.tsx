@@ -15,8 +15,8 @@ import { StaffHome } from '../../../features/staff/home';
 
 export default function Overview() {
   const { session } = useAuth();
-  if (session?.accountType === 'customer' && !session.demo) return <CustomerHome />;
-  if (session?.accountType === 'admin' && !session.demo) return <StaffHome />;
+  if (session?.accountType === 'customer') return <CustomerHome />;
+  if (session?.accountType === 'admin') return <StaffHome />;
   return <CarrierOverview />;
 }
 

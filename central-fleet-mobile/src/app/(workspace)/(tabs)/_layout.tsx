@@ -18,8 +18,8 @@ export default function TabLayout() {
   const insets = useSafeAreaInsets();
   const carrierOnly = session?.accountType === 'carrier' ? undefined : null;
   const customerOnly = session?.accountType === 'customer' ? undefined : null;
-  // Staff tabs need a live staff session (the demo is a carrier workspace). The server checks every permission.
-  const staffOnly = session?.accountType === 'admin' && !session.demo ? undefined : null;
+  // Staff tabs: a staff session or the staff demo. The server checks every permission.
+  const staffOnly = session?.accountType === 'admin' ? undefined : null;
   return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.deep, tabBarInactiveTintColor: colors.subtle,
     // Item = 5px padding + 24px icon + 16px label + 5px padding. Earlier fixed heights left ~6px for labels, clipping them.
     tabBarStyle: { backgroundColor: '#fff', borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },

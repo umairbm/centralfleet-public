@@ -2,6 +2,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
+import { useAuth } from '../auth/provider';
 import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
@@ -13,7 +14,7 @@ const showBoard = (stage: BoardStage) => router.push({ pathname: '/(workspace)/(
 
 /** Staff "Today": the order board counts and what needs attention first (late, then unassigned). Four small requests. */
 export function StaffHome() {
-  const me = useStaffMe(); const online = useIsOnline();
+  const me = useStaffMe(); const online = useIsOnline(); const demo = Boolean(useAuth().session?.demo);
   const orders = can(me.data, 'orders.view');
   const counts = useBoardCounts(); const late = useBoardGlance('late', 3); const unassigned = useBoardGlance('needs_carrier', 3);
   const c = counts.data;
@@ -31,7 +32,8 @@ export function StaffHome() {
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={counts.isRefetching || late.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
       <ScreenHeader eyebrow="Central Fleet · Staff" title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} subtitle={me.data?.staff.role_label ?? ' '} />
-      {!online && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
+      {demo && <Notice tone="info" message="Demo staff workspace · Sample orders and carriers. Nothing you do here is sent." />}
+      {!online && !demo && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
       {me.isError && <><Notice error message="Could not load your staff account. Check your connection and try again." /><Button title="Try again" secondary icon="refresh" onPress={refresh} /></>}
       {me.isPending && <><CardSkeleton /><CardSkeleton /></>}
 

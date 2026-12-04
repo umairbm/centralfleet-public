@@ -2,6 +2,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
+import { useAuth } from '../auth/provider';
 import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
@@ -13,7 +14,7 @@ import { OrderCard } from './components';
  * One request (/api/mobile/v1/customer/home); the Orders and Quotes tabs load their lists only when opened.
  */
 export function CustomerHome() {
-  const home = useCustomerHome(); const online = useIsOnline();
+  const home = useCustomerHome(); const online = useIsOnline(); const demo = Boolean(useAuth().session?.demo);
   const h = home.data;
   const firstName = h?.contact_name?.split(' ')[0];
   const companies = h?.organizations ?? [];
@@ -31,7 +32,8 @@ export function CustomerHome() {
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={() => void home.refetch()} tintColor={colors.brand} />}>
       <ScreenHeader eyebrow="Central Fleet" title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
         subtitle={companies.length > 1 ? `${activeCompany ?? 'Your dealerships'} · ${companies.length} dealerships` : activeCompany ?? ' '} />
-      {!online && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
+      {demo && <Notice tone="info" message="Demo dealership · Sample orders, quotes and invoices. Nothing you do here is sent." />}
+      {!online && !demo && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
 
       <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
         <AppText tone="label" style={{ color: colors.onDeep }}>Your vehicles at a glance</AppText>

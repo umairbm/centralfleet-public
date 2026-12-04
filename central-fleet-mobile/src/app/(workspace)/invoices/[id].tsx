@@ -12,9 +12,10 @@ import { formatDay, place, vehicleTitle } from '../../../lib/format';
 /** One invoice: amounts with tax, what is still owed, the order it is for, and the invoice PDF. */
 export default function InvoiceDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { api } = useAuth(); const detail = useInvoice(id);
+  const { api, session } = useAuth(); const detail = useInvoice(id);
   const [opening, setOpening] = useState(false); const [error, setError] = useState<string | null>(null);
   async function openPdf() {
+    if (session?.demo) { setError('Demo preview: the invoice PDF opens when you sign in.'); return; }
     if (!api || opening) return;
     setOpening(true); setError(null);
     // The same PDF as the web portal: Zoho Books' copy when the invoice is in Zoho, otherwise the app's render.

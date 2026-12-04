@@ -7,34 +7,36 @@ import {
 import type { SavedLocation } from './booking';
 import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
+import * as demo from './demo';
 
 const enc = encodeURIComponent;
 /** Lists on the phone show the newest 50; older history stays on the web portal. */
 export const CUSTOMER_LIST_LIMIT = 50;
 
-/** Account-scoped query for customer accounts only (never cached across sign-ins). */
-function useCustomerQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, options: { enabled?: boolean; staleTime?: number } = {}) {
+/** Account-scoped query for customer accounts only (never cached across sign-ins). The demo answers with sample data. */
+function useCustomerQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number } = {}) {
   const { session, api } = useAuth();
   return useQuery({
-    queryKey: [session?.key, 'customer', ...key], enabled: session?.accountType === 'customer' && !session.demo && Boolean(api) && (options.enabled ?? true),
-    staleTime: options.staleTime, queryFn: ({ signal }) => run(api!, signal),
+    queryKey: [session?.key, 'customer', ...key], enabled: session?.accountType === 'customer' && (session.demo || Boolean(api)) && (options.enabled ?? true),
+    staleTime: options.staleTime, queryFn: ({ signal }) => session?.demo ? Promise.resolve(sample()) : run(api!, signal),
   });
 }
 
 /** The person, their dealership and every dealership they can see. Rarely changes. */
-export const useCustomerMe = () => useCustomerQuery<CustomerMe>(['me'], (api, signal) => api.get('/api/portal/me', signal), { staleTime: 5 * 60_000 });
+export const useCustomerMe = () => useCustomerQuery<CustomerMe>(['me'], (api, signal) => api.get('/api/portal/me', signal), () => demo.demoCustomerMe, { staleTime: 5 * 60_000 });
 /** Four counts (database counts, no rows): waiting for a carrier, in transit, late, delivered. */
-export const useOrderCounts = () => useCustomerQuery<OrderCounts>(['counts'], async (api, signal) => (await api.get<{ counts: OrderCounts }>('/api/portal/dashboard/counts', signal)).counts);
+export const useOrderCounts = () => useCustomerQuery<OrderCounts>(['counts'], async (api, signal) => (await api.get<{ counts: OrderCounts }>('/api/portal/dashboard/counts', signal)).counts, demo.demoCounts);
 
 /** The whole "Today" screen (counts, quotes waiting, latest orders, dealerships) in one request. */
-export const useCustomerHome = () => useCustomerQuery<CustomerHomeSummary>(['home'], (api, signal) => api.get('/api/mobile/v1/customer/home', signal), { staleTime: 30_000 });
+export const useCustomerHome = () => useCustomerQuery<CustomerHomeSummary>(['home'], (api, signal) => api.get('/api/mobile/v1/customer/home', signal), demo.demoHome, { staleTime: 30_000 });
 
 export function useCustomerOrders(filter: OrderFilter) {
   const { session, api } = useAuth();
   const query = useInfiniteQuery({
-    queryKey: [session?.key, 'customer', 'orders', filter], enabled: session?.accountType === 'customer' && !session.demo && Boolean(api),
+    queryKey: [session?.key, 'customer', 'orders', filter], enabled: session?.accountType === 'customer' && (session.demo || Boolean(api)),
     initialPageParam: 1,
     queryFn: async ({ signal, pageParam }): Promise<OrderPage> => {
+      if (session?.demo) return demo.demoOrderPage(filter);
       const page = await api!.get<OrderPage>(orderQuery(filter, pageParam), signal);
       if (!Array.isArray(page.orders)) throw new Error('Unexpected orders response.');
       return page;
@@ -44,27 +46,27 @@ export function useCustomerOrders(filter: OrderFilter) {
   const pages = query.data?.pages;
   return { ...query, total: pages?.[0]?.total, data: pages ? [...new Map(pages.flatMap(page => page.orders).map(order => [order.id, order])).values()] : undefined };
 }
-export const useCustomerOrder = (id: string) => useCustomerQuery<OrderDetail>(['order', id], (api, signal) => api.get('/api/portal/orders/' + enc(id), signal), { enabled: Boolean(id) });
+export const useCustomerOrder = (id: string) => useCustomerQuery<OrderDetail>(['order', id], (api, signal) => api.get('/api/portal/orders/' + enc(id), signal), () => demo.demoOrder(id), { enabled: Boolean(id) });
 
 export const useCustomerQuotes = (status: QuoteFilter) => useCustomerQuery<CustomerQuote[]>(['quotes', status],
-  async (api, signal) => (await api.get<{ quotes: CustomerQuote[] }>(`/api/portal/quotes?status=${status}&limit=${CUSTOMER_LIST_LIMIT}`, signal)).quotes ?? []);
+  async (api, signal) => (await api.get<{ quotes: CustomerQuote[] }>(`/api/portal/quotes?status=${status}&limit=${CUSTOMER_LIST_LIMIT}`, signal)).quotes ?? [], () => demo.demoQuoteList(status));
 export const useCustomerQuote = (id: string) => useCustomerQuery<CustomerQuote>(['quote', id],
-  async (api, signal) => (await api.get<{ quote: CustomerQuote }>('/api/portal/quotes/' + enc(id), signal)).quote, { enabled: Boolean(id) });
+  async (api, signal) => (await api.get<{ quote: CustomerQuote }>('/api/portal/quotes/' + enc(id), signal)).quote, () => demo.demoQuote(id), { enabled: Boolean(id) });
 
 /** Messages and change requests load only when their screen is opened, never with the order itself. */
 export const useOrderMessages = (id: string) => useCustomerQuery<OrderMessage[]>(['messages', id],
-  async (api, signal) => (await api.get<{ messages: OrderMessage[] }>(`/api/portal/orders/${enc(id)}/messages`, signal)).messages ?? [], { enabled: Boolean(id) });
+  async (api, signal) => (await api.get<{ messages: OrderMessage[] }>(`/api/portal/orders/${enc(id)}/messages`, signal)).messages ?? [], () => demo.demoMessages(id), { enabled: Boolean(id) });
 export const useOrderRequests = (id: string) => useCustomerQuery<CustomerRequest[]>(['requests', id],
-  async (api, signal) => (await api.get<{ exceptions: CustomerRequest[] }>(`/api/portal/orders/${enc(id)}/exceptions`, signal)).exceptions ?? [], { enabled: Boolean(id) });
+  async (api, signal) => (await api.get<{ exceptions: CustomerRequest[] }>(`/api/portal/orders/${enc(id)}/exceptions`, signal)).exceptions ?? [], () => demo.demoRequests(id), { enabled: Boolean(id) });
 
-export const useInvoice = (id: string) => useCustomerQuery<InvoiceDetail>(['invoice', id], (api, signal) => api.get('/api/portal/invoices/' + enc(id), signal), { enabled: Boolean(id) });
+export const useInvoice = (id: string) => useCustomerQuery<InvoiceDetail>(['invoice', id], (api, signal) => api.get('/api/portal/invoices/' + enc(id), signal), () => demo.demoInvoice(id), { enabled: Boolean(id) });
 /** Saved pickup/delivery addresses of one dealership (the web's address book). */
 export const useSavedLocations = (organizationId: string) => useCustomerQuery<SavedLocation[]>(['locations', organizationId],
   async (api, signal) => (await api.get<{ locations: SavedLocation[] }>('/api/portal/locations?org_id=' + enc(organizationId), signal)).locations ?? [],
-  { enabled: Boolean(organizationId), staleTime: 5 * 60_000 });
+  () => demo.demoLocations(organizationId), { enabled: Boolean(organizationId), staleTime: 5 * 60_000 });
 
 export const useInvoices = () => useCustomerQuery<Invoice[]>(['invoices'],
-  async (api, signal) => (await api.get<{ invoices: Invoice[] }>(`/api/portal/invoices?limit=${CUSTOMER_LIST_LIMIT}`, signal)).invoices ?? []);
+  async (api, signal) => (await api.get<{ invoices: Invoice[] }>(`/api/portal/invoices?limit=${CUSTOMER_LIST_LIMIT}`, signal)).invoices ?? [], () => demo.demoInvoices);
 
 /** One customer write: sent once, never replayed; refreshes the listed customer data (and the home summary) afterwards. */
 export function useCustomerWrite<I, O = unknown>(options: Omit<Parameters<typeof useCarrierWrite<I, O>>[0], 'account' | 'invalidate'> & { invalidate?: QueryKey[] }) {

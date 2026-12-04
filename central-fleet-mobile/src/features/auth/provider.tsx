@@ -12,7 +12,8 @@ type Session = { key: string; accountType: AccountType; demo: boolean };
 type Auth = {
   session: Session | null; ready: boolean; error: string | null; api: ApiClient | null;
   configError: string | null; cleanupPending: boolean; login(email: string, password: string): Promise<void>;
-  demo(): void; logout(): Promise<void>; retryRestore(): Promise<void>;
+  /** Sample workspace for one account type: sample data only, nothing is sent. */
+  demo(accountType?: AccountType): void; logout(): Promise<void>; retryRestore(): Promise<void>;
   /** Customer: make another of the person's dealerships the active one (new tokens, empty cache). */
   switchOrganization(organizationId: string): Promise<void>;
 };
@@ -84,13 +85,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setError(null); setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
     },
     async switchOrganization(organizationId) {
-      if (!api || session?.accountType !== 'customer' || session.demo) throw new Error('Only customer accounts can switch dealership.');
+      if (session?.demo) throw new Error('Demo preview only. Switching dealership works when you sign in.');
+      if (!api || session?.accountType !== 'customer') throw new Error('Only customer accounts can switch dealership.');
       // Nothing from the previous dealership may stay on screen or in the cache.
       await queryClient.cancelQueries(); queryClient.clear();
       try { await api.switchOrganization(organizationId); }
       finally { if (api.accountType === 'customer') setSession({ key: `live-${Date.now()}`, accountType: 'customer', demo: false }); }
     },
-    demo() { queryClient.clear(); setError(null); setSession({ key: 'demo', accountType: 'carrier', demo: true }); },
+    demo(accountType = 'carrier') { queryClient.clear(); setError(null); setSession({ key: 'demo-' + accountType, accountType, demo: true }); },
     async logout() {
       const wasDemo = session?.demo;
       await queryClient.cancelQueries(); queryClient.clear(); setSession(null); setError(null);
