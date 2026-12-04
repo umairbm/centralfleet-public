@@ -736,3 +736,14 @@ Scope: no live requests or writes; writes only to the new local copy.
   fallback: test:demo:browser 15/15, no remote requests. Not uploaded by me;
   the user uploads it over SSH/SFTP. Cloudways stays demo-only: it cannot run
   the backend and must not reach the PC's database.
+- Cloudways public_html had the whole repository in it (source, backend patch,
+  plan, README; no database, .env or real passwords), apparently from Cloudways
+  "Deployment via Git" on the main branch. The user removed those files over
+  SSH. New way to deploy by Git without source code:
+  npm run cloudways:branch (scripts/cloudways-branch.mjs) builds the demo with no
+  server address, checks for a baked-in address, and commits ONLY .htaccess,
+  _expo, assets, index.html and metadata.json to the orphan branch
+  cloudways-demo (temporary worktree; the working folder is not touched).
+  .htaccess now comes from deploy/cloudways.htaccess and also answers 404 for
+  hidden paths such as /.git. Branch created locally (3516c7f, 64 files); push
+  and the Cloudways Git setup (branch cloudways-demo, deploy key) are the user's.

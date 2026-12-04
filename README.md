@@ -133,6 +133,20 @@ Later, going live needs no data move: the mobile API routes (see
 `backend-integration/`) are added to the live website, which already uses the
 Azure database, and the app is built with `EXPO_PUBLIC_API_BASE_URL=https://centralfleet.ca`.
 
+## Cloudways demo (Git)
+
+Cloudways shows only the browser demo ("Explore the demo", sample data). It
+pulls the branch `cloudways-demo`, which holds only the built files, never the
+source code. Never point Cloudways at the `umair` branch.
+
+```
+cd central-fleet-mobile
+npm run cloudways:branch
+git push origin cloudways-demo
+```
+
+Then in Cloudways: Application, Deployment via Git, Pull.
+
 Plain `npm start` alone runs the app without the test server: only
 "Explore the demo" works there, because it does not know the server address.
 

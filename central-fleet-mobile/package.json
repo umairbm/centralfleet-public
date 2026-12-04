@@ -59,6 +59,7 @@
     "dev:real:phone": "node scripts/dev-local.mjs --real --phone",
     "backend:real": "node scripts/local-backend.mjs real-init --fresh",
     "backend:real:serve": "node scripts/local-backend.mjs real-serve",
+    "cloudways:branch": "node scripts/cloudways-branch.mjs",
     "backend:accounts": "node scripts/local-backend.mjs accounts",
     "backend:compare": "node scripts/local-backend.mjs compare",
     "test:backend": "node scripts/test-local-backend.mjs",
