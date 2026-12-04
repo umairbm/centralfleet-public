@@ -10,8 +10,18 @@ npm start
 ```
 
 Server which will run Sign in
-
 npm run dev:local
+
+
+
+Aage se har update par
+PC par:
+cd "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+npm run cloudways:branch
+git push origin cloudways-demo
+
+
+
 
 
 

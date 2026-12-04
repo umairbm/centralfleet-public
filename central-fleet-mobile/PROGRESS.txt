@@ -747,3 +747,15 @@ Scope: no live requests or writes; writes only to the new local copy.
   .htaccess now comes from deploy/cloudways.htaccess and also answers 404 for
   hidden paths such as /.git. Branch created locally (3516c7f, 64 files); push
   and the Cloudways Git setup (branch cloudways-demo, deploy key) are the user's.
+- Live check of https://phpstack-1674713-6819588.cloudwaysapps.com after the
+  user switched Cloudways to the cloudways-demo files: new build served
+  (entry-c9815e73), demo opens, Loads/Map/Requests/More open, no requests
+  outside the site; README/patch/source now 404, /.git and /.htaccess 403.
+  Found: Varnish still served the 20-hour-old home page (Purge needed); nginx
+  ignores the .htaccess rewrite (app paths such as /login give 404) and sends
+  .html with a one-year browser cache; /favicon.ico missing. Added
+  deploy/cloudways-index.php (serves index.html with no-cache; Cloudways hands
+  "/" and unknown paths to index.php) and web.favicon in app.json. Branch
+  cloudways-demo rebuilt (a53c150: .htaccess, _expo, assets, favicon.ico,
+  index.html, index.php, metadata.json); local demo test 15/15. Whether
+  Cloudways routes /login to index.php is to be confirmed on the live site.

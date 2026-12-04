@@ -27,13 +27,14 @@ const env = { ...process.env };
 delete env.EXPO_PUBLIC_API_BASE_URL;
 run(process.execPath, [join(mobile, 'node_modules/expo/bin/cli'), 'export', '--platform', 'web', '--output-dir', 'dist-cloudways', '--clear'], { cwd: mobile, env });
 copyFileSync(join(mobile, 'deploy/cloudways.htaccess'), join(dist, '.htaccess'));
+copyFileSync(join(mobile, 'deploy/cloudways-index.php'), join(dist, 'index.php'));
 const bundles = join(dist, '_expo/static/js/web');
 for (const name of readdirSync(bundles)) {
   if (/https?:\/\/(127\.0\.0\.1|localhost|192\.168\.|10\.)[^"']*:30\d\d|centralfleet\.ca\/api/.test(readFileSync(join(bundles, name), 'utf8'))) {
     throw new Error('Stopped: the build contains a server address. Unset EXPO_PUBLIC_API_BASE_URL and run again.');
   }
 }
-const expected = ['.htaccess', '_expo', 'assets', 'index.html', 'metadata.json'];
+const expected = ['.htaccess', '_expo', 'assets', 'favicon.ico', 'index.html', 'index.php', 'metadata.json'];
 const built = readdirSync(dist).sort();
 if (JSON.stringify(built) !== JSON.stringify([...expected].sort())) throw new Error('Stopped: unexpected files in dist-cloudways: ' + built.join(', '));
 
