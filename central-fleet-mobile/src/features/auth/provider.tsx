@@ -13,6 +13,8 @@ type Auth = {
   session: Session | null; ready: boolean; error: string | null; api: ApiClient | null;
   configError: string | null; cleanupPending: boolean; login(email: string, password: string): Promise<void>;
   demo(): void; logout(): Promise<void>; retryRestore(): Promise<void>;
+  /** Customer: make another of the person's dealerships the active one (new tokens, empty cache). */
+  switchOrganization(organizationId: string): Promise<void>;
 };
 const Context = createContext<Auth | null>(null);
 export function useAuth() { const value = useContext(Context); if (!value) throw new Error('AuthProvider missing'); return value; }
@@ -25,7 +27,9 @@ export const errorMessage = (error: unknown) => error instanceof Error ? phoneHi
 const config = (() => {
   try {
     const raw = process.env.EXPO_PUBLIC_API_BASE_URL;
-    if (!raw) return { url: null, error: 'Live sign-in is not configured yet. You can explore the demo.' };
+    if (!raw) return { url: null, error: __DEV__
+      ? 'Sign in is off: this app was started without a server address (plain npm start). Close this window and run start-local.cmd for the browser, or start-phone.cmd for Expo Go. You can still explore the demo.'
+      : 'Live sign-in is not configured yet. You can explore the demo.' };
     return { url: validateBaseUrl(raw, __DEV__), error: null };
   } catch (error) { return { url: null, error: errorMessage(error) }; }
 })();
@@ -78,6 +82,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
       await queryClient.cancelQueries(); queryClient.clear();
       const saved = await api.login(email, password);
       setError(null); setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
+    },
+    async switchOrganization(organizationId) {
+      if (!api || session?.accountType !== 'customer' || session.demo) throw new Error('Only customer accounts can switch dealership.');
+      // Nothing from the previous dealership may stay on screen or in the cache.
+      await queryClient.cancelQueries(); queryClient.clear();
+      try { await api.switchOrganization(organizationId); }
+      finally { if (api.accountType === 'customer') setSession({ key: `live-${Date.now()}`, accountType: 'customer', demo: false }); }
     },
     demo() { queryClient.clear(); setError(null); setSession({ key: 'demo', accountType: 'carrier', demo: true }); },
     async logout() {

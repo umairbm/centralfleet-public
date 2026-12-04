@@ -2,10 +2,13 @@
   "environment": "isolated local Docker database with synthetic records",
   "live_requests": 0,
   "checks": [
-    "Customer sign-in opens the customer home (counts, quotes waiting, latest orders)",
+    "Customer sign-in opens the customer home with one data request (1 call to /api/mobile/v1/customer/home)",
     "Orders list and order detail",
     "Quote detail and accept with confirmation (server shows accepted)",
     "More: invoices and profile",
+    "Invoice detail with amounts and the PDF button",
+    "Order messages and change request (sent once, saved on the server, order unchanged)",
+    "Request transport: saved addresses, price check and booking at $425.00 (quote accepted on the server)",
     "No carrier tabs, no runtime errors and no failed API calls"
   ]
 }

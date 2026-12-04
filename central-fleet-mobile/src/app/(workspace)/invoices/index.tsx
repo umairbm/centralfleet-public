@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../components/ui';
-import { colors } from '../../design/theme';
-import { errorMessage } from '../../features/auth/provider';
-import { CUSTOMER_LIST_LIMIT, useInvoices } from '../../features/customer/queries';
-import { invoiceStatusLabel, invoiceStatusTone, moneyCad } from '../../api/customer';
-import { formatDay } from '../../lib/format';
+import { AppText, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { colors } from '../../../design/theme';
+import { errorMessage } from '../../../features/auth/provider';
+import { CUSTOMER_LIST_LIMIT, useInvoices } from '../../../features/customer/queries';
+import { invoiceStatusLabel, invoiceStatusTone, moneyCad } from '../../../api/customer';
+import { formatDay } from '../../../lib/format';
 
 type Filter = 'open' | 'paid' | 'all';
 const isOpen = (status: string) => status === 'sent' || status === 'overdue';
@@ -29,9 +29,9 @@ export default function Invoices() {
     <Segmented<Filter> label="Show invoices" value={filter} onChange={setFilter} options={[{ value: 'open', label: 'To pay' }, { value: 'paid', label: 'Paid' }, { value: 'all', label: 'All' }]} />
     {invoices.isPending ? <><CardSkeleton /><CardSkeleton /></> : invoices.isError ? <Notice error message={errorMessage(invoices.error)} />
       : list.length === 0 ? <Card><EmptyState icon="receipt-outline" title={filter === 'open' ? 'Nothing to pay' : 'No invoices'} message="Invoices appear here after your vehicles are delivered." /></Card>
-      : list.map(invoice => <Pressable key={invoice.id} accessibilityRole="button" disabled={!invoice.order_id}
-        accessibilityLabel={`Invoice ${invoice.id}, ${invoiceStatusLabel(invoice.status)}, ${moneyCad(invoice.balance_due ?? invoice.total_due ?? invoice.amount)}. Open the order`}
-        onPress={() => invoice.order_id && router.push({ pathname: '/(workspace)/orders/[id]', params: { id: invoice.order_id } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
+      : list.map(invoice => <Pressable key={invoice.id} accessibilityRole="button"
+        accessibilityLabel={`Invoice ${invoice.id}, ${invoiceStatusLabel(invoice.status)}, ${moneyCad(invoice.balance_due ?? invoice.total_due ?? invoice.amount)}. Open the invoice`}
+        onPress={() => router.push({ pathname: '/(workspace)/invoices/[id]', params: { id: invoice.id } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
         <Card style={{ gap: 6 }}>
           <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{invoice.id}</AppText><Pill label={invoiceStatusLabel(invoice.status)} tone={invoiceStatusTone(invoice.status)} /></View>
           <View style={[styles.row, { gap: 8 }]}>
@@ -41,7 +41,7 @@ export default function Invoices() {
               <AppText tone="caption">{[invoice.vehicle_label, invoice.order_pickup_city && invoice.order_delivery_city ? `${invoice.order_pickup_city} → ${invoice.order_delivery_city}` : null,
                 invoice.status === 'paid' ? invoice.paid_at && `Paid ${formatDay(invoice.paid_at)}` : invoice.due_date && `Due ${formatDay(invoice.due_date)}`].filter(Boolean).join(' · ')}</AppText>
             </View>
-            {invoice.order_id && <Ionicons name="chevron-forward" size={18} color={colors.subtle} accessible={false} />}
+            <Ionicons name="chevron-forward" size={18} color={colors.subtle} accessible={false} />
           </View>
         </Card>
       </Pressable>)}

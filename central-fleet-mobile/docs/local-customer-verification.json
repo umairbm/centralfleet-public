@@ -1,9 +1,18 @@
 {
   "environment": "isolated local Docker database with synthetic records",
   "live_requests": 0,
+  "external_requests": 0,
+  "timings_note": "local Next.js dev server on this PC; relative comparison only, not a device or production measurement",
+  "timings": {
+    "home_summary_ms": 300,
+    "home_legacy_four_requests_ms": 3320,
+    "home_summary_bytes": 3016,
+    "home_legacy_bytes": 11960
+  },
   "checks": [
     "HTTP backend attests to the isolated local Docker database",
     "Customer login is recognized as a customer account",
+    "Home summary: one read-only request (3016 bytes) instead of four (11960 bytes), same numbers as the web",
     "Profile: own dealership only",
     "Home counts are database counts (four numbers)",
     "Orders: bounded pages with a total, own dealership only",
@@ -12,6 +21,13 @@
     "Quote answers: accept and decline work once; a closed or foreign quote is refused",
     "Invoices: drafts hidden, balance owing reported",
     "Profile: name and phone save; the sign-in email is unchanged",
+    "Messages: send and ask for an update on own order; empty text refused; another dealership's order not found",
+    "Change/cancel: one open request per type, cancellation puts the order on hold, delivered and foreign orders refused",
+    "Invoice detail and PDF (32665 bytes) for own invoices; drafts and other dealerships not found",
+    "Saved addresses: own dealership listed; another dealership refused",
+    "Price check: priced lane, lane without a price for the type, and a new lane",
+    "Request transport: invalid VIN, foreign dealership and past dates refused; priced lane books at the checked price with a release form; a new lane goes to our team for a quote",
+    "Dealership switch: own dealership only, old token used up, refresh keeps the choice, removal signs out, carriers refused",
     "Segregation: carrier and admin logins cannot read customer data; the customer cannot read carrier data",
     "Browser preview on 8081 may call the customer API (local development only)",
     "Password change signs out the other phone and keeps this one"

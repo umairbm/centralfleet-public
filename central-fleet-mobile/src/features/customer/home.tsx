@@ -5,29 +5,32 @@ import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, 
 import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
-import { useCustomerMe, useCustomerOrders, useCustomerQuotes, useOrderCounts } from './queries';
+import { useCustomerHome } from './queries';
 import { OrderCard } from './components';
 
-/** Customer "Today": four live counts, quotes waiting for an answer and the latest active orders. Four small requests. */
+/**
+ * Customer "Today": four live counts, quotes waiting for an answer and the latest active orders.
+ * One request (/api/mobile/v1/customer/home); the Orders and Quotes tabs load their lists only when opened.
+ */
 export function CustomerHome() {
-  const me = useCustomerMe(); const counts = useOrderCounts(); const orders = useCustomerOrders('active'); const waiting = useCustomerQuotes('pending_response');
-  const online = useIsOnline();
-  const firstName = me.data?.contact.name.split(' ')[0];
-  const companies = me.data?.accessible_organizations ?? [];
+  const home = useCustomerHome(); const online = useIsOnline();
+  const h = home.data;
+  const firstName = h?.contact_name?.split(' ')[0];
+  const companies = h?.organizations ?? [];
   const companyNames = new Map(companies.map(org => [org.id, org.company_name]));
-  const c = counts.data;
+  const activeCompany = companyNames.get(h?.active_organization_id ?? '');
+  const c = h?.counts; const waiting = h?.quotes_waiting ?? 0; const latest = h?.latest_orders;
   const tiles = [
     { n: c?.needs_carrier, label: 'Being scheduled', filter: 'active' },
     { n: c?.in_transit, label: 'In transit', filter: 'active' },
     { n: c?.late, label: 'Late', filter: 'active' },
     { n: c?.completed, label: 'Delivered', filter: 'delivered' },
   ] as const;
-  const refresh = () => { void counts.refetch(); void orders.refetch(); void waiting.refetch(); void me.refetch(); };
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={counts.isRefetching || orders.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
+    <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={() => void home.refetch()} tintColor={colors.brand} />}>
       <ScreenHeader eyebrow="Central Fleet" title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
-        subtitle={companies.length > 1 ? `${companies.length} dealerships` : me.data?.customer.company_name ?? ' '} />
+        subtitle={companies.length > 1 ? `${activeCompany ?? 'Your dealerships'} · ${companies.length} dealerships` : activeCompany ?? ' '} />
       {!online && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
 
       <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
@@ -41,18 +44,18 @@ export function CustomerHome() {
           </Pressable>)}
         </View>
       </Card>
-      {counts.isError && <Notice error message="Could not load your counts. Pull down to try again." />}
+      <Button title="Request transport" icon="add-circle-outline" onPress={() => router.push('/(workspace)/book')} />
 
-      {(waiting.data?.length ?? 0) > 0 && <Notice tone="warning" title="Prices ready for you"
-        message={`${waiting.data!.length} quote${waiting.data!.length === 1 ? ' is' : 's are'} waiting for your answer.`}>
+      {waiting > 0 && <Notice tone="warning" title="Prices ready for you"
+        message={`${waiting} quote${waiting === 1 ? ' is' : 's are'} waiting for your answer.`}>
         <Button compact variant="ghost" title="Review quotes" onPress={() => router.push({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'pending_response' } })} />
       </Notice>}
 
-      <SectionHeader title="Latest active orders" action={(orders.data?.length ?? 0) > 3 ? <Button compact variant="ghost" title="See all" onPress={() => router.push({ pathname: '/(workspace)/(tabs)/orders', params: { filter: 'active' } })} /> : undefined} />
-      {orders.isPending && <><CardSkeleton /><CardSkeleton /></>}
-      {orders.isError && <><Notice error message="Could not load your orders." /><Button title="Try again" secondary icon="refresh" onPress={() => void orders.refetch()} /></>}
-      {orders.data && orders.data.length === 0 && <Card><EmptyState icon="checkmark-done-circle-outline" title="Nothing on the road" message="You have no active orders right now." /></Card>}
-      {orders.data?.slice(0, 3).map(order => <OrderCard key={order.id} order={order} company={companies.length > 1 ? companyNames.get(order.customer_id) : null} />)}
+      <SectionHeader title="Latest active orders" action={(h?.active_total ?? 0) > (latest?.length ?? 0) ? <Button compact variant="ghost" title={`See all ${h!.active_total}`} onPress={() => router.push({ pathname: '/(workspace)/(tabs)/orders', params: { filter: 'active' } })} /> : undefined} />
+      {home.isPending && <><CardSkeleton /><CardSkeleton /></>}
+      {home.isError && <><Notice error message="Could not load your orders. Check your connection and try again." /><Button title="Try again" secondary icon="refresh" onPress={() => void home.refetch()} /></>}
+      {latest && latest.length === 0 && <Card><EmptyState icon="checkmark-done-circle-outline" title="Nothing on the road" message="You have no active orders right now." /></Card>}
+      {latest?.map(order => <OrderCard key={order.id} order={order} company={companies.length > 1 ? companyNames.get(order.customer_id) : null} />)}
     </ScrollView>
   </SafeAreaView>;
 }

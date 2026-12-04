@@ -146,3 +146,35 @@ export function addressShort(address: string | null) {
   const parts = address.split(',').map(part => part.trim()).filter(Boolean);
   return parts.length > 2 ? parts.slice(-2).join(', ').replace(/\s+[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i, '') : address;
 }
+
+/** GET /api/mobile/v1/customer/home: the whole "Today" screen in one request. */
+export type CustomerHomeSummary = {
+  ok: true; contact_name: string | null; organizations: Organization[]; active_organization_id: string;
+  counts: OrderCounts; quotes_waiting: number; latest_orders: CustomerOrder[]; active_total: number;
+};
+
+/** Order conversation with Central Fleet (/api/portal/orders/:id/messages). */
+export type OrderMessage = { id: string; order_id: string; author_type: string; author_name: string; content: string; is_update_request: boolean; created_at: string };
+/** A customer's change or cancellation request on an order (/api/portal/orders/:id/exceptions). */
+export type CustomerRequestType = 'customer_modification_request' | 'customer_cancel_request';
+export type CustomerRequest = { id: string; order_id: string; type: CustomerRequestType; description: string; status: string; created_at: string; resolved_at: string | null; resolution_note: string | null };
+export const customerRequestLabel = (type: string) => type === 'customer_cancel_request' ? 'Cancellation request' : 'Change request';
+/** The web refuses new requests once an order is delivered or cancelled. */
+export const canRequestChange = (status: string) => !['delivered', 'cancelled'].includes(status);
+
+export type InvoiceDetail = {
+  ok: true;
+  invoice: Invoice & { gst_amount: number | null; pst_amount: number | null; qst_amount: number | null; hst_amount: number | null; gst_rate: number | null; pst_rate: number | null; qst_rate: number | null; hst_rate: number | null };
+  order: CustomerOrder | null;
+  customer: { company_name: string; billing_email: string | null; billing_address: string | null; billing_city: string | null; billing_province: string | null; billing_postal_code: string | null } | null;
+};
+
+/** Tax lines that apply to an invoice, labelled like a Canadian invoice ("HST 13%"). */
+export function invoiceTaxLines(invoice: InvoiceDetail['invoice']) {
+  return (['gst', 'pst', 'qst', 'hst'] as const).flatMap(tax => {
+    const amount = invoice[`${tax}_amount`]; const rate = invoice[`${tax}_rate`];
+    if (amount == null || !(amount > 0)) return [];
+    const percent = rate == null ? '' : ` ${rate <= 1 ? Math.round(rate * 10000) / 100 : rate}%`;
+    return [{ label: tax.toUpperCase() + percent, amount }];
+  });
+}

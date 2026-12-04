@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { AppText, Button, Card, CardSkeleton, ListRow, Notice, SectionHeader, TextField, styles } from '../../components/ui';
-import { errorMessage } from '../../features/auth/provider';
+import { AppText, Button, Card, CardSkeleton, ConfirmDialog, ListRow, Notice, Pill, SectionHeader, TextField, styles } from '../../components/ui';
+import { errorMessage, useAuth } from '../../features/auth/provider';
+import { useIsOnline } from '../../features/loads/queries';
 import { useCustomerMe, useCustomerWrite } from '../../features/customer/queries';
-import type { CustomerMe } from '../../api/customer';
+import type { CustomerMe, Organization } from '../../api/customer';
 
 /** Customer profile: name and phone, the dealerships this login can see, and the password. */
 export default function MyProfile() {
@@ -12,16 +13,44 @@ export default function MyProfile() {
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       {me.isPending ? <CardSkeleton /> : me.isError || !me.data ? <Notice error message={errorMessage(me.error)} /> : <>
         <Details me={me.data} />
-        <SectionHeader title={me.data.accessible_organizations.length > 1 ? 'Your dealerships' : 'Your dealership'} />
-        <Card style={{ gap: 0, paddingVertical: 6 }}>
-          {me.data.accessible_organizations.map(org => <ListRow key={org.id} icon="business-outline" title={org.company_name}
-            subtitle={[org.role_label, org.is_primary ? 'Main' : null].filter(Boolean).join(' · ') || undefined} />)}
-        </Card>
-        {me.data.accessible_organizations.length > 1 && <AppText tone="caption">Orders, quotes and invoices from every dealership above appear together in the app.</AppText>}
+        <Dealerships me={me.data} />
         <Password />
       </>}
     </ScrollView>
   </KeyboardAvoidingView>;
+}
+
+/**
+ * The dealerships this login belongs to. Lists show every dealership together (like the web portal);
+ * the active one is used for new bookings, the profile and statements. Switching gets new sign-in
+ * tokens from the server and empties the app's cache, so nothing of the previous one stays on screen.
+ */
+function Dealerships({ me }: { me: CustomerMe }) {
+  const { switchOrganization } = useAuth(); const online = useIsOnline();
+  const [target, setTarget] = useState<Organization | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const orgs = me.accessible_organizations; const many = orgs.length > 1;
+  async function confirm() {
+    if (!target || busy) return;
+    if (!online) { setError('You are offline. Reconnect before switching.'); setTarget(null); return; }
+    setBusy(true); setError(null);
+    try { await switchOrganization(target.id); } catch (e) { setError(errorMessage(e)); }
+    finally { setBusy(false); setTarget(null); }
+  }
+  return <>
+    <SectionHeader title={many ? 'Your dealerships' : 'Your dealership'} />
+    <Card style={{ gap: 0, paddingVertical: 6 }}>
+      {orgs.map(org => { const active = org.id === me.active_organization_id;
+        return <ListRow key={org.id} icon="business-outline" title={org.company_name} disabled={busy}
+          subtitle={[org.role_label, org.is_primary ? 'Main' : null, many && !active ? 'Tap to make active' : null].filter(Boolean).join(' · ') || undefined}
+          right={active && many ? <Pill label="Active" tone="success" /> : undefined}
+          onPress={many && !active ? () => { setError(null); setTarget(org); } : undefined} />; })}
+    </Card>
+    {many && <AppText tone="caption">Orders, quotes and invoices from every dealership appear together. The active dealership is used for new transport requests and your profile.</AppText>}
+    {error && <Notice error message={error} />}
+    <ConfirmDialog visible={target !== null} busy={busy} title="Switch dealership?" confirmLabel="Switch"
+      message={`${target?.company_name ?? ''} becomes your active dealership. The app reloads its information.`}
+      onCancel={() => setTarget(null)} onConfirm={() => void confirm()} />
+  </>;
 }
 
 function Details({ me }: { me: CustomerMe }) {

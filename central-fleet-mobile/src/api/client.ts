@@ -149,6 +149,34 @@ export class ApiClient {
     })().finally(() => { this.refreshFlight = null; });
     return this.refreshFlight;
   }
+  /**
+   * Customer dealership switch. The active dealership is part of the signed tokens, so the server
+   * consumes this refresh token and returns a pair for the chosen dealership. A new generation
+   * starts first: reads still in flight for the old dealership can no longer refresh or be stored.
+   * Sent once. If the answer is lost, the old refresh token may already be used up; the next read
+   * then asks the person to sign in again (never a silent mix of two dealerships).
+   */
+  async switchOrganization(organizationId: string) {
+    if (this.refreshFlight) await this.refreshFlight.catch(() => {});
+    const saved = this.saved;
+    if (!saved || saved.accountType !== 'customer') throw new ApiError('Only customer accounts can switch dealership.', 403);
+    const generation = ++this.generation;
+    this.accessToken = null;
+    try {
+      const tokens = await this.send<Tokens>('/api/mobile/auth/switch-organization', { method: 'POST', body: JSON.stringify({ refresh_token: saved.refreshToken, organization_id: organizationId }) });
+      await this.accept(tokens, 'customer', generation);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && generation === this.generation) {
+        this.saved = null;
+        await this.withStorage(() => this.options.storage.clear());
+        this.options.onExpired?.();
+      }
+      if (error instanceof TypeError || (error instanceof ApiError && (error.status === 0 || error.status >= 500))) {
+        throw new MutationOutcomeUnknown('The switch could not be confirmed. Pull down to refresh; if you are asked to sign in, sign in again.');
+      }
+      throw error;
+    }
+  }
   get<T>(path: string, signal?: AbortSignal): Promise<T> { return this.authorizedRead<T>(path, signal); }
   /** Authenticated binary read, such as a shared load document. Read-only, so it may refresh once on 401. */
   getFile(path: string, signal?: AbortSignal): Promise<DownloadedFile> { return this.authorizedRead(path, signal, parseFile, 90000); }

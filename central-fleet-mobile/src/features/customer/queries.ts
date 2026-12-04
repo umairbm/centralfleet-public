@@ -1,8 +1,10 @@
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import type { ApiClient } from '../../api/client';
 import {
-  orderQuery, type CustomerMe, type CustomerQuote, type Invoice, type OrderCounts, type OrderDetail, type OrderFilter, type OrderPage, type QuoteFilter,
+  orderQuery, type CustomerHomeSummary, type CustomerMe, type CustomerQuote, type CustomerRequest, type Invoice, type InvoiceDetail, type OrderCounts,
+  type OrderDetail, type OrderFilter, type OrderMessage, type OrderPage, type QuoteFilter,
 } from '../../api/customer';
+import type { SavedLocation } from './booking';
 import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
 
@@ -23,6 +25,9 @@ function useCustomerQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortS
 export const useCustomerMe = () => useCustomerQuery<CustomerMe>(['me'], (api, signal) => api.get('/api/portal/me', signal), { staleTime: 5 * 60_000 });
 /** Four counts (database counts, no rows): waiting for a carrier, in transit, late, delivered. */
 export const useOrderCounts = () => useCustomerQuery<OrderCounts>(['counts'], async (api, signal) => (await api.get<{ counts: OrderCounts }>('/api/portal/dashboard/counts', signal)).counts);
+
+/** The whole "Today" screen (counts, quotes waiting, latest orders, dealerships) in one request. */
+export const useCustomerHome = () => useCustomerQuery<CustomerHomeSummary>(['home'], (api, signal) => api.get('/api/mobile/v1/customer/home', signal), { staleTime: 30_000 });
 
 export function useCustomerOrders(filter: OrderFilter) {
   const { session, api } = useAuth();
@@ -46,10 +51,23 @@ export const useCustomerQuotes = (status: QuoteFilter) => useCustomerQuery<Custo
 export const useCustomerQuote = (id: string) => useCustomerQuery<CustomerQuote>(['quote', id],
   async (api, signal) => (await api.get<{ quote: CustomerQuote }>('/api/portal/quotes/' + enc(id), signal)).quote, { enabled: Boolean(id) });
 
+/** Messages and change requests load only when their screen is opened, never with the order itself. */
+export const useOrderMessages = (id: string) => useCustomerQuery<OrderMessage[]>(['messages', id],
+  async (api, signal) => (await api.get<{ messages: OrderMessage[] }>(`/api/portal/orders/${enc(id)}/messages`, signal)).messages ?? [], { enabled: Boolean(id) });
+export const useOrderRequests = (id: string) => useCustomerQuery<CustomerRequest[]>(['requests', id],
+  async (api, signal) => (await api.get<{ exceptions: CustomerRequest[] }>(`/api/portal/orders/${enc(id)}/exceptions`, signal)).exceptions ?? [], { enabled: Boolean(id) });
+
+export const useInvoice = (id: string) => useCustomerQuery<InvoiceDetail>(['invoice', id], (api, signal) => api.get('/api/portal/invoices/' + enc(id), signal), { enabled: Boolean(id) });
+/** Saved pickup/delivery addresses of one dealership (the web's address book). */
+export const useSavedLocations = (organizationId: string) => useCustomerQuery<SavedLocation[]>(['locations', organizationId],
+  async (api, signal) => (await api.get<{ locations: SavedLocation[] }>('/api/portal/locations?org_id=' + enc(organizationId), signal)).locations ?? [],
+  { enabled: Boolean(organizationId), staleTime: 5 * 60_000 });
+
 export const useInvoices = () => useCustomerQuery<Invoice[]>(['invoices'],
   async (api, signal) => (await api.get<{ invoices: Invoice[] }>(`/api/portal/invoices?limit=${CUSTOMER_LIST_LIMIT}`, signal)).invoices ?? []);
 
-/** One customer write: sent once, never replayed; refreshes the listed customer data afterwards. */
+/** One customer write: sent once, never replayed; refreshes the listed customer data (and the home summary) afterwards. */
 export function useCustomerWrite<I, O = unknown>(options: Omit<Parameters<typeof useCarrierWrite<I, O>>[0], 'account' | 'invalidate'> & { invalidate?: QueryKey[] }) {
-  return useCarrierWrite<I, O>({ ...options, account: 'customer', invalidate: options.invalidate?.map(key => ['customer', ...key]) });
+  // Every customer change can move a home-screen count, so the home summary is always refreshed too.
+  return useCarrierWrite<I, O>({ ...options, account: 'customer', invalidate: [...(options.invalidate ?? []), ['home']].map(key => ['customer', ...key]) });
 }

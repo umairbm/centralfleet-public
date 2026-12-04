@@ -1,15 +1,22 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 3 December 2026 (Asia/Karachi)
+Updated: 4 December 2026 (Asia/Karachi)
 
 STATUS
-Development has started. The app is NOT 100% complete and is NOT release-ready.
-Current milestone: carrier workspace beyond loads - fleet map, live tracking
-(behind the server switch), price requests and quotes, payments, company
-documents, profile/preferences, coverage, My rates and load extras - verified
-against the isolated local backend (see the 3 December carrier section below).
-Next milestone: development-client build and physical-device verification
-(maps, camera, signature, documents), push notifications, background upload/
-outbox and external-effect recovery.
+Development is in progress. The app is NOT 100% complete and is NOT release-ready.
+Code status by account type (local isolated backend; no physical-device testing):
+- Carrier: code complete for the planned carrier scope. Remaining: push
+  notifications (needs APNs/FCM), onboarding/invite links, fleet equipment
+  editing (web), device checks, offline outbox.
+- Customer: phase 2 done 4 December - booking/quote request, messages,
+  change/cancel requests, invoice detail + PDF, dealership switching, one-request
+  home. Remaining: card payments, statement PDF, saved-address management,
+  live tracking map (server switch off), device checks.
+- Staff: phase 1 (read-only board, order detail, carriers). Staff writes next.
+- Local copy of the real database for sign-in testing: start-real.cmd (see
+  REAL DATA COPY below). Only carriers whose company is active can open the app.
+Next milestone: staff writes (assign carrier, status/dates, notes, request
+update) with the same permission/audit checks as the web; then the
+development-client build and physical-device verification.
 
 PERMANENT USER INSTRUCTION
 "Dont push anything in database on live. yes just you can pull."
@@ -134,7 +141,9 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
 6. DONE locally (3 December): carrier rates, payments, documents, profile,
    coverage, price requests, fleet map and live tracking screens. Device checks,
    push notifications and fleet-equipment editing remain (see carrier section).
-7. Customer orders/quotes/booking/billing; server-authorized organization changes.
+7. MOSTLY DONE locally (3-4 December): customer orders, quotes, booking, messages,
+   change/cancel, invoices + PDF and server-authorized dealership switching.
+   Remaining: card payments, statement PDF, saved-address management.
 8. Staff bearer permissions/audit support, then staff operations and expenses.
 9. Push/deep links, accessibility, French localization and release profiling.
 10. Physical iPhone/Android testing, signing/build accounts, store assets,
@@ -576,3 +585,154 @@ Validation (local Docker database, synthetic data, no live requests):
 Pending (staff): writes from the phone (assign carrier, status and dates,
 notes, request update), quotes/inquiries pricing, finance screens for
 accounting, device testing. Remaining customer items unchanged.
+
+REVIEW, CUSTOMER PHASE 2 AND LOADING SPEED - 4 DECEMBER 2026
+User request: review the updated web code and the plan document, confirm whether
+carrier and customer are done (finish them if not), keep loading speed in mind,
+continue pending work, never write to the live database.
+Review result
+- Web reference D:\xamp\htdocs\Central-fleet-final is now at d5f22509 (4 commits
+  after 4085aabc): admin overview layout, analytics closing ratio, and security
+  hardening (headers, rate limits, quote request cap of 50 vehicles and 60
+  requests/hour, third-party portal script removed). One new index
+  (call_desk_events type+created_at). No change to carrier/portal APIs the app uses.
+- Backend worktree fast-forwarded from e7625098 to d5f22509 with the mobile
+  changes kept (no file was changed on both sides; a backup diff was taken first).
+- Carrier: code complete for the plan's phase 2/3 scope except push notifications,
+  onboarding/invite links and equipment editing (see open items). Moved forward.
+- Customer: phase 1 lacked booking, messages/requests, invoice detail/PDF and
+  dealership switching (plan phase 4). Completed this session (below).
+- Database/azure_new_centralfleet_2026-12-04_17-33-09-188.sql: schema read only
+  (no rows printed, nothing restored). Same 89 tables and 211 indexes as the
+  3 December dump; the new call-desk index is already live. Indexes exist for
+  order_messages(order_id, created_at), exceptions(order_id), customer_locations
+  (customer_id), invoices(customer_id) and quotes(customer_id, status).
+
+Completed - customer (app)
+- Request transport (src/app/(workspace)/book.tsx, features/customer/booking.ts):
+  dealership, pickup/delivery with saved-address chips, up to 10 vehicles (VIN
+  look-up on tap, type, condition, colour), optional dates, vehicle release form
+  (attach PDF/JPG/PNG up to 10 MB, or not required), "Check price", then send.
+  Same rules as the web booking form (postal code, phone, contact name, VIN 17
+  without I/O/Q, dates not in the past, delivery not before pickup, duplicate
+  VIN). Sent once; an uncertain result says "check Quotes before sending again".
+  On a priced lane the customer can book: the app reads the new quote and
+  accepts it only if its total equals the price shown (safer than the web, which
+  accepts without comparing). A failed release-form upload is a warning, never a
+  failed booking (no duplicate request). Entry: home button and Quotes header.
+- Order detail: "Questions and changes". Messages screen (latest 30, send, ask
+  for an update) and Change or cancel screen (one open request per type, earlier
+  requests listed; a cancellation request puts the order on hold, as on the web,
+  and the confirmation says so). Both load only when opened.
+- Invoices: list opens a new invoice detail (amount, GST/PST/QST/HST lines, paid,
+  balance, due/paid dates, billed-to, linked order) with "Open invoice PDF"
+  (Zoho copy when the invoice is in Zoho, otherwise the app render; same as web).
+  invoices.tsx moved to invoices/index.tsx.
+- Dealership switching (My profile): tap another dealership, confirm. New tokens
+  from the server, all cached data cleared, new session key; reads still in
+  flight for the old dealership cannot refresh into the new one.
+Completed - loading speed
+- Customer Today: one request (GET /api/mobile/v1/customer/home) instead of four.
+  Local measurement: 3,016 bytes in 1 request vs 11,960 bytes in 4. Browser test
+  confirms the home screen makes exactly one data request after sign-in.
+  (Millisecond timings came from the local dev server and include compilation;
+  they are not a device or production measurement and are not claimed.)
+- The summary is read-only. The old path's GET /api/portal/quotes writes (it marks
+  overdue quotes expired); the home screen no longer triggers that write.
+- Orders tab reuses the cached home summary for dealership names (one fewer
+  /api/portal/me request).
+- Messages, requests, saved addresses and price checks load only on demand; the
+  price check runs only on tap (the web runs it 400 ms after each city keystroke).
+Backend (worktree; patch regenerated, 40 files, base d5f22509, apply --check OK)
+- New GET /api/mobile/v1/customer/home and POST /api/mobile/auth/switch-organization
+  (see docs/MOBILE-API-CONTRACT.txt). No schema change, no migration.
+Validation actually run (isolated local Docker database, synthetic data only)
+- Typecheck and lint clean. Unit tests 65/65 (9 new: booking rules, payload,
+  saved address, price combining, requests, tax lines, dealership switch client).
+- test:customer:local 21/21 (8 new: home summary vs legacy numbers and no write,
+  messages, change/cancel incl. on-hold and 409, invoice detail + real PDF bytes,
+  saved addresses, price check, booking incl. release upload and accept at the
+  checked price, dealership switch incl. old token used up, refresh keeps the
+  choice, removal signs out, carrier refused).
+- test:customer:browser 8/8 (new: one home request, invoice detail, messages,
+  change request, full booking at $425.00 with saved addresses). Screenshots
+  _review/customer-*.png. Found and fixed: an empty-string render in the booking
+  dates card ("Unexpected text node"), which would also break on phones.
+- Regression: test:backend 16/16, test:carrier:local 13/13, test:evidence:local
+  11/11, test:staff:local 8/8, test:browser:local, test:staff:browser 6/6,
+  test:evidence:browser passed. Android/iOS/web bundle exports passed (bundle
+  exports, not signed installable builds). test:demo:browser not rerun.
+- Test outbound effects: booking schedules carrier rate-request emails; the test
+  server sends mail only to the local Mailpit on 127.0.0.1:11025. VIN look-up
+  (calls NHTSA from the server) was not exercised by the tests.
+- Test scripts now remove only their own saved addresses (ids MOB-L...) in the
+  synthetic database, so chips do not pile up across runs.
+Open items from this session
+- Booking form lives in memory: leaving the screen or app restart discards it.
+- Saved addresses: at most 12 chips are shown; managing them stays on the web.
+- Card payment, statement PDF (Zoho) and quote documents list remain web-only.
+- Server-side speed (web code, not changed here): /api/portal/quote-preview and
+  inquiry creation load every active route with its carrier pricing and filter
+  in memory; GET /api/portal/quotes performs an expiry write. Suggested for the
+  web team; measure on staging before changing.
+- Physical-device checks of all customer screens (keyboard, file picker, PDF
+  preview) are pending.
+Scope: no live requests or writes, no restored-database writes, no deployment,
+no installable build. Database dumps were read for schema only.
+
+REAL DATA COPY FOR SIGN-IN TESTING - 4 DECEMBER 2026 (NIGHT)
+Request: sign in as the real carriers, customers and staff; asked whether a
+copy on Cloudways is easy to switch to Azure later.
+- Answer recorded: switching later is easy, because the app talks only to the
+  API, never to a database. Going live = the mobile routes (backend-integration
+  patch, no schema changes) added to the live website, which already uses the
+  Azure database, plus an app build with EXPO_PUBLIC_API_BASE_URL set to the live
+  site. No data move. Cloudways is not used for this: it runs the PHP demo only
+  (cannot run the Node + PostgreSQL server, see 3 December), and a copy of real
+  customer data should not be put on another internet server without the
+  client's approval.
+- New local-only mode instead (scripts/local-backend.mjs real-init / real-accounts
+  / real-serve; scripts/dev-local.mjs --real; npm run dev:real, dev:real:phone,
+  backend:real, backend:real:serve; start-real.cmd and start-real-phone.cmd in
+  the parent folder):
+  restores the newest ..\database-backup\azure_new_centralfleet_*.sql into a NEW
+  local database central_fleet_realcopy_<hex> on Docker 127.0.0.1:55432 (the web
+  checkout's /centralfleet and the synthetic test database are untouched),
+  dropping only Azure-server statements (create/connect database, owners,
+  grants). Every guard refuses any database but central_fleet_realcopy_<hex> on
+  local port 55432. State in .local/realcopy.json (git-ignored). A newer dump
+  replaces the old copy only after a successful restore.
+- In the local copy only: every portal contact and staff user gets the README
+  password and is unlocked (isActive / portalAccess unchanged). Live passwords
+  are not read or changed.
+- Server on port 3041 (synthetic stays on 3040), same environment as the test
+  server: email to local Mailpit, no Zoho/Stripe/RingCentral/SMS/AI keys,
+  background jobs off, test-only hooks (CF_MOBILE_TEST_SECRET) off.
+- Restored 4 Dec 19:24 dump in 17 s; all 88 Prisma models match. Copy has 164
+  portal contacts (43 carrier, 121 customer) and 21 staff users (16 active).
+- Checked by HTTP (only statuses printed, no emails or records): one real
+  carrier, customer, admin and dispatcher each sign in and load their first
+  screen (200).
+- Found: only 4 of 43 carrier logins can open the app, because carrier screens
+  require the carrier company to be status "active" (72 active, 91 pending, 67
+  inactive companies). The shared sign-in did not check this, so those carriers
+  got tokens and then 401 on every screen. Backend fix (mobile login route only):
+  src/app/api/mobile/auth/login/route.ts now applies the same rule
+  (assertCarrierAccessAllowed, now exported from src/lib/carrier-auth.ts) and
+  answers 403 "This carrier account is not active yet..." before writing
+  lastLoginAt. Web sign-in unchanged. Patch regenerated (40 files),
+  git apply --check OK against the web checkout at d5f22509.
+- Login screen (dev only): with no server address it now says to use
+  start-local.cmd / start-phone.cmd instead of "not configured yet".
+Validation: typecheck, lint, unit 65/65, test:backend 16/16,
+test:carrier:local 13/13 (synthetic). Real copy: sign-in checks above.
+Rules for the real copy: keep it on this PC; do not run the screenshot/browser
+test scripts against it (they use the synthetic database only); do not commit
+anything from it. Onboarding pending carriers in the app is not built (web).
+Scope: no live requests or writes; writes only to the new local copy.
+- Cloudways demo rebuilt from the current code (4 Dec night): dist-cloudways/
+  and central-fleet-demo-cloudways.zip (64 files, 0.72 MB, .htaccess kept; both
+  git-ignored), no server address inside. Served locally with the .htaccess
+  fallback: test:demo:browser 15/15, no remote requests. Not uploaded by me;
+  the user uploads it over SSH/SFTP. Cloudways stays demo-only: it cannot run
+  the backend and must not reach the PC's database.

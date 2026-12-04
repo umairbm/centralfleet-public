@@ -9,8 +9,9 @@ npm ci
 npm start
 ```
 
+Server which will run Sign in
 
-
+npm run dev:local
 
 
 
@@ -51,8 +52,10 @@ If an account gets locked after too many wrong passwords, run npm run backend:ac
 What each account sees today:
 
 - Carrier: Today, Loads, Map, Requests, More (complete; device testing pending).
-- Customer: Today, Orders, Quotes, More (phase 1: orders, quote accept/decline,
-  invoices, profile).
+- Customer: Today, Orders, Quotes, More: orders, quote accept/decline, request
+  transport (booking), order messages and change/cancel requests, invoices with
+  PDF, profile and dealership switching. Card payments and statements stay on the
+  web for now; device testing pending.
 - Admin and dispatcher (staff): Today, Orders, Carriers, More (phase 1: order
   board, order details, carrier search; viewing only, changes stay on the web
   admin). Each person sees only what their web role allows.
@@ -97,6 +100,39 @@ The test server then accepts connections from your Wi-Fi network; it holds
 only the dummy test data. Use it on a trusted Wi-Fi, and stop it (Ctrl+C) when
 you are done.
 
+## Test with real data (local copy of the Azure database)
+
+To sign in as the real carriers, customers and staff, use a local copy of the
+production database made from the latest dump in `..\database-backup`:
+
+```
+start-real.cmd          (browser on this PC)
+start-real-phone.cmd    (Expo Go on a phone, same trusted Wi-Fi)
+```
+
+or from `central-fleet-mobile`: `npm run dev:real` / `npm run dev:real:phone`.
+
+- The first run restores the newest `azure_new_centralfleet_*.sql` into a new
+  local database (`central_fleet_realcopy_...`, about 20 seconds). Later runs
+  reuse it. To load a newer dump, run `npm run backend:real` (it replaces the old
+  copy).
+- Sign in with any real email. In this local copy every portal contact and staff
+  user has the password `CfTest-2026!`. Real passwords are not known or needed,
+  and the live site is not changed.
+- Its server runs on port 3041 (the dummy test server stays on 3040).
+- Anything you do (accept loads, book, messages) changes only the local copy.
+  Emails go to the local Mailpit at http://127.0.0.1:8026, not to real people.
+  SMS, Zoho, Stripe and RingCentral are switched off (no keys).
+- A carrier can open the app only if their carrier company is **active** in
+  admin (the same rule the web uses). Pending or inactive carriers get a clear
+  message at sign-in.
+- This copy holds real customer data: keep it on this PC, do not take screenshots
+  of it into the repository, and do not upload it to another server.
+
+Later, going live needs no data move: the mobile API routes (see
+`backend-integration/`) are added to the live website, which already uses the
+Azure database, and the app is built with `EXPO_PUBLIC_API_BASE_URL=https://centralfleet.ca`.
+
 Plain `npm start` alone runs the app without the test server: only
 "Explore the demo" works there, because it does not know the server address.
 
@@ -114,6 +150,3 @@ backend checkout, runtime storage, database and credentials are excluded here.
 
 Production database access is strictly read-only. No production writes,
 migrations, login tests, uploads or deployments are authorized.
-
-
-#test

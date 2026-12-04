@@ -1,6 +1,8 @@
 // One command for local development.
 //   npm run dev:local   browser on this PC (test server reachable from this PC only)
 //   npm run dev:phone   Expo Go on a phone on the same Wi-Fi (test server reachable on the Wi-Fi)
+//   npm run dev:real    as dev:local, but on the LOCAL copy of the real database (port 3041)
+//   npm run dev:real:phone
 // 1. checks the local Docker database, 2. prepares the test logins, 3. reuses or starts the
 // isolated test server on port 3040, 4. starts the app connected to it.
 // It never contacts or writes to the live site; the test server holds synthetic data only.
@@ -14,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 const mobile = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const backendScript = resolve(mobile, 'scripts/local-backend.mjs');
 const phone = process.argv.includes('--phone');
+const real = process.argv.includes('--real');
+const serverPort = real ? 3041 : 3040;
 const arg = name => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : undefined; };
 const webPort = Number(arg('--port') ?? 8081);
 
@@ -25,7 +29,7 @@ function lanAddress() {
   return (candidates.find(item => /wi-?fi|wlan|wireless/i.test(item.name)) ?? candidates[0])?.address;
 }
 const ip = phone ? arg('--ip') ?? lanAddress() : '127.0.0.1';
-const api = `http://${ip}:3040`;
+const api = `http://${ip}:${serverPort}`;
 const children = [];
 
 const fail = message => { console.error('\n  ' + message + '\n'); stop(1); };
@@ -63,18 +67,23 @@ if (phone && !ip) fail('No Wi-Fi/LAN address found. Connect this PC to the same 
 step('Checking the local Docker database (port 55432)');
 if (!(await portOpen(55432))) fail('Docker database is not running. Start Docker Desktop (container central-fleet-local-postgres-1), then run this again.');
 
-step('Preparing the local test database and test logins');
-node([backendScript, existsSync(resolve(mobile, '.local/backend.json')) ? 'accounts' : 'init']);
+if (real) {
+  step('Preparing the local copy of the real database (restores the latest dump the first time)');
+  node([backendScript, 'real-init']);
+} else {
+  step('Preparing the local test database and test logins');
+  node([backendScript, existsSync(resolve(mobile, '.local/backend.json')) ? 'accounts' : 'init']);
+}
 
 if (!(await portFree(webPort))) fail(`Port ${webPort} is already in use: close the other "npm start" / Expo terminal first (Ctrl+C there), then run this again.`);
 
 step('Checking the test server on ' + api);
-if (await portOpen(3040)) {
-  if (!(await apiUp('http://127.0.0.1:3040'))) fail('Something else is using port 3040. Close it, then run this again.');
+if (await portOpen(serverPort)) {
+  if (!(await apiUp(`http://127.0.0.1:${serverPort}`))) fail(`Something else is using port ${serverPort}. Close it, then run this again.`);
   if (phone && !(await apiUp())) fail(`The test server is running for this PC only, so a phone cannot reach it. Close the other window that runs it (npm run dev:local or backend:serve), then run this again.`);
   console.log('  Already running: reusing it.');
 } else {
-  const server = spawn(process.execPath, [backendScript, 'serve'], { cwd: mobile, stdio: ['ignore', 'ignore', 'inherit'],
+  const server = spawn(process.execPath, [backendScript, real ? 'real-serve' : 'serve'], { cwd: mobile, stdio: ['ignore', 'ignore', 'inherit'],
     env: { ...process.env, ...(phone ? { CF_BACKEND_HOST: '0.0.0.0' } : {}) } });
   children.push(server);
   server.on('exit', code => { if (code) fail('The test server stopped (code ' + code + ').'); });
@@ -88,7 +97,20 @@ if (await portOpen(3040)) {
   console.log(' ready.');
 }
 
-console.log(`
+if (real) console.log(`
+  ==============================================================
+   Central Fleet - LOCAL COPY OF THE REAL DATABASE (not the live site)
+${phone ? `   Phone:    open Expo Go and scan the QR code below (same Wi-Fi as this PC)
+   Server:   ${api}   (this PC's Wi-Fi address; use a trusted Wi-Fi only)` : `   App:      http://localhost:${webPort}   (opens in your browser)
+   Server:   ${api}`}
+   Sign in with any real carrier, customer or staff email.
+   Password for every account in this copy:  CfTest-2026!
+   Changes stay in this local copy; live (Azure) is never touched.
+   Emails go to the local Mailpit (http://127.0.0.1:8026), not to people.
+   Press Ctrl+C to stop everything.
+  ==============================================================
+`);
+else console.log(`
   ==============================================================
    Central Fleet - local test (this PC only, never the live site)
 ${phone ? `   Phone:    open Expo Go and scan the QR code below (same Wi-Fi as this PC)

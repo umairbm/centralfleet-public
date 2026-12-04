@@ -237,3 +237,41 @@ Used by the app (all reads):
       assignable-carrier list and its compliance lookup; web unchanged)
   GET /api/admin/carriers?page&limit=25[&search=]
 Not yet on mobile: any staff write (assign carrier, status, dates, notes).
+
+
+CUSTOMER PHASE 2 - 4 DECEMBER 2026
+New (backend worktree; in ../backend-integration/mobile-backend.patch):
+GET /api/mobile/v1/customer/home (read-only, customer Bearer)
+  { contact_name, organizations[], active_organization_id,
+    counts: { needs_carrier, in_transit, late, completed },
+    quotes_waiting, latest_orders[<=3, portal order shape], active_total }
+  Replaces four startup requests (/api/portal/me, dashboard/counts, orders,
+  quotes?status=pending_response). Same scope as the web (every dealership the
+  person belongs to). Unlike GET /api/portal/quotes it does NOT write: quotes
+  past their valid-until day are simply not counted.
+POST /api/mobile/auth/switch-organization { refresh_token, organization_id }
+  Customer only. Same checks as /api/mobile/auth/refresh (valid, unrevoked,
+  subject matches, current access still allowed), then the target must be one
+  of the person's memberships and not deleted. The refresh token is consumed
+  (single use, same transaction as refresh) and a new token pair is returned
+  with the chosen dealership; refresh keeps it. 403 = not accessible (token
+  NOT consumed); 401 = session invalid. Mobile equivalent of the cookie-only
+  /api/portal/switch-organization.
+Existing portal routes the app now also uses (unchanged; Bearer already worked):
+  GET/POST /api/portal/orders/:id/messages      { content, is_update_request }
+  GET/POST /api/portal/orders/:id/exceptions    { type: customer_modification_request
+      | customer_cancel_request, description }  (cancel puts the order on hold;
+      one open request per type: 409; delivered/cancelled orders: 400)
+  GET /api/portal/invoices/:id and /api/portal/invoices/:id/pdf
+  GET /api/portal/locations?org_id=             (saved addresses for booking)
+  POST /api/portal/quote-preview                (read-only price check, one per
+      vehicle type, only when the person taps "Check price")
+  GET /api/portal/vin/decode?vin=               (only on tap; server calls NHTSA)
+  POST /api/portal/inquiries                    (the web booking body; sent once)
+  POST /api/portal/quotes/:id/documents         (vehicle_release form, multipart)
+  POST /api/portal/quotes/:id/decision          (booking at the checked price: the
+      app reads the new quote first and accepts only if its total equals the price
+      shown; otherwise the customer reviews the quote)
+Still not on mobile for customers: card payments (Stripe return handling to be
+confirmed), statement PDF (needs Zoho), managing saved addresses and booking
+defaults, quote document list, live tracking map (server switch is off).

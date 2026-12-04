@@ -76,7 +76,7 @@ export function QuoteCard({ quote }: { quote: CustomerQuote }) {
 export function FilterChips<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange(value: T): void }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
     {options.map(item => { const selected = value === item.value;
-      return <Pressable key={item.value} accessibilityRole="tab" aria-selected={selected} onPress={() => onChange(item.value)}
+      return <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={item.label} aria-selected={selected} onPress={() => onChange(item.value)}
         style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: selected ? colors.deep : colors.border, backgroundColor: selected ? colors.deep : '#fff' }}>
         <AppText style={{ color: selected ? '#fff' : colors.neutral, fontWeight: '600', fontSize: 15 }}>{item.label}</AppText>
       </Pressable>; })}

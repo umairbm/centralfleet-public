@@ -6,7 +6,7 @@ import { AppText, Button, CardSkeleton, EmptyState, Notice, ScreenHeader, styles
 import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 import { useIsOnline } from '../../../features/loads/queries';
-import { useCustomerMe, useCustomerOrders } from '../../../features/customer/queries';
+import { useCustomerHome, useCustomerOrders } from '../../../features/customer/queries';
 import { FilterChips, OrderCard } from '../../../features/customer/components';
 import type { OrderFilter } from '../../../api/customer';
 
@@ -20,8 +20,8 @@ export default function Orders() {
   const requested = isFilter(params.filter) ? params.filter : null;
   const [lastRequested, setLastRequested] = useState(requested);
   if (requested !== lastRequested) { setLastRequested(requested); if (requested) setFilter(requested); }
-  const orders = useCustomerOrders(filter); const me = useCustomerMe();
-  const companies = new Map((me.data?.accessible_organizations ?? []).map(org => [org.id, org.company_name]));
+  const orders = useCustomerOrders(filter); const home = useCustomerHome(); // dealership names come from the cached home summary
+  const companies = new Map((home.data?.organizations ?? []).map(org => [org.id, org.company_name]));
   const showCompany = companies.size > 1;
   if (session?.accountType !== 'customer') return <SafeAreaView edges={['top']} style={{ flex: 1 }}><View style={styles.page}><Notice tone="info" message="Orders are available to customer accounts." /></View></SafeAreaView>;
   const label = filters.find(item => item.value === filter)!.label.toLowerCase();

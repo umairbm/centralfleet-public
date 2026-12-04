@@ -58,7 +58,10 @@ no background upload, and no automatic financial/email replay is promised.
 NEW: CUSTOMER APP, PHASE 1 (3 DECEMBER 2026)
 Customer logins get Today / Orders / Quotes / More: counts, orders (25 per page),
 order detail with documents, quote accept/decline, invoices and profile.
-Staff logins still see a basic home screen; staff screens are the next phase.
+Since 4 December: Request transport (Today button or Quotes "Request"), order
+Messages and Change or cancel, invoice detail with PDF, and switching dealership
+in My profile. The Today screen loads with one request.
+Staff logins get the read-only staff board (Today, Orders, Carriers, More).
   npm run test:customer:local     Customer HTTP checks (isolated local backend)
   npm run test:customer:browser   Customer browser walk-through (preview on 8084)
 

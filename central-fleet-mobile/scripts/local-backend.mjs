@@ -1,6 +1,8 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
@@ -12,6 +14,14 @@ const require = createRequire(resolve(backend, 'package.json'));
 const { PrismaClient } = require('@prisma/client');
 const { hashSync } = require('bcryptjs');
 const port = 3040;
+// Real data copy: a restored Azure dump in its own local database, served on its own port so it is never
+// confused with the synthetic test server. Test scripts never use it (they read .local/backend.json).
+const realStatePath = resolve(mobile, '.local/realcopy.json');
+const realPort = 3041;
+const dumpFolder = resolve(mobile, '../../database-backup');
+const container = 'central-fleet-local-postgres-1';
+const SYNTHETIC_DB = /^\/central_fleet_mobile_[a-f0-9]{12}$/;
+const REAL_DB = /^\/central_fleet_realcopy_[a-f0-9]{12}$/;
 // Documented dummy password for the synthetic test accounts below. They exist only in the isolated
 // local database (example.invalid emails); never create them anywhere else.
 const TEST_PASSWORD = 'CfTest-2026!';
@@ -24,23 +34,24 @@ const TEST_ACCOUNTS = [
 ];
 const command = process.argv[2] ?? 'serve';
 
-function assertLocal(raw, synthetic = true) {
+/** Only local Docker port 55432; `name` (a pattern, or false for any) pins the database. */
+function assertLocal(raw, name = SYNTHETIC_DB) {
   const url = new URL(raw);
-  if (!['localhost', '127.0.0.1'].includes(url.hostname) || url.port !== '55432' ||
-      (synthetic && !/^\/central_fleet_mobile_[a-f0-9]{12}$/.test(url.pathname))) {
+  if (!['localhost', '127.0.0.1'].includes(url.hostname) || url.port !== '55432' || (name && !name.test(url.pathname))) {
     throw new Error('Refused: expected the isolated mobile database on local Docker port 55432.');
   }
   return url;
 }
-function environment(state) {
-  assertLocal(state.databaseUrl);
+function environment(state, real = false) {
+  assertLocal(state.databaseUrl, real ? REAL_DB : SYNTHETIC_DB);
   const env = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (/^(path|pathext|systemroot|windir|comspec|temp|tmp|userprofile|appdata|localappdata|programfiles|programfiles\(x86\)|home|homedrive|homepath|number_of_processors)$/i.test(key)) env[key] = value;
   }
   return { ...env, NODE_ENV: 'development', DATABASE_URL: state.databaseUrl,
-    MOBILE_AUTH_JWT_SECRET: state.jwtSecret, APP_URL: `http://127.0.0.1:${port}`, NEXT_TELEMETRY_DISABLED: '1',
-    CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex'),
+    MOBILE_AUTH_JWT_SECRET: state.jwtSecret, APP_URL: `http://127.0.0.1:${real ? realPort : port}`, NEXT_TELEMETRY_DISABLED: '1',
+    // Test-only hooks stay off on the real data copy.
+    ...(real ? {} : { CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex') }),
     CARRIER_ONBOARDING_JOBS: 'off', CARRIER_NUDGES: 'off', CARRIER_GRADES: 'off',
     ZOHO_LEDGER_SYNC: 'off', ZOHO_MONEY_SYNC: 'off', ZOHO_RETRY: 'off', SMS_ARCHIVE_SYNC: 'off',
     SMTP_HOST: '127.0.0.1', SMTP_PORT: '11025', SMTP_SECURE: 'false', SMTP_FROM: 'mobile-test@example.invalid',
@@ -128,31 +139,130 @@ async function accounts() {
   } finally { await db.$disconnect(); }
 }
 
-async function compare() {
+/** The local Docker connection the web checkout uses (its restored /centralfleet database). */
+function localSource() {
   const parsed = require('dotenv').parse(readFileSync('D:/xamp/htdocs/Central-fleet-final/.env'));
   const url = assertLocal(parsed.DATABASE_URL, false);
-  if (url.pathname !== '/centralfleet') throw new Error('Unexpected database.');
+  if (url.pathname !== '/centralfleet') throw new Error('Unexpected source database; no changes made.');
+  return url;
+}
+
+/** Models whose tables or columns are missing in `url` (read-only metadata, never rows). */
+async function missingColumns(url) {
   const db = new PrismaClient({ datasources: { db: { url: url.toString() } } });
   try {
     const columns = await db.$queryRaw`SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public'`;
     const schema = readFileSync(resolve(backend, 'prisma/schema.prisma'), 'utf8').replace(/^\uFEFF/, '');
     const models = [...schema.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm)];
     const modelNames = new Set(models.map(match => match[1]));
-    const missing = models.flatMap(([, model, body]) => {
+    return { models: models.length, missing: models.flatMap(([, model, body]) => {
       const table = body.match(/@@map\("([^"]+)"\)/)?.[1] ?? model;
       const names = new Set(columns.filter(row => row.table_name === table).map(row => row.column_name));
       const fields = [...body.matchAll(/^\s*(\w+)\s+(\w+)(?:\[\]|\?)?\s*([^\r\n]*)/gm)]
         .filter(match => !modelNames.has(match[2])).map(match => match[3].match(/@map\("([^"]+)"\)/)?.[1] ?? match[1]);
-      const missingColumns = fields.filter(name => !names.has(name));
-      return missingColumns.length ? [{ model, table, missing_table: names.size === 0, missing_columns: missingColumns }] : [];
-    });
-    mkdirSync(resolve(mobile, 'docs'), { recursive: true });
-    writeFileSync(resolve(mobile, 'docs/local-schema-comparison.json'), JSON.stringify({ destination: 'local Docker localhost:55432/centralfleet', mode: 'read-only metadata against current schema source (not cached generated client)', schema_models: models.length, missing }, null, 2) + '\n');
-    console.log('Read-only restored schema comparison saved. Models with missing columns/tables:', missing.length);
+      const absent = fields.filter(name => !names.has(name));
+      return absent.length ? [{ model, table, missing_table: names.size === 0, missing_columns: absent }] : [];
+    }) };
   } finally { await db.$disconnect(); }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Real data copy (local only). Restores an Azure dump from ../../database-backup into a NEW local
+// database central_fleet_realcopy_<hex>; the live database is never contacted. Email goes to the
+// local Mailpit and every third-party credential is left out, so nothing reaches real customers.
+
+function latestDump(explicit) {
+  if (explicit) return resolve(explicit);
+  const files = existsSync(dumpFolder) ? readdirSync(dumpFolder).filter(name => /^azure_new_centralfleet_[\d_-]+\.sql$/.test(name)).sort() : [];
+  if (!files.length) throw new Error('No azure_new_centralfleet_*.sql dump found in ' + dumpFolder);
+  return resolve(dumpFolder, files.at(-1));
+}
+
+/** Drops statements that belong to the Azure server (create/connect database, owners, grants), keeps data as is. */
+function dumpFilter() {
+  const skip = /^(CREATE DATABASE |ALTER DATABASE |\\connect |GRANT |REVOKE |ALTER DEFAULT PRIVILEGES )|^ALTER .+ OWNER TO /;
+  let rest = ''; let copying = false;
+  const keep = line => {
+    if (copying) { if (line === '\\.' || line === '\\.\r') copying = false; return line + '\n'; }
+    if (/^COPY .+ FROM stdin;/.test(line)) { copying = true; return line + '\n'; }
+    return skip.test(line) ? '' : line + '\n';
+  };
+  return new Transform({
+    transform(chunk, _encoding, done) { const lines = (rest + chunk).split('\n'); rest = lines.pop(); done(null, lines.map(keep).join('')); },
+    flush(done) { done(null, rest ? keep(rest) : ''); },
+  });
+}
+
+function loadRealState() {
+  if (!existsSync(realStatePath)) throw new Error('No real data copy yet: npm run backend:real');
+  const state = JSON.parse(readFileSync(realStatePath, 'utf8'));
+  assertLocal(state.databaseUrl, REAL_DB);
+  return state;
+}
+
+async function realInit(fresh) {
+  if (!fresh && existsSync(realStatePath)) { const state = loadRealState(); console.log('Using the real data copy from', state.dump); await realAccounts(); return; }
+  const dump = latestDump(process.argv.find(arg => arg.endsWith('.sql')));
+  const source = localSource();
+  const adminUrl = new URL(source); adminUrl.pathname = '/postgres';
+  const databaseName = `central_fleet_realcopy_${randomBytes(6).toString('hex')}`;
+  const target = new URL(source); target.pathname = '/' + databaseName;
+  assertLocal(target.toString(), REAL_DB);
+  const previous = existsSync(realStatePath) ? loadRealState() : null;
+  const admin = new PrismaClient({ datasources: { db: { url: adminUrl.toString() } } });
+  try {
+    await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
+    console.log(`Restoring ${dump.split(/[\\/]/).pop()} into local ${databaseName} (a few minutes)...`);
+    const psql = spawn('docker', ['exec', '-i', container, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(source.username), '-d', databaseName],
+      { stdio: ['pipe', 'ignore', 'pipe'] });
+    let errors = ''; psql.stderr.on('data', data => { if (errors.length < 2000) errors += data; });
+    const exited = new Promise(done => psql.on('close', done));
+    try { await pipeline(createReadStream(dump, 'utf8'), dumpFilter(), psql.stdin); } catch { /* psql stopped; reported below */ }
+    const code = await exited;
+    if (code !== 0) {
+      await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
+      throw new Error('Restore failed; the partial copy was removed. psql said:\n' + errors.slice(0, 2000));
+    }
+    const state = { databaseUrl: target.toString(), jwtSecret: randomBytes(48).toString('hex'), dump: dump.split(/[\\/]/).pop(), restoredAt: new Date().toISOString() };
+    mkdirSync(dirname(realStatePath), { recursive: true });
+    writeFileSync(realStatePath, JSON.stringify(state, null, 2) + '\n');
+    if (previous) {
+      const old = assertLocal(previous.databaseUrl, REAL_DB).pathname.slice(1);
+      await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${old}" WITH (FORCE)`);
+      console.log('Removed the older real data copy', old);
+    }
+  } finally { await admin.$disconnect(); }
+  const { models, missing } = await missingColumns(loadRealState().databaseUrl);
+  console.log(missing.length ? `Warning: ${missing.length} of ${models} models differ from the mobile backend schema: ${missing.map(item => item.model).join(', ')}` : `Schema check: all ${models} models match the mobile backend.`);
+  await realAccounts();
+}
+
+/** In the local copy only: the README password for every portal contact and staff user, and unlocked. */
+async function realAccounts() {
+  const state = loadRealState(); // refuses anything but central_fleet_realcopy_<hex> on local port 55432
+  const data = { passwordHash: hashSync(TEST_PASSWORD, 10), failedAttempts: 0, lockedUntil: null };
+  const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } });
+  try {
+    const contacts = await db.contact.updateMany({ where: { portalAccess: true, email: { not: null } }, data });
+    const staff = await db.user.updateMany({ where: {}, data });
+    const [carriers, customers, active] = await Promise.all([
+      db.contact.count({ where: { portalAccess: true, type: 'carrier' } }), db.contact.count({ where: { portalAccess: true, type: 'customer' } }),
+      db.user.count({ where: { isActive: true } })]);
+    console.log(`Real data copy: password set in the LOCAL copy for ${contacts.count} portal contacts (${carriers} carrier, ${customers} customer) and ${staff.count} staff users (${active} active). Live is unchanged.`);
+  } finally { await db.$disconnect(); }
+}
+
+async function compare() {
+  const url = localSource();
+  const { models, missing } = await missingColumns(url);
+  mkdirSync(resolve(mobile, 'docs'), { recursive: true });
+  writeFileSync(resolve(mobile, 'docs/local-schema-comparison.json'), JSON.stringify({ destination: 'local Docker localhost:55432/centralfleet', mode: 'read-only metadata against current schema source (not cached generated client)', schema_models: models, missing }, null, 2) + '\n');
+  console.log('Read-only restored schema comparison saved. Models with missing columns/tables:', missing.length);
+}
+
 if (command === 'init') await init();
+else if (command === 'real-init') await realInit(process.argv.includes('--fresh'));
+else if (command === 'real-accounts') await realAccounts();
 else if (command === 'compare') await compare();
 else if (command === 'accounts') await accounts();
 else if (command === 'serve') {
@@ -164,4 +274,11 @@ else if (command === 'serve') {
   const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(port)], { cwd: backend, env: environment(state), stdio: 'inherit' });
   process.on('SIGINT', () => child.kill('SIGINT'));
   child.on('exit', code => { process.exitCode = code ?? 1; });
-} else throw new Error('Use init, accounts, compare or serve.');
+} else if (command === 'real-serve') {
+  const state = loadRealState();
+  const host = process.env.CF_BACKEND_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
+  console.log(`Starting the REAL DATA COPY backend on ${host}:${realPort} (local copy of ${state.dump}); third-party credentials excluded.`);
+  const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(realPort)], { cwd: backend, env: environment(state, true), stdio: 'inherit' });
+  process.on('SIGINT', () => child.kill('SIGINT'));
+  child.on('exit', code => { process.exitCode = code ?? 1; });
+} else throw new Error('Use init, accounts, compare, serve, real-init [--fresh] [dump.sql], real-accounts or real-serve.');

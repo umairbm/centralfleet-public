@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AppText, Button, CardSkeleton, EmptyState, Notice, ScreenHeader, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
@@ -32,7 +32,7 @@ export default function Quotes() {
     testID="quotes-list" style={{ flex: 1 }} contentContainerStyle={[styles.page, { gap: 14 }]} data={quotes.data ?? []} keyExtractor={item => item.id}
     refreshing={quotes.isRefetching} onRefresh={() => void quotes.refetch()} renderItem={({ item }) => <QuoteCard quote={item} />}
     ListHeaderComponent={<View style={{ gap: 14 }}>
-      <ScreenHeader eyebrow="Prices" title="Quotes" />
+      <ScreenHeader eyebrow="Prices" title="Quotes" right={<Button compact title="Request" icon="add" onPress={() => router.push('/(workspace)/book')} />} />
       {!online && <Notice tone="warning" message="You are offline. The list may be out of date." />}
       <FilterChips<QuoteFilter> options={filters} value={filter} onChange={setFilter} />
       {quotes.isError && <><Notice error message="Could not load your quotes. Check your connection and try again." /><Button title="Retry" secondary icon="refresh" onPress={() => void quotes.refetch()} /></>}

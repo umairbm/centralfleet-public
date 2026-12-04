@@ -26,7 +26,11 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="coverage" options={{ title: 'Coverage and equipment' }} />
     <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
     <Stack.Screen name="quotes/[id]" options={{ title: 'Quote' }} />
-    <Stack.Screen name="invoices" options={{ title: 'Invoices' }} />
+    <Stack.Screen name="orders/[id]/messages" options={{ title: 'Messages' }} />
+    <Stack.Screen name="orders/[id]/change" options={{ title: 'Change or cancel' }} />
+    <Stack.Screen name="invoices/index" options={{ title: 'Invoices' }} />
+    <Stack.Screen name="invoices/[id]" options={{ title: 'Invoice' }} />
+    <Stack.Screen name="book" options={{ title: 'Request transport' }} />
     <Stack.Screen name="my-profile" options={{ title: 'My profile' }} />
     <Stack.Screen name="board/[id]" options={{ title: 'Order' }} />
     <Stack.Screen name="staff-carriers/[id]" options={{ title: 'Carrier' }} />

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, ListRow, Notice, Pill, SectionHeader, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage, useAuth } from '../../../features/auth/provider';
@@ -8,7 +8,7 @@ import { useCustomerOrder } from '../../../features/customer/queries';
 import { OrderSteps } from '../../../features/customer/components';
 import { openFile } from '../../../features/loads/documents';
 import {
-  customerDocumentPath, documentTypeLabel, moneyCad, orderBanner, orderStatusLabel, orderStatusTone, type CustomerOrder, type OrderDocument,
+  canRequestChange, customerDocumentPath, documentTypeLabel, moneyCad, orderBanner, orderStatusLabel, orderStatusTone, type CustomerOrder, type OrderDocument,
 } from '../../../api/customer';
 import { formatDay, place, vehicleTitle } from '../../../lib/format';
 
@@ -60,7 +60,15 @@ export default function OrderDetail() {
           subtitle={opening === doc.id ? 'Opening…' : `${doc.filename} · ${formatDay(doc.uploaded_at)}`} disabled={opening !== null} onPress={() => void open(doc)} />)}
     </Card>
     {error && <Notice error message={error} />}
-    <AppText tone="caption" style={{ textAlign: 'center' }}>Ordered {formatDay(order.created_at)} · Questions? Email orders@centralfleet.ca with the order number.</AppText>
+
+    <SectionHeader title="Questions and changes" />
+    <Card style={{ gap: 0, paddingVertical: 6 }}>
+      <ListRow icon="chatbubbles-outline" title="Messages" subtitle="Write to our team or ask for an update"
+        onPress={() => router.push({ pathname: '/(workspace)/orders/[id]/messages', params: { id: order.id } })} />
+      {canRequestChange(order.status) && <ListRow icon="create-outline" title="Change or cancel" subtitle="Ask us to change dates or details, or to cancel"
+        onPress={() => router.push({ pathname: '/(workspace)/orders/[id]/change', params: { id: order.id } })} />}
+    </Card>
+    <AppText tone="caption" style={{ textAlign: 'center' }}>Ordered {formatDay(order.created_at)} · Or email orders@centralfleet.ca with the order number.</AppText>
   </ScrollView>;
 }
 
