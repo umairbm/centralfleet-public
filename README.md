@@ -143,6 +143,25 @@ Later, going live needs no data move: the mobile API routes (see
 `backend-integration/`) are added to the live website, which already uses the
 Azure database, and the app is built with `EXPO_PUBLIC_API_BASE_URL=https://centralfleet.ca`.
 
+## Speed test with heavy data (local, generated)
+
+To see how the app copes with a lot of data, use a generated database with about
+10 times the real volume (20,000 orders, 20,000 quotes, 50,000 routes; all
+synthetic, example.invalid emails):
+
+```
+start-heavy.cmd           (browser on this PC)
+```
+
+or from `central-fleet-mobile`: `npm run dev:heavy`. Logins (password
+`CfTest-2026!`): `heavy.carrier@example.invalid` (3,000 loads),
+`heavy.customer@example.invalid` (5,000 orders), `heavy.admin@example.invalid`.
+
+Speed report for every screen: start the heavy server (`npm run
+backend:heavy:serve`), then `npm run test:heavy`; results go to
+`docs/heavy-data-performance.json`. `npm run backend:heavy` rebuilds the data.
+Server on port 3042. The live database is never used.
+
 ## Cloudways demo (Git)
 
 Cloudways shows only the browser demo ("Explore the demo", sample data; choose

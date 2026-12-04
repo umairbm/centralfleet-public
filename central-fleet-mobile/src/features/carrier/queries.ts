@@ -66,7 +66,13 @@ export function useTagAlerts() {
 }
 
 export const useRateRequests = () => useCarrierQuery<RateRequests>(['rate-requests'], (api, signal) => api.get('/api/carriers/rate-requests', signal), demo.demoRateRequests);
-export const usePayments = () => useCarrierQuery<Payment[]>(['payments'], async (api, signal) => (await api.get<{ payments: Payment[] }>('/api/carriers/payments', signal)).payments ?? [], demo.demoPayments);
+/** Paid purchase orders the phone shows; older ones stay on the web portal. Open ones always come in full (they make up "due"). */
+export const PAID_PAYMENTS_SHOWN = 50;
+export type PaymentList = { payments: Payment[]; olderPaid: number };
+export const usePayments = () => useCarrierQuery<PaymentList>(['payments'], async (api, signal) => {
+  const data = await api.get<{ payments: Payment[]; closed_total?: number; closed_shown?: number }>(`/api/carriers/payments?limit=${PAID_PAYMENTS_SHOWN}`, signal);
+  return { payments: data.payments ?? [], olderPaid: Math.max(0, (data.closed_total ?? 0) - (data.closed_shown ?? 0)) };
+}, () => ({ payments: demo.demoPayments(), olderPaid: 0 }));
 export const usePayment = (id: string) => useCarrierQuery<Payment>(['payment', id], async (api, signal) => {
   const payment = (await api.get<{ payment: Omit<Payment, 'total'> & { total?: number } }>('/api/carriers/payments/' + enc(id), signal)).payment;
   // The detail route has no "total"; use the list's rule (subtotal before tax + tax), as on the PO.

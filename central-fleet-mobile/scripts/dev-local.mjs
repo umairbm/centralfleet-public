@@ -3,6 +3,7 @@
 //   npm run dev:phone   Expo Go on a phone on the same Wi-Fi (test server reachable on the Wi-Fi)
 //   npm run dev:real    as dev:local, but on the LOCAL copy of the real database (port 3041)
 //   npm run dev:real:phone
+//   npm run dev:heavy   as dev:local, on a LOCAL heavy synthetic database (about 10x real volume, port 3042)
 // 1. checks the local Docker database, 2. prepares the test logins, 3. reuses or starts the
 // isolated test server on port 3040, 4. starts the app connected to it.
 // It never contacts or writes to the live site; the test server holds synthetic data only.
@@ -17,7 +18,8 @@ const mobile = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const backendScript = resolve(mobile, 'scripts/local-backend.mjs');
 const phone = process.argv.includes('--phone');
 const real = process.argv.includes('--real');
-const serverPort = real ? 3041 : 3040;
+const heavy = process.argv.includes('--heavy');
+const serverPort = heavy ? 3042 : real ? 3041 : 3040;
 const arg = name => { const at = process.argv.indexOf(name); return at > 0 ? process.argv[at + 1] : undefined; };
 const webPort = Number(arg('--port') ?? 8081);
 
@@ -67,7 +69,10 @@ if (phone && !ip) fail('No Wi-Fi/LAN address found. Connect this PC to the same 
 step('Checking the local Docker database (port 55432)');
 if (!(await portOpen(55432))) fail('Docker database is not running. Start Docker Desktop (container central-fleet-local-postgres-1), then run this again.');
 
-if (real) {
+if (heavy) {
+  step('Preparing the local heavy test database (filled the first time, about 2 minutes)');
+  node([backendScript, 'heavy-init']);
+} else if (real) {
   step('Preparing the local copy of the real database (restores the latest dump the first time)');
   node([backendScript, 'real-init']);
 } else {
@@ -83,7 +88,7 @@ if (await portOpen(serverPort)) {
   if (phone && !(await apiUp())) fail(`The test server is running for this PC only, so a phone cannot reach it. Close the other window that runs it (npm run dev:local or backend:serve), then run this again.`);
   console.log('  Already running: reusing it.');
 } else {
-  const server = spawn(process.execPath, [backendScript, real ? 'real-serve' : 'serve'], { cwd: mobile, stdio: ['ignore', 'ignore', 'inherit'],
+  const server = spawn(process.execPath, [backendScript, heavy ? 'heavy-serve' : real ? 'real-serve' : 'serve'], { cwd: mobile, stdio: ['ignore', 'ignore', 'inherit'],
     env: { ...process.env, ...(phone ? { CF_BACKEND_HOST: '0.0.0.0' } : {}) } });
   children.push(server);
   server.on('exit', code => { if (code) fail('The test server stopped (code ' + code + ').'); });
@@ -97,7 +102,22 @@ if (await portOpen(serverPort)) {
   console.log(' ready.');
 }
 
-if (real) console.log(`
+if (heavy) console.log(`
+  ==============================================================
+   Central Fleet - HEAVY TEST DATA (local synthetic, not the live site)
+${phone ? `   Phone:    open Expo Go and scan the QR code below (same Wi-Fi as this PC)
+   Server:   ${api}` : `   App:      http://localhost:${webPort}   (opens in your browser)
+   Server:   ${api}`}
+   20,000 orders, 20,000 quotes, 50,000 routes (all generated)
+   Password for every account:  CfTest-2026!
+     Carrier   heavy.carrier@example.invalid   (3,000 loads)
+     Customer  heavy.customer@example.invalid  (5,000 orders)
+     Admin     heavy.admin@example.invalid
+   Speed report: npm run test:heavy
+   Press Ctrl+C to stop everything.
+  ==============================================================
+`);
+else if (real) console.log(`
   ==============================================================
    Central Fleet - LOCAL COPY OF THE REAL DATABASE (not the live site)
 ${phone ? `   Phone:    open Expo Go and scan the QR code below (same Wi-Fi as this PC)

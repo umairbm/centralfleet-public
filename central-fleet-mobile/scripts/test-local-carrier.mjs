@@ -134,6 +134,11 @@ try {
   pass('Coverage: at least one area required; provinces and haul details save');
 
   const payments = await request('/api/carriers/payments'); assert.equal(payments.status, 200); assert.ok(Array.isArray(payments.data.payments));
+  // The app asks for every open payment plus the newest N others; the web (no limit) keeps the full list.
+  const limited = await request('/api/carriers/payments?limit=1'); assert.equal(limited.status, 200);
+  assert.equal(typeof limited.data.closed_total, 'number'); assert.ok(limited.data.closed_shown <= 1);
+  assert.equal(limited.data.payments.filter(p => !['pending', 'disputed'].includes(p.status)).length, limited.data.closed_shown);
+  assert.equal(payments.data.closed_total, undefined);
   assert.equal((await request('/api/carriers/loads/find-by-vin?vin=ABC')).status, 400);
   const vinOrder = await db.order.findUnique({ where: { id: 'MOB-LOAD-001' }, select: { vin: true } });
   if (vinOrder.vin && vinOrder.vin.length >= 8) {

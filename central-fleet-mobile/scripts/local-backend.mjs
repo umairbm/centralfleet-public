@@ -22,6 +22,10 @@ const dumpFolder = resolve(mobile, '../../database-backup');
 const container = 'central-fleet-local-postgres-1';
 const SYNTHETIC_DB = /^\/central_fleet_mobile_[a-f0-9]{12}$/;
 const REAL_DB = /^\/central_fleet_realcopy_[a-f0-9]{12}$/;
+// Heavy synthetic dataset for speed tests (scripts/heavy-seed.mjs), its own database and port.
+const heavyStatePath = resolve(mobile, '.local/heavy.json');
+const heavyPort = 3042;
+const HEAVY_DB = /^\/central_fleet_heavy_[a-f0-9]{12}$/;
 // Documented dummy password for the synthetic test accounts below. They exist only in the isolated
 // local database (example.invalid emails); never create them anywhere else.
 const TEST_PASSWORD = 'CfTest-2026!';
@@ -42,16 +46,16 @@ function assertLocal(raw, name = SYNTHETIC_DB) {
   }
   return url;
 }
-function environment(state, real = false) {
-  assertLocal(state.databaseUrl, real ? REAL_DB : SYNTHETIC_DB);
+function environment(state, real = false, heavy = false) {
+  assertLocal(state.databaseUrl, heavy ? HEAVY_DB : real ? REAL_DB : SYNTHETIC_DB);
   const env = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (/^(path|pathext|systemroot|windir|comspec|temp|tmp|userprofile|appdata|localappdata|programfiles|programfiles\(x86\)|home|homedrive|homepath|number_of_processors)$/i.test(key)) env[key] = value;
   }
   return { ...env, NODE_ENV: 'development', DATABASE_URL: state.databaseUrl,
-    MOBILE_AUTH_JWT_SECRET: state.jwtSecret, APP_URL: `http://127.0.0.1:${real ? realPort : port}`, NEXT_TELEMETRY_DISABLED: '1',
+    MOBILE_AUTH_JWT_SECRET: state.jwtSecret, APP_URL: `http://127.0.0.1:${heavy ? heavyPort : real ? realPort : port}`, NEXT_TELEMETRY_DISABLED: '1',
     // Test-only hooks stay off on the real data copy.
-    ...(real ? {} : { CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex') }),
+    ...(real || heavy ? {} : { CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex') }),
     CARRIER_ONBOARDING_JOBS: 'off', CARRIER_NUDGES: 'off', CARRIER_GRADES: 'off',
     ZOHO_LEDGER_SYNC: 'off', ZOHO_MONEY_SYNC: 'off', ZOHO_RETRY: 'off', SMS_ARCHIVE_SYNC: 'off',
     SMTP_HOST: '127.0.0.1', SMTP_PORT: '11025', SMTP_SECURE: 'false', SMTP_FROM: 'mobile-test@example.invalid',
@@ -252,6 +256,49 @@ async function realAccounts() {
   } finally { await db.$disconnect(); }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Heavy synthetic dataset (local only): about 10x the real volume, generated, for speed tests.
+function loadHeavyState() {
+  if (!existsSync(heavyStatePath)) throw new Error('No heavy test database yet: npm run backend:heavy');
+  const state = JSON.parse(readFileSync(heavyStatePath, 'utf8'));
+  assertLocal(state.databaseUrl, HEAVY_DB);
+  return state;
+}
+async function heavyInit(fresh) {
+  if (!fresh && existsSync(heavyStatePath)) { const state = loadHeavyState(); console.log('Using the heavy test database from', state.createdAt); return; }
+  const source = localSource();
+  const adminUrl = new URL(source); adminUrl.pathname = '/postgres';
+  const databaseName = `central_fleet_heavy_${randomBytes(6).toString('hex')}`;
+  const target = new URL(source); target.pathname = '/' + databaseName;
+  assertLocal(target.toString(), HEAVY_DB);
+  const previous = existsSync(heavyStatePath) ? loadHeavyState() : null;
+  const admin = new PrismaClient({ datasources: { db: { url: adminUrl.toString() } } });
+  const state = { databaseUrl: target.toString(), jwtSecret: randomBytes(48).toString('hex'), createdAt: new Date().toISOString() };
+  try {
+    await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
+    try {
+      const pushed = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--schema', 'prisma/schema.prisma'], {
+        cwd: backend, env: environment(state, false, true), encoding: 'utf8', stdio: 'pipe' });
+      if (pushed.status !== 0) throw new Error('Schema setup failed.');
+      console.log(`Filling local ${databaseName} with synthetic data (a few minutes)...`);
+      const { seedHeavy } = await import('./heavy-seed.mjs');
+      const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } });
+      try { await seedHeavy(db, hashSync(TEST_PASSWORD, 10)); await db.$executeRawUnsafe('ANALYZE'); } finally { await db.$disconnect(); }
+    } catch (error) {
+      await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
+      throw error;
+    }
+    mkdirSync(dirname(heavyStatePath), { recursive: true });
+    writeFileSync(heavyStatePath, JSON.stringify(state, null, 2) + '\n');
+    if (previous) {
+      const old = assertLocal(previous.databaseUrl, HEAVY_DB).pathname.slice(1);
+      await admin.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${old}" WITH (FORCE)`);
+      console.log('Removed the older heavy test database', old);
+    }
+  } finally { await admin.$disconnect(); }
+  console.log('Heavy test database ready:', databaseName);
+}
+
 async function compare() {
   const url = localSource();
   const { models, missing } = await missingColumns(url);
@@ -263,6 +310,7 @@ async function compare() {
 if (command === 'init') await init();
 else if (command === 'real-init') await realInit(process.argv.includes('--fresh'));
 else if (command === 'real-accounts') await realAccounts();
+else if (command === 'heavy-init') await heavyInit(process.argv.includes('--fresh'));
 else if (command === 'compare') await compare();
 else if (command === 'accounts') await accounts();
 else if (command === 'serve') {
@@ -281,4 +329,11 @@ else if (command === 'serve') {
   const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(realPort)], { cwd: backend, env: environment(state, true), stdio: 'inherit' });
   process.on('SIGINT', () => child.kill('SIGINT'));
   child.on('exit', code => { process.exitCode = code ?? 1; });
-} else throw new Error('Use init, accounts, compare, serve, real-init [--fresh] [dump.sql], real-accounts or real-serve.');
+} else if (command === 'heavy-serve') {
+  const state = loadHeavyState();
+  const host = process.env.CF_BACKEND_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
+  console.log(`Starting the HEAVY TEST backend on ${host}:${heavyPort} (synthetic data); third-party credentials excluded.`);
+  const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(heavyPort)], { cwd: backend, env: environment(state, false, true), stdio: 'inherit' });
+  process.on('SIGINT', () => child.kill('SIGINT'));
+  child.on('exit', code => { process.exitCode = code ?? 1; });
+} else throw new Error('Use init, accounts, compare, serve, real-init [--fresh] [dump.sql], real-accounts, real-serve, heavy-init [--fresh] or heavy-serve.');

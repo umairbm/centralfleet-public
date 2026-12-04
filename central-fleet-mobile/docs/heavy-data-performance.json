@@ -1,0 +1,295 @@
+{
+  "destination": "local synthetic database central_fleet_heavy_<hex> on 127.0.0.1:55432 via server 127.0.0.1:3042 (never live)",
+  "measured_at": "2026-12-04T16:34:27.744Z",
+  "server": "next dev (development mode; production build is faster)",
+  "runs_per_request": 3,
+  "dataset": {
+    "carriers": 1000,
+    "organizations": 2000,
+    "orders": 20000,
+    "heavyCustomerOrders": 5000,
+    "heavyCarrierLoads": 3000,
+    "quotes": 20000,
+    "heavyCustomerQuotes": 3000,
+    "routes": 50000,
+    "eventsPerOrder": 3
+  },
+  "budgets": {
+    "bytes_per_summary_page": 102400,
+    "slow_ms": 1000
+  },
+  "results": [
+    {
+      "account": "carrier",
+      "screen": "Startup: account and switches",
+      "path": "/api/mobile/v1/me",
+      "status": 200,
+      "median_ms": 282,
+      "kb": 0.3,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Today / Loads: active",
+      "path": "/api/mobile/v1/loads?filter=active&search=&limit=25",
+      "status": 200,
+      "median_ms": 301,
+      "kb": 9,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Loads: delivered (history)",
+      "path": "/api/mobile/v1/loads?filter=delivered&search=&limit=25",
+      "status": 200,
+      "median_ms": 415,
+      "kb": 8.8,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Loads: search",
+      "path": "/api/mobile/v1/loads?filter=all&search=Toronto&limit=25",
+      "status": 200,
+      "median_ms": 252,
+      "kb": 8.9,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Map",
+      "path": "/api/mobile/v1/map",
+      "status": 200,
+      "median_ms": 316,
+      "kb": 39.5,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Requests",
+      "path": "/api/carriers/rate-requests",
+      "status": 200,
+      "median_ms": 206,
+      "kb": 0,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Payments (app: open + latest 50 paid)",
+      "path": "/api/carriers/payments?limit=50",
+      "status": 200,
+      "median_ms": 213,
+      "kb": 53.7,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Payments (web: every payment)",
+      "path": "/api/carriers/payments",
+      "status": 200,
+      "median_ms": 406,
+      "kb": 1406.4,
+      "flags": [
+        "over 100 KB"
+      ]
+    },
+    {
+      "account": "carrier",
+      "screen": "My rates summary",
+      "path": "/api/carriers/rates/summary",
+      "status": 200,
+      "median_ms": 234,
+      "kb": 0.1,
+      "flags": []
+    },
+    {
+      "account": "carrier",
+      "screen": "Load detail",
+      "path": "/api/carriers/loads/HV-017898",
+      "status": 200,
+      "median_ms": 260,
+      "kb": 1.4,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Startup / Today (one request)",
+      "path": "/api/mobile/v1/customer/home",
+      "status": 200,
+      "median_ms": 248,
+      "kb": 2.9,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Orders: active, page 1",
+      "path": "/api/portal/orders?page=1&limit=25&map_coords=0&status=active",
+      "status": 200,
+      "median_ms": 191,
+      "kb": 21.9,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Orders: all, page 100",
+      "path": "/api/portal/orders?page=100&limit=25&map_coords=0",
+      "status": 200,
+      "median_ms": 215,
+      "kb": 22.9,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Quotes: waiting",
+      "path": "/api/portal/quotes?status=pending_response&limit=50",
+      "status": 200,
+      "median_ms": 219,
+      "kb": 44.3,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Quotes: past",
+      "path": "/api/portal/quotes?status=completed&limit=50",
+      "status": 200,
+      "median_ms": 199,
+      "kb": 43.9,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Invoices",
+      "path": "/api/portal/invoices?limit=50",
+      "status": 200,
+      "median_ms": 218,
+      "kb": 27.1,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Profile",
+      "path": "/api/portal/me",
+      "status": 200,
+      "median_ms": 203,
+      "kb": 1.1,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Order detail",
+      "path": "/api/portal/orders/HV-000882",
+      "status": 200,
+      "median_ms": 248,
+      "kb": 0.9,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Order messages",
+      "path": "/api/portal/orders/HV-000882/messages",
+      "status": 200,
+      "median_ms": 325,
+      "kb": 0.5,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Booking: check price (50,000 routes)",
+      "path": "POST /api/portal/quote-preview",
+      "status": 200,
+      "median_ms": 581,
+      "kb": 0,
+      "flags": []
+    },
+    {
+      "account": "customer",
+      "screen": "Check price, busy lane (~2,000 routes)",
+      "path": "POST /api/portal/quote-preview",
+      "status": 200,
+      "median_ms": 576,
+      "kb": 0,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Startup: staff account",
+      "path": "/api/mobile/v1/staff",
+      "status": 200,
+      "median_ms": 283,
+      "kb": 0.7,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Today: board counts",
+      "path": "/api/admin/counts?module=orders",
+      "status": 200,
+      "median_ms": 454,
+      "kb": 0.4,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Today: late (3)",
+      "path": "/api/admin/orders?page=1&limit=3&map_coords=0&include_carriers=0&status=late",
+      "status": 200,
+      "median_ms": 563,
+      "kb": 4.2,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Today: unassigned (3)",
+      "path": "/api/admin/orders?page=1&limit=3&map_coords=0&include_carriers=0&status=needs_carrier",
+      "status": 200,
+      "median_ms": 366,
+      "kb": 4.1,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Orders: all, page 1",
+      "path": "/api/admin/orders?page=1&limit=25&map_coords=0&include_carriers=0",
+      "status": 200,
+      "median_ms": 447,
+      "kb": 32.1,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Orders: search",
+      "path": "/api/admin/orders?page=1&limit=25&map_coords=0&include_carriers=0&q=Toronto",
+      "status": 200,
+      "median_ms": 373,
+      "kb": 32.2,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Carriers: page 1",
+      "path": "/api/admin/carriers?page=1&limit=25",
+      "status": 200,
+      "median_ms": 210,
+      "kb": 10.8,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Carriers: search",
+      "path": "/api/admin/carriers?page=1&limit=25&search=0042",
+      "status": 200,
+      "median_ms": 272,
+      "kb": 0.7,
+      "flags": []
+    },
+    {
+      "account": "admin",
+      "screen": "Order detail",
+      "path": "/api/admin/orders/HV-000882?carriers=0",
+      "status": 200,
+      "median_ms": 288,
+      "kb": 2.7,
+      "flags": []
+    }
+  ]
+}

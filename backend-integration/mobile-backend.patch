@@ -499,6 +499,84 @@ index 45b2b099..14d389b2 100644
      return NextResponse.json({ ok: false, error: "Failed to update load status." }, { status: 500 });
    }
  }
+diff --git a/src/app/api/carriers/payments/route.ts b/src/app/api/carriers/payments/route.ts
+index be639841..0b01ce47 100644
+--- a/src/app/api/carriers/payments/route.ts
++++ b/src/app/api/carriers/payments/route.ts
+@@ -1,31 +1,56 @@
+ import { NextResponse } from "next/server";
++import type { Prisma } from "@prisma/client";
+ 
+ import { requireCarrierAuth } from "@/lib/carrier-auth";
+ import { mapCarrierPayment } from "@/lib/carrier-mappers";
+ import { prisma } from "@/lib/prisma";
+ 
+-export async function GET() {
+-  const auth = await requireCarrierAuth();
++const include = {
++  order: {
++    select: {
++      id: true,
++      year: true,
++      make: true,
++      model: true,
++      actualDeliveryDate: true,
++    },
++  },
++} satisfies Prisma.CarrierPaymentInclude;
++/** Not paid yet: what "Due" adds up. Always returned in full so that total stays right. */
++const OPEN: Prisma.CarrierPaymentWhereInput["status"] = { in: ["pending", "disputed"] };
++
++/**
++ * GET /api/carriers/payments: the carrier's purchase orders, newest first.
++ * Without ?limit (web portal): every payment, unchanged.
++ * With ?limit=N (mobile app, 1 to 200): every open payment plus the newest N others, and
++ * closed_total / closed_shown, so a carrier with years of history gets a small answer.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
+   if (!auth) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+ 
+-  const payments = await prisma.carrierPayment.findMany({
+-    where: { carrierId: auth.carrierId },
+-    orderBy: { createdAt: "desc" },
+-    include: {
+-      order: {
+-        select: {
+-          id: true,
+-          year: true,
+-          make: true,
+-          model: true,
+-          actualDeliveryDate: true,
+-        },
+-      },
+-    },
+-  });
++  const rawLimit = new URL(request.url).searchParams.get("limit");
++  if (rawLimit == null) {
++    const payments = await prisma.carrierPayment.findMany({
++      where: { carrierId: auth.carrierId },
++      orderBy: { createdAt: "desc" },
++      include,
++    });
++    return NextResponse.json({ ok: true, payments: payments.map(mapCarrierPayment) });
++  }
+ 
++  const limit = Math.min(200, Math.max(1, Number.parseInt(rawLimit, 10) || 50));
++  const closed: Prisma.CarrierPaymentWhereInput = { carrierId: auth.carrierId, NOT: { status: OPEN } };
++  const [open, recent, closedTotal] = await Promise.all([
++    prisma.carrierPayment.findMany({ where: { carrierId: auth.carrierId, status: OPEN }, orderBy: { createdAt: "desc" }, include }),
++    prisma.carrierPayment.findMany({ where: closed, orderBy: { createdAt: "desc" }, take: limit, include }),
++    prisma.carrierPayment.count({ where: closed }),
++  ]);
++  const payments = [...open, ...recent].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+   return NextResponse.json({
+     ok: true,
+     payments: payments.map(mapCarrierPayment),
++    closed_total: closedTotal,
++    closed_shown: recent.length,
+   });
+ }
 diff --git a/src/app/api/carriers/profile/route.ts b/src/app/api/carriers/profile/route.ts
 index 8f23deb3..ad31937e 100644
 --- a/src/app/api/carriers/profile/route.ts
@@ -1163,6 +1241,45 @@ index 00000000..8cf5ca50
 +    permissions: permissionList(subject),
 +  });
 +}
+diff --git a/src/app/api/portal/estimator/rates/route.ts b/src/app/api/portal/estimator/rates/route.ts
+index d0f0bf55..dd281553 100644
+--- a/src/app/api/portal/estimator/rates/route.ts
++++ b/src/app/api/portal/estimator/rates/route.ts
+@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
+ import type { VehicleType } from '@central-fleet/types';
+ 
+ import { requirePortalAuth } from '@/lib/portal-auth';
+-import { prisma } from '@/lib/prisma';
+ import { pickCarrierOptionForVehicleType } from '@/lib/pick-route-carrier-option';
+-import { filterRoutesForLane, routeMapPayload } from '@/lib/portal-route-lane-match';
++import { findLaneRoutesWithPricing } from '@/lib/portal-lane-routes';
++import { routeMapPayload } from '@/lib/portal-route-lane-match';
+ 
+ const VEHICLE_TYPES: VehicleType[] = [
+   'sedan',
+@@ -46,21 +46,8 @@ export async function POST(request: Request) {
+     );
+   }
+ 
+-  const laneCandidates = await prisma.route.findMany({
+-    where: { status: 'active', isZoneLane: false },
+-    include: {
+-      routeCarrierOptions: {
+-        include: {
+-          pricing: {
+-            where: { isActive: true },
+-          },
+-        },
+-      },
+-    },
+-    orderBy: { updatedAt: 'desc' },
+-  });
+ 
+-  const matched = filterRoutesForLane(laneCandidates, pickupCity, deliveryCity);
++  const matched = await findLaneRoutesWithPricing(pickupCity, deliveryCity);
+   if (matched.length === 0) {
+     return NextResponse.json({
+       ok: true,
 diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
 index dc1c1545..df5d2a36 100644
 --- a/src/app/api/portal/invoices/route.ts
@@ -1224,6 +1341,45 @@ index 3b4caf15..f9741a30 100644
  
      return NextResponse.json({ ok: true });
    } catch (error) {
+diff --git a/src/app/api/portal/quote-preview/route.ts b/src/app/api/portal/quote-preview/route.ts
+index 42860b9c..7834ff1f 100644
+--- a/src/app/api/portal/quote-preview/route.ts
++++ b/src/app/api/portal/quote-preview/route.ts
+@@ -1,9 +1,9 @@
+ import { NextResponse } from "next/server";
+ 
+ import { requirePortalAuth } from "@/lib/portal-auth";
+-import { prisma } from "@/lib/prisma";
+ import { pickCarrierOptionForVehicleType } from "@/lib/pick-route-carrier-option";
+-import { filterRoutesForLane, routeMapPayload } from "@/lib/portal-route-lane-match";
++import { findLaneRoutesWithPricing } from "@/lib/portal-lane-routes";
++import { routeMapPayload } from "@/lib/portal-route-lane-match";
+ 
+ export async function POST(request: Request) {
+   const auth = await requirePortalAuth();
+@@ -22,21 +22,8 @@ export async function POST(request: Request) {
+     return NextResponse.json({ ok: false, error: "pickup_city, delivery_city and vehicle_type are required." }, { status: 400 });
+   }
+ 
+-  const laneCandidates = await prisma.route.findMany({
+-    where: { status: "active", isZoneLane: false },
+-    include: {
+-      routeCarrierOptions: {
+-        include: {
+-          pricing: {
+-            where: { isActive: true },
+-          },
+-        },
+-      },
+-    },
+-    orderBy: { updatedAt: "desc" },
+-  });
+ 
+-  const matchedLaneRoutes = filterRoutesForLane(laneCandidates, pickupCity, deliveryCity);
++  const matchedLaneRoutes = await findLaneRoutesWithPricing(pickupCity, deliveryCity);
+ 
+   for (const route of matchedLaneRoutes) {
+     const selectedOption = pickCarrierOptionForVehicleType(route.routeCarrierOptions, vehicleType);
 diff --git a/src/app/api/portal/quotes/route.ts b/src/app/api/portal/quotes/route.ts
 index 0b76f05d..6c2d1b88 100644
 --- a/src/app/api/portal/quotes/route.ts
@@ -1719,6 +1875,51 @@ index 4d66f31b..ab7500d1 100644
  export async function revokeRefreshToken(refreshToken: string) {
    const tokenHash = hashRefreshToken(refreshToken);
    await prisma.mobileRefreshToken.updateMany({
+diff --git a/src/lib/portal-lane-routes.ts b/src/lib/portal-lane-routes.ts
+new file mode 100644
+index 00000000..7fa01ec2
+--- /dev/null
++++ b/src/lib/portal-lane-routes.ts
+@@ -0,0 +1,39 @@
++import { prisma } from "@/lib/prisma";
++import { cityKey } from "@/lib/portal-route-lane-match";
++
++/**
++ * Active, non-zone routes for one pickup → delivery city pair, newest first, with their carrier
++ * options and active pricing: the same result as loading every route with its pricing and then
++ * filtering. Only the id and city names are read for all routes; options and pricing are read for
++ * the matching routes only. Loading every route's options at once grows with the route table and
++ * fails past about 32,000 routes (PostgreSQL allows 32,767 bind variables in one statement).
++ */
++export async function findLaneRoutesWithPricing(pickupCity: string, deliveryCity: string) {
++  // Only id and the two city names for every route; the same city rule as filterRoutesForLane.
++  const lanes = await prisma.route.findMany({
++    where: { status: "active", isZoneLane: false },
++    select: { id: true, originCity: true, destinationCity: true },
++    orderBy: { updatedAt: "desc" },
++  });
++  const pickup = cityKey(pickupCity); const delivery = cityKey(deliveryCity);
++  const matched = lanes.filter((route) => cityKey(route.originCity) === pickup && cityKey(route.destinationCity) === delivery);
++  if (matched.length === 0) return [];
++  const routes = await prisma.route.findMany({
++    where: { id: { in: matched.map((route) => route.id) } },
++    include: {
++      routeCarrierOptions: {
++        include: {
++          pricing: {
++            where: { isActive: true },
++          },
++        },
++      },
++    },
++  });
++  const byId = new Map(routes.map((route) => [route.id, route]));
++  // Keep the newest-first order of the lane query.
++  return matched.flatMap((route) => {
++    const full = byId.get(route.id);
++    return full ? [full] : [];
++  });
++}
 diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
 index c88987d5..1f4e3842 100644
 --- a/src/lib/upload-storage.ts

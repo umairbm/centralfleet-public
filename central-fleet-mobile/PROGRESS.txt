@@ -790,3 +790,41 @@ no sign-in there).
   quote accept + invoice, booking, admin board/order, admin carriers); 20/20 on
   the local export; typecheck, lint, unit 65/65.
 - cloudways-demo branch rebuilt (dbaac31). Push and Cloudways Pull pending (user).
+
+HEAVY DATA SPEED TEST - 4 DECEMBER 2026 (NIGHT)
+Request: test with heavy data. Done locally only (never live, never Cloudways:
+the Cloudways demo has no server or database).
+- Real volume measured first in the local real copy (row counts only): 1,669
+  orders (max 537 for one customer, 320 for one carrier), 1,842 quotes, 1,676
+  invoices, 230 carriers, 11,606 routes, 34,733 activity events.
+- New heavy synthetic database (scripts/heavy-seed.mjs; local-backend.mjs
+  heavy-init / heavy-serve; DB central_fleet_heavy_<hex>, guarded like the
+  others; server port 3042; state .local/heavy.json): 1,000 carriers, 2,000
+  dealers, 20,000 orders (one customer 5,000, one carrier 3,000), 12,347
+  invoices and carrier payments, 60,000 activity events, 20,000 quotes, 50,000
+  routes with 100,000 prices. Seeded random, same data every run; ~75 s.
+  Logins heavy.carrier / heavy.customer / heavy.admin @example.invalid.
+- scripts/measure-heavy.mjs (npm run test:heavy): 30 requests that the app
+  screens make, median of 3 after a warm-up, budgets 100 KB / 1 s; report in
+  docs/heavy-data-performance.json. npm run dev:heavy / start-heavy.cmd open the
+  app on this data.
+- Found and fixed (backend patch, now 44 files, git apply --check OK):
+  1. Price check (/api/portal/quote-preview, also /api/portal/estimator/rates)
+     failed with HTTP 500 at 50,000 routes (PostgreSQL 32,767 bind-variable
+     limit) because it loaded every route with all options and prices. New
+     findLaneRoutesWithPricing: id + city names for all routes, same city rule,
+     options/prices for the matches only. Now ~0.6 s on a normal and a busy lane
+     (~2,000 matching routes). Web estimator gets the same fix.
+  2. Carrier payments sent every payment (1.4 MB for 3,000 loads). New ?limit:
+     all open payments (so "Still to be paid" stays right) + newest 50 paid,
+     with a count; the app shows "N older ones are on the web portal". 54 KB.
+     Web call without ?limit unchanged.
+- Result after fixes (dev server, this PC): every app request 0.19-0.6 s and
+  under 100 KB (largest: carrier payments 54 KB, quotes 44 KB, map 40 KB).
+  Only flag: the web's full payments list (1.4 MB), unchanged on purpose.
+- Validation: typecheck, lint, unit 65/65, test:backend 16/16,
+  test:carrier:local 13/13 (new check for the payments limit),
+  test:customer:local 21/21, test:staff:local 8/8.
+- Not done: app screens in a browser on the heavy data (HTTP timings only);
+  production-build timings (dev server is slower); inquiry creation was not
+  timed. Web team: GET /api/portal/quotes still performs an expiry write.
