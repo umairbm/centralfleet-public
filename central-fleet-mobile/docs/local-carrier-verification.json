@@ -1,0 +1,19 @@
+{
+  "environment": "isolated local Docker database with synthetic records",
+  "live_requests": 0,
+  "checks": [
+    "HTTP backend attests to the isolated local Docker database",
+    "Startup request returns the carrier and the server tracking switch (off, like the web portal)",
+    "Fleet map: one bounded request, own active loads only, saved coordinates as numbers",
+    "Concurrent accept and decline on one offer: exactly one decision is applied",
+    "Route quote: invalid rates rejected; valid quote saved; customer price ignored",
+    "My rates: add a route with a price, list it, mark it unavailable; catalogue search works",
+    "Report a problem: validated type, logged without holding the load, other loads refused",
+    "Company documents: expiry enforced for insurance; upload, list, authenticated download and delete",
+    "Profile: notification switches and language save; a wrong current password is refused",
+    "Coverage: at least one area required; provinces and haul details save",
+    "Payments, VIN lookup (own loads only) and tag inventory respond",
+    "Pickup is not blocked by a per-load tracking flag while the tracking switch is off",
+    "Password change signs out other phones and keeps the phone that made it; the old password stops working"
+  ]
+}

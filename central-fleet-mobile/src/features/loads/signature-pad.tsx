@@ -28,14 +28,16 @@ export default function SignaturePad({ onChange, disabled = false }: SignaturePr
   }), [disabled, onChange]);
   return <View style={{ gap: 12 }}>
     <AppText tone="muted">Receiver signs below with a finger</AppText>
-    <View accessibilityLabel="Receiver signature pad" ref={view} collapsable={false} {...responder.panHandlers} style={{ height: 180, backgroundColor: '#fff', borderWidth: 1, borderColor: '#57625d', borderRadius: 8, overflow: 'hidden' }}>
+    <View accessibilityLabel="Receiver signature pad" ref={view} collapsable={false} {...responder.panHandlers} style={{ height: 180, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#57625d', borderStyle: 'dashed', borderRadius: 12, overflow: 'hidden' }}>
       <Svg width="100%" height="100%">{paths.map((d, index) => <Path key={index} d={d} fill="none" stroke="#111" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />)}</Svg>
     </View>
-    <Button title="Use signature" secondary busy={saving} disabled={disabled || !paths.length} onPress={() => {
-      setSaving(true); setError(null);
-      void captureRef(view, { format: 'png', result: 'data-uri', width: 600, height: 320 }).then(onChange).catch(() => setError('Signature capture failed. Clear and try again.')).finally(() => setSaving(false));
-    }} />
-    <Button title="Clear signature" secondary disabled={disabled || saving} onPress={() => { strokes.current = []; current.current = ''; setPaths([]); onChange(null); }} />
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <Button compact title="Clear signature" variant="ghost" icon="close" disabled={disabled || saving || !paths.length} onPress={() => { strokes.current = []; current.current = ''; setPaths([]); onChange(null); }} style={{ flex: 1 }} />
+      <Button compact title="Use signature" icon="checkmark" busy={saving} disabled={disabled || !paths.length} onPress={() => {
+        setSaving(true); setError(null);
+        void captureRef(view, { format: 'png', result: 'data-uri', width: 600, height: 320 }).then(onChange).catch(() => setError('Signature capture failed. Clear and try again.')).finally(() => setSaving(false));
+      }} style={{ flex: 1 }} />
+    </View>
     {error && <Notice error message={error} />}
   </View>;
 }

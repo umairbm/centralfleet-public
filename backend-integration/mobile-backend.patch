@@ -1,3 +1,97 @@
+diff --git a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
+index bcbd2484..4fed8dcd 100644
+--- a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
++++ b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
+@@ -1,6 +1,7 @@
+ import { hashSync } from "bcryptjs";
+ import { NextResponse } from "next/server";
+ 
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
+ 
+@@ -82,6 +83,8 @@ export async function POST(request: Request, { params }: Params) {
+         },
+         data: { usedAt: new Date() },
+       }),
++      // Phones signed in with the old password are signed out.
++      revokeMobileSessions({ contactId: parsedContactId }),
+     ]);
+ 
+     return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/orders/[id]/route.ts b/src/app/api/admin/orders/[id]/route.ts
+index 40fbfd54..6312d2c7 100644
+--- a/src/app/api/admin/orders/[id]/route.ts
++++ b/src/app/api/admin/orders/[id]/route.ts
+@@ -57,12 +57,14 @@ type UpdateOrderBody = {
+   transit_days?: string | null;
+ };
+ 
+-export async function GET(_: Request, { params }: Params) {
++export async function GET(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+ 
+   try {
+     const { id } = await params;
++    // ?carriers=0 (mobile): skip the assignable-carrier list and its compliance lookup.
++    const withCarriers = new URL(request.url).searchParams.get("carriers") !== "0";
+     const complianceTypes: ExceptionType[] = ["insurance_expired", "carrier_agreement_missing"];
+ 
+     const [order, activityEvents, exceptions, notes, attachments, carriers, complianceExceptions, carrierPayments, invoices] = await Promise.all([
+@@ -125,27 +127,31 @@ export async function GET(_: Request, { params }: Params) {
+         where: { parentType: "order", parentId: id, status: { not: "replaced" } },
+         orderBy: { uploadedAt: "desc" },
+       }),
+-      prisma.carrier.findMany({
+-        where: { status: "active" },
+-        orderBy: { companyName: "asc" },
+-        select: {
+-          id: true,
+-          companyName: true,
+-          status: true,
+-          insuranceStatus: true,
+-        },
+-      }),
+-      prisma.exception.findMany({
+-        where: {
+-          status: "open",
+-          type: { in: complianceTypes },
+-          order: { carrierId: { not: null } },
+-        },
+-        select: {
+-          type: true,
+-          order: { select: { carrierId: true } },
+-        },
+-      }),
++      withCarriers
++        ? prisma.carrier.findMany({
++            where: { status: "active" },
++            orderBy: { companyName: "asc" },
++            select: {
++              id: true,
++              companyName: true,
++              status: true,
++              insuranceStatus: true,
++            },
++          })
++        : Promise.resolve([]),
++      withCarriers
++        ? prisma.exception.findMany({
++            where: {
++              status: "open",
++              type: { in: complianceTypes },
++              order: { carrierId: { not: null } },
++            },
++            select: {
++              type: true,
++              order: { select: { carrierId: true } },
++            },
++          })
++        : Promise.resolve([]),
+       prisma.carrierPayment.findMany({
+         where: { orderId: id },
+         orderBy: { createdAt: "desc" },
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
 index 44a1d9ca..408d9cb8 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
@@ -65,6 +159,61 @@ index 44a1d9ca..408d9cb8 100644
    if (gradeDeferred) {
      const { afterDeliveryPromiseRecorded } = await import('@/lib/carrier-grade-hooks');
      await afterDeliveryPromiseRecorded(gradeDeferred).catch((e) => console.error("[carriers/loads/eta] carrier grade recompute failed", e));
+diff --git a/src/app/api/carriers/loads/[id]/live-tracking/route.ts b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
+index c6e8018f..b237007b 100644
+--- a/src/app/api/carriers/loads/[id]/live-tracking/route.ts
++++ b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
+@@ -17,6 +17,9 @@ function toActivityId() {
+ 
+ const ALLOWED_STATUSES = new Set(["dispatched", "in_transit"]);
+ 
++/** Another request claimed the tag (or attached one to this order) between the check and the write. */
++class TagClaimConflict extends Error {}
++
+ /** GET /api/carriers/loads/[id]/live-tracking — live map payload */
+ export async function GET(_request: Request, context: Params) {
+   const auth = await requireCarrierAuth();
+@@ -231,16 +234,19 @@ export async function PATCH(request: Request, context: Params) {
+     tagToAttach = tag;
+   }
+ 
+-  const updated = await prisma.$transaction(async (tx) => {
++  let updated;
++  try { updated = await prisma.$transaction(async (tx) => {
+     if (tagToAttach) {
+-      await tx.trackingTag.update({
+-        where: { id: tagToAttach.id },
++      // Conditional claim: only a tag that is still in this carrier's inventory and on no order.
++      const claimed = await tx.trackingTag.updateMany({
++        where: { id: tagToAttach.id, carrierId: auth.carrierId, status: "with_carrier", orderId: null },
+         data: {
+           status: "on_order",
+           orderId: id,
+           attachedAt: new Date(),
+         },
+       });
++      if (claimed.count !== 1) throw new TagClaimConflict();
+       await recordTrackingTagEvent(tx, {
+         tagId: tagToAttach.id,
+         eventType: "attached_to_order",
+@@ -282,7 +288,16 @@ export async function PATCH(request: Request, context: Params) {
+     });
+ 
+     return order;
+-  });
++  }); } catch (error) {
++    // P2002: order_id is unique, so a second tag on the same order loses the race.
++    if (error instanceof TagClaimConflict || (error as { code?: string })?.code === "P2002") {
++      return NextResponse.json(
++        { ok: false, error: "That tag or this load changed while starting tracking. Refresh and try again.", code: "TAG_CONFLICT" },
++        { status: 409 }
++      );
++    }
++    throw error;
++  }
+ 
+   const trackingTag = await prisma.trackingTag.findFirst({
+     where: { orderId: id },
 diff --git a/src/app/api/carriers/loads/[id]/respond/route.ts b/src/app/api/carriers/loads/[id]/respond/route.ts
 index bc124404..e3a6fba0 100644
 --- a/src/app/api/carriers/loads/[id]/respond/route.ts
@@ -141,7 +290,7 @@ index bc124404..e3a6fba0 100644
    }
  }
 diff --git a/src/app/api/carriers/loads/[id]/status/route.ts b/src/app/api/carriers/loads/[id]/status/route.ts
-index 45b2b099..4d7f50e3 100644
+index 45b2b099..14d389b2 100644
 --- a/src/app/api/carriers/loads/[id]/status/route.ts
 +++ b/src/app/api/carriers/loads/[id]/status/route.ts
 @@ -1,4 +1,5 @@
@@ -150,7 +299,12 @@ index 45b2b099..4d7f50e3 100644
  import { NextResponse } from "next/server";
  
  import { requireCarrierAuth } from "@/lib/carrier-auth";
-@@ -12,13 +13,14 @@ import { assertTagReadyForVehicle } from "@/lib/tracking-tag-standards";
+@@ -8,17 +9,19 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
+ import { prisma } from "@/lib/prisma";
+ import { notifyOrderStatusEmail } from "@/lib/lifecycle-emails";
+ import { createZohoPurchaseOrderForOrder, markZohoInvoiceConfirmedForOrder, syncZohoInvoiceForOrder } from "@/lib/services/zoho-sync-flow";
++import { LIVE_TRACKING_ENABLED } from "@/lib/carrier-features";
+ import { assertTagReadyForVehicle } from "@/lib/tracking-tag-standards";
  import { recordTrackingTagEvent } from "@/lib/tracking-tags";
  import { torontoTodayAsDateColumn } from "@/lib/business-day";
  import { formatOdometer, parseDeliveryReport, parseOdometerInput, parseOdometerUnit, saveSignaturePng } from "@/lib/delivery-report";
@@ -168,7 +322,7 @@ index 45b2b099..4d7f50e3 100644
  }
  
  export async function PATCH(request: Request, context: Params) {
-@@ -35,12 +37,20 @@ export async function PATCH(request: Request, context: Params) {
+@@ -35,12 +38,20 @@ export async function PATCH(request: Request, context: Params) {
      /** From the simple delivery screen: odometer, damage, the receiver's name and signature. */
      delivery_report?: unknown;
    };
@@ -191,7 +345,7 @@ index 45b2b099..4d7f50e3 100644
      ? report.no_damage
        ? " No damage reported."
        : damageCount > 0
-@@ -55,10 +65,27 @@ export async function PATCH(request: Request, context: Params) {
+@@ -55,10 +66,28 @@ export async function PATCH(request: Request, context: Params) {
  
    const existing = await prisma.order.findFirst({
      where: { id, carrierId: auth.carrierId },
@@ -209,7 +363,8 @@ index 45b2b099..4d7f50e3 100644
 +      }
 +    } catch (error) { if (error instanceof EvidenceError) return NextResponse.json({ ok: false, error: error.message }, { status: error.status }); throw error; }
 +    if (existing.status === nextStatus || existing.updatedAt.toISOString() !== mobile.version) return NextResponse.json({ ok: false, error: 'This load changed. Refresh its details before confirming.', code: 'LOAD_CONFLICT' }, { status: 409 });
-+    if (existing.liveTrackingEnabled && body.live_tracking_enabled === false) return NextResponse.json({ ok: false, error: 'Required live tracking cannot be disabled from this workflow.' }, { status: 400 });
++    // While the carrier tracking switch is off, pickup works like the web portal (no tag); see carrier-features.ts.
++    if (LIVE_TRACKING_ENABLED && existing.liveTrackingEnabled && body.live_tracking_enabled === false) return NextResponse.json({ ok: false, error: 'Required live tracking cannot be disabled from this workflow.' }, { status: 400 });
 +    if (delivery && !mobile.unavailable && !delivery.signaturePng) return NextResponse.json({ ok: false, error: 'A valid receiver signature is required.' }, { status: 400 });
 +    if (delivery?.signaturePng) {
 +      try { await validateImage(delivery.signaturePng, 'image/png', true); }
@@ -220,7 +375,7 @@ index 45b2b099..4d7f50e3 100644
    if (!canTransitionOrderStatus("carrier", existing.status, nextStatus as OrderStatus)) {
      return NextResponse.json(
        { ok: false, error: `Invalid transition: ${existing.status} -> ${nextStatus}` },
-@@ -69,7 +96,8 @@ export async function PATCH(request: Request, context: Params) {
+@@ -69,7 +98,8 @@ export async function PATCH(request: Request, context: Params) {
    // Same status again (a double tap, an offline retry): nothing to do. Re-running
    // would overwrite the real pickup/delivery date and re-send every email.
    if (existing.status === nextStatus) {
@@ -230,7 +385,7 @@ index 45b2b099..4d7f50e3 100644
      return NextResponse.json({ ok: true, unchanged: true, order: mapCarrierOrder(current), tracking_tag: null });
    }
  
-@@ -168,8 +196,15 @@ export async function PATCH(request: Request, context: Params) {
+@@ -168,8 +198,15 @@ export async function PATCH(request: Request, context: Params) {
  
    const now = new Date();
    // Saved before the status changes, so the BOL made at delivery includes the signature.
@@ -248,7 +403,7 @@ index 45b2b099..4d7f50e3 100644
      ? [
          delivery.receivedBy && signatureUrl ? ` Signed by ${delivery.receivedBy}.` : delivery.receivedBy ? ` Received by ${delivery.receivedBy}.` : " Receiver not available to sign.",
          delivery.odometer !== null ? ` Odometer ${formatOdometer(delivery.odometer, delivery.unit)}.` : "",
-@@ -179,6 +214,17 @@ export async function PATCH(request: Request, context: Params) {
+@@ -179,6 +216,17 @@ export async function PATCH(request: Request, context: Params) {
    const pickupOdoText = nextStatus === "in_transit" && pickupOdometer !== null ? ` Odometer ${formatOdometer(pickupOdometer, pickupUnit)}.` : "";
    try {
      const order = await prisma.$transaction(async (tx) => {
@@ -266,7 +421,7 @@ index 45b2b099..4d7f50e3 100644
        const updated = await tx.order.update({
          where: { id },
          data: {
-@@ -201,18 +247,22 @@ export async function PATCH(request: Request, context: Params) {
+@@ -201,18 +249,22 @@ export async function PATCH(request: Request, context: Params) {
                    : {}),
                }
              : {}),
@@ -291,7 +446,7 @@ index 45b2b099..4d7f50e3 100644
          await recordTrackingTagEvent(tx, {
            tagId: tagToAttach.id,
            eventType: "attached_to_order",
-@@ -226,14 +276,15 @@ export async function PATCH(request: Request, context: Params) {
+@@ -226,14 +278,15 @@ export async function PATCH(request: Request, context: Params) {
  
        if (nextStatus === "delivered" && tagToDetach) {
          // Return tag to carrier inventory so it can be reused on future loads
@@ -309,7 +464,7 @@ index 45b2b099..4d7f50e3 100644
          await recordTrackingTagEvent(tx, {
            tagId: tagToDetach.id,
            eventType: "detached_from_order",
-@@ -265,9 +316,10 @@ export async function PATCH(request: Request, context: Params) {
+@@ -265,9 +318,10 @@ export async function PATCH(request: Request, context: Params) {
              metadata: {
                kind: nextStatus === "in_transit" ? "picked_up" : "delivered",
                carrier_id: auth.carrierId,
@@ -321,7 +476,7 @@ index 45b2b099..4d7f50e3 100644
                  : {}),
                ...(delivery
                  ? { delivery_report: { no_damage: delivery.noDamage, damage_photos: delivery.damagePhotos, odometer: delivery.odometer, odometer_unit: delivery.unit, received_by: delivery.receivedBy, signed: Boolean(signatureUrl), lat: delivery.lat, lng: delivery.lng } }
-@@ -286,6 +338,11 @@ export async function PATCH(request: Request, context: Params) {
+@@ -286,6 +340,11 @@ export async function PATCH(request: Request, context: Params) {
  
        return updated;
      });
@@ -333,7 +488,7 @@ index 45b2b099..4d7f50e3 100644
  
      if (nextStatus === "delivered") {
        const { afterOrderDelivered } = await import("@/lib/carrier-grade-hooks");
-@@ -328,7 +385,9 @@ export async function PATCH(request: Request, context: Params) {
+@@ -328,7 +387,9 @@ export async function PATCH(request: Request, context: Params) {
              : null,
      });
    } catch (error) {
@@ -344,11 +499,231 @@ index 45b2b099..4d7f50e3 100644
      return NextResponse.json({ ok: false, error: "Failed to update load status." }, { status: 500 });
    }
  }
+diff --git a/src/app/api/carriers/payments/route.ts b/src/app/api/carriers/payments/route.ts
+index be639841..0b01ce47 100644
+--- a/src/app/api/carriers/payments/route.ts
++++ b/src/app/api/carriers/payments/route.ts
+@@ -1,31 +1,56 @@
+ import { NextResponse } from "next/server";
++import type { Prisma } from "@prisma/client";
+ 
+ import { requireCarrierAuth } from "@/lib/carrier-auth";
+ import { mapCarrierPayment } from "@/lib/carrier-mappers";
+ import { prisma } from "@/lib/prisma";
+ 
+-export async function GET() {
+-  const auth = await requireCarrierAuth();
++const include = {
++  order: {
++    select: {
++      id: true,
++      year: true,
++      make: true,
++      model: true,
++      actualDeliveryDate: true,
++    },
++  },
++} satisfies Prisma.CarrierPaymentInclude;
++/** Not paid yet: what "Due" adds up. Always returned in full so that total stays right. */
++const OPEN: Prisma.CarrierPaymentWhereInput["status"] = { in: ["pending", "disputed"] };
++
++/**
++ * GET /api/carriers/payments: the carrier's purchase orders, newest first.
++ * Without ?limit (web portal): every payment, unchanged.
++ * With ?limit=N (mobile app, 1 to 200): every open payment plus the newest N others, and
++ * closed_total / closed_shown, so a carrier with years of history gets a small answer.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
+   if (!auth) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+ 
+-  const payments = await prisma.carrierPayment.findMany({
+-    where: { carrierId: auth.carrierId },
+-    orderBy: { createdAt: "desc" },
+-    include: {
+-      order: {
+-        select: {
+-          id: true,
+-          year: true,
+-          make: true,
+-          model: true,
+-          actualDeliveryDate: true,
+-        },
+-      },
+-    },
+-  });
++  const rawLimit = new URL(request.url).searchParams.get("limit");
++  if (rawLimit == null) {
++    const payments = await prisma.carrierPayment.findMany({
++      where: { carrierId: auth.carrierId },
++      orderBy: { createdAt: "desc" },
++      include,
++    });
++    return NextResponse.json({ ok: true, payments: payments.map(mapCarrierPayment) });
++  }
+ 
++  const limit = Math.min(200, Math.max(1, Number.parseInt(rawLimit, 10) || 50));
++  const closed: Prisma.CarrierPaymentWhereInput = { carrierId: auth.carrierId, NOT: { status: OPEN } };
++  const [open, recent, closedTotal] = await Promise.all([
++    prisma.carrierPayment.findMany({ where: { carrierId: auth.carrierId, status: OPEN }, orderBy: { createdAt: "desc" }, include }),
++    prisma.carrierPayment.findMany({ where: closed, orderBy: { createdAt: "desc" }, take: limit, include }),
++    prisma.carrierPayment.count({ where: closed }),
++  ]);
++  const payments = [...open, ...recent].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+   return NextResponse.json({
+     ok: true,
+     payments: payments.map(mapCarrierPayment),
++    closed_total: closedTotal,
++    closed_shown: recent.length,
+   });
+ }
+diff --git a/src/app/api/carriers/profile/route.ts b/src/app/api/carriers/profile/route.ts
+index 8f23deb3..ad31937e 100644
+--- a/src/app/api/carriers/profile/route.ts
++++ b/src/app/api/carriers/profile/route.ts
+@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
+ import { verifyPassword } from "@/lib/auth";
+ import { requireCarrierAuth } from "@/lib/carrier-auth";
+ import { mapCarrierProfile } from "@/lib/carrier-mappers";
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ 
+ const PREF_KEYS = ["rate_requests", "load_updates", "payment_notifications", "tag_low_battery"] as const;
+@@ -77,6 +78,7 @@ export async function PATCH(request: Request) {
+     blackout_notes?: string;
+     current_password?: string;
+     new_password?: string;
++    keep_refresh_token?: string;
+     rate_requests?: boolean;
+     load_updates?: boolean;
+     payment_notifications?: boolean;
+@@ -175,10 +177,14 @@ export async function PATCH(request: Request) {
+     if (contact?.passwordHash && !verifyPassword(body.current_password ?? "", contact.passwordHash)) {
+       return NextResponse.json({ ok: false, error: "Current password is incorrect." }, { status: 400 });
+     }
+-    await prisma.contact.update({
+-      where: { id: auth.contactId },
+-      data: { passwordHash: hashSync(body.new_password, 10), portalAccess: true, isActive: true },
+-    });
++    // Other phones signed in with the old password are signed out; the phone making the change stays.
++    await prisma.$transaction([
++      prisma.contact.update({
++        where: { id: auth.contactId },
++        data: { passwordHash: hashSync(body.new_password, 10), portalAccess: true, isActive: true },
++      }),
++      revokeMobileSessions({ contactId: auth.contactId }, body.keep_refresh_token),
++    ]);
+     return NextResponse.json({ ok: true });
+   }
+ 
+diff --git a/src/app/api/carriers/rate-requests/[id]/accept/route.ts b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
+index 9112d4f1..871d35d6 100644
+--- a/src/app/api/carriers/rate-requests/[id]/accept/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
+@@ -16,8 +16,9 @@ export async function POST(_: Request, context: Params) {
+   });
+   if (!batch) return NextResponse.json({ ok: false, error: "Rate request not found." }, { status: 404 });
+ 
+-  await prisma.batch.update({
+-    where: { id },
++  // Conditional: the offer may have been withdrawn or re-offered since it was read.
++  const accepted = await prisma.batch.updateMany({
++    where: { id, offeredToCarrierId: auth.carrierId, status: "offered" },
+     data: {
+       status: "awarded",
+       awardedCarrierId: auth.carrierId,
+@@ -25,6 +26,7 @@ export async function POST(_: Request, context: Params) {
+       awardedAt: new Date(),
+     },
+   });
++  if (accepted.count !== 1) return NextResponse.json({ ok: false, error: "This request changed. Refresh and check it again." }, { status: 409 });
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/carriers/rate-requests/[id]/decline/route.ts b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
+index 60277c5c..8d4d0fea 100644
+--- a/src/app/api/carriers/rate-requests/[id]/decline/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
+@@ -16,14 +16,16 @@ export async function POST(_: Request, context: Params) {
+   });
+   if (!batch) return NextResponse.json({ ok: false, error: "Rate request not found." }, { status: 404 });
+ 
+-  await prisma.batch.update({
+-    where: { id },
++  // Conditional: never undo an award or another carrier's offer that happened since the read.
++  const declined = await prisma.batch.updateMany({
++    where: { id, offeredToCarrierId: auth.carrierId, status: "offered" },
+     data: {
+       status: "draft",
+       offeredToCarrierId: null,
+       offeredAt: null,
+     },
+   });
++  if (declined.count !== 1) return NextResponse.json({ ok: false, error: "This request changed. Refresh and check it again." }, { status: 409 });
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
+index 5f50ee56..13b6bbb9 100644
+--- a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
++++ b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
+@@ -126,6 +126,22 @@ export async function POST(request: Request, context: Params) {
+     if (rateCheck.message) {
+       return NextResponse.json({ ok: false, error: rateCheck.message }, { status: 400 });
+     }
++  } else {
++    // Route requests without a customer quote still need real prices: at least one, each above zero.
++    // Before this check a negative or empty rate map was saved as a reply.
++    const rateCheck = validateCarrierQuoteRates({
++      types: Object.keys(body.rates).filter((type) => !type.startsWith("__")),
++      getEntry: (type) => {
++        const entry = body.rates?.[type];
++        return { raw: entry?.carrier_rate != null ? String(entry.carrier_rate) : "", na: Boolean(entry?.na) };
++      },
++      labelFor: (type) => ROUTE_SOURCING_VEHICLE_LABELS[type as VehicleType] ?? type,
++      lang: "en",
++      requireEachType: false,
++    });
++    if (rateCheck.message) {
++      return NextResponse.json({ ok: false, error: rateCheck.message }, { status: 400 });
++    }
+   }
+   const transitEstimate = etaAmount(transitInput);
+   if (transitInput != null && String(transitInput).trim() && !transitEstimate) {
+diff --git a/src/app/api/dev/admins/[id]/set-password/route.ts b/src/app/api/dev/admins/[id]/set-password/route.ts
+index 0a3f10f1..b1d219f1 100644
+--- a/src/app/api/dev/admins/[id]/set-password/route.ts
++++ b/src/app/api/dev/admins/[id]/set-password/route.ts
+@@ -2,6 +2,7 @@ import { hashSync } from "bcryptjs";
+ import { NextResponse } from "next/server";
+ 
+ import { logDeveloperAccess, requireDeveloperSession } from "@/lib/developer-auth";
++import { revokeMobileSessions } from "@/lib/mobile-refresh-token-store";
+ import { prisma } from "@/lib/prisma";
+ 
+ type Params = { params: Promise<{ id: string }> };
+@@ -62,6 +63,8 @@ export async function POST(request: Request, { params }: Params) {
+         },
+         data: { usedAt: now },
+       }),
++      // Phones signed in with the old password are signed out.
++      revokeMobileSessions({ adminUserId: admin.id }),
+     ]);
+ 
+     await logDeveloperAccess({
 diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
-index 26e4d673..5319dd7c 100644
+index 26e4d673..f7031242 100644
 --- a/src/app/api/mobile/auth/login/route.ts
 +++ b/src/app/api/mobile/auth/login/route.ts
-@@ -34,6 +34,9 @@ export async function POST(request: Request) {
+@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
+ 
+ import { authenticateCredentials, roleToRedirect } from "@/lib/account-auth";
+ import { recordStaffSignInAttempt } from "@/lib/audit-log";
++import { assertCarrierAccessAllowed } from "@/lib/carrier-auth";
+ import { requestIp } from "@/lib/rate-limit";
+ import { prisma } from "@/lib/prisma";
+ import { storeRefreshToken } from "@/lib/mobile-refresh-token-store";
+@@ -34,6 +35,9 @@ export async function POST(request: Request) {
      return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
    }
  
@@ -358,6 +733,21 @@ index 26e4d673..5319dd7c 100644
    const auth = await authenticateCredentials(body.email, body.password, { ip: requestIp(request) });
    // Developers cannot use the mobile app, so their attempt is not a sign-in.
    if (!(auth.ok && auth.role === "developer")) {
+@@ -58,6 +62,14 @@ export async function POST(request: Request) {
+ 
+   const role = auth.role as MobileAccountRole;
+   if (auth.role === "carrier") {
++    // Same rule as every carrier screen: tokens for a pending or inactive carrier company would only
++    // fail with 401 afterwards, so say why here instead.
++    if (!auth.activeCarrierId || !(await assertCarrierAccessAllowed(auth.contactId, auth.activeCarrierId))) {
++      return NextResponse.json(
++        { ok: false, error: "This carrier account is not active yet, so the app cannot open it. Please contact Central Fleet." },
++        { status: 403 }
++      );
++    }
+     const now = new Date();
+     await prisma.contact.update({
+       where: { id: auth.contactId },
 diff --git a/src/app/api/mobile/auth/logout/route.ts b/src/app/api/mobile/auth/logout/route.ts
 index 98abe62e..768177c6 100644
 --- a/src/app/api/mobile/auth/logout/route.ts
@@ -430,6 +820,92 @@ index 7cbc555d..7e5cf4b4 100644
  
    return NextResponse.json({
      ok: true,
+diff --git a/src/app/api/mobile/auth/switch-organization/route.ts b/src/app/api/mobile/auth/switch-organization/route.ts
+new file mode 100644
+index 00000000..0f792da3
+--- /dev/null
++++ b/src/app/api/mobile/auth/switch-organization/route.ts
+@@ -0,0 +1,80 @@
++import { NextResponse } from "next/server";
++
++import { findValidRefreshTokenRecord, rotateRefreshToken, InvalidRefreshSessionError } from "@/lib/mobile-refresh-token-store";
++import {
++  getAccessTokenTtlSeconds,
++  getRefreshTokenTtlSeconds,
++  issueAccessToken,
++  issueRefreshToken,
++  verifyRefreshToken,
++} from "@/lib/mobile-token";
++import { getAccessibleOrganizationsForContact } from "@/lib/portal-org-memberships";
++import { prisma } from "@/lib/prisma";
++
++/**
++ * POST /api/mobile/auth/switch-organization { refresh_token, organization_id }
++ *
++ * The phone's version of /api/portal/switch-organization. A mobile customer's active dealership
++ * lives in its signed tokens, so switching consumes the current refresh token (single use, same
++ * checks as /api/mobile/auth/refresh) and returns a new token pair for the chosen dealership.
++ * The chosen dealership must be one of the person's memberships and must not be deleted: the
++ * same rule portal-auth applies to every portal request.
++ */
++export async function POST(request: Request) {
++  let body: { refresh_token?: unknown; organization_id?: unknown };
++  try {
++    body = (await request.json()) as typeof body;
++  } catch {
++    return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
++  }
++  const refreshToken = typeof body?.refresh_token === "string" && body.refresh_token.length <= 8192 ? body.refresh_token : "";
++  const organizationId = typeof body?.organization_id === "string" ? body.organization_id.trim().slice(0, 50) : "";
++  if (!refreshToken) return NextResponse.json({ ok: false, error: "refresh_token is required." }, { status: 400 });
++  if (!organizationId) return NextResponse.json({ ok: false, error: "organization_id is required." }, { status: 400 });
++
++  const claims = verifyRefreshToken(refreshToken);
++  if (!claims) return NextResponse.json({ ok: false, error: "Invalid refresh token." }, { status: 401 });
++  const current = await findValidRefreshTokenRecord(refreshToken);
++  if (!current) return NextResponse.json({ ok: false, error: "Refresh token is expired or revoked." }, { status: 401 });
++  if (
++    claims.role !== "customer" || current.role !== "customer" || !current.contactId ||
++    (claims.contactId ?? null) !== current.contactId || (claims.activeCustomerId ?? null) !== (current.activeCustomerId ?? null)
++  ) {
++    return NextResponse.json({ ok: false, error: "Only customer accounts can switch dealership." }, { status: 403 });
++  }
++
++  const { organizations } = await getAccessibleOrganizationsForContact(current.contactId, current.activeCustomerId);
++  const target = organizations.some((o) => o.id === organizationId)
++    ? await prisma.organization.findFirst({ where: { id: organizationId, deletedAt: null }, select: { id: true, companyName: true } })
++    : null;
++  if (!target) return NextResponse.json({ ok: false, error: "Organization not accessible." }, { status: 403 });
++
++  const payload = { role: "customer" as const, contactId: current.contactId, activeCustomerId: target.id };
++  const accessToken = issueAccessToken(payload);
++  const nextRefreshToken = issueRefreshToken(payload);
++  const refreshTtl = getRefreshTokenTtlSeconds();
++  const forwardedFor = request.headers.get("x-forwarded-for");
++  try {
++    // Checks the current session is still valid and consumes it exactly once.
++    await rotateRefreshToken(current.id, {
++      refreshToken: nextRefreshToken, role: "customer", contactId: current.contactId, activeCustomerId: target.id,
++      userAgent: request.headers.get("user-agent"), ipAddress: forwardedFor?.split(",")[0]?.trim() ?? null,
++      expiresAt: new Date(Date.now() + refreshTtl * 1000),
++    });
++  } catch (error) {
++    if (error instanceof InvalidRefreshSessionError) return NextResponse.json({ ok: false, error: error.message }, { status: 401 });
++    throw error;
++  }
++
++  return NextResponse.json({
++    ok: true,
++    token_type: "Bearer",
++    access_token: accessToken,
++    refresh_token: nextRefreshToken,
++    expires_in: getAccessTokenTtlSeconds(),
++    refresh_expires_in: refreshTtl,
++    account_type: "customer",
++    active_organization_id: target.id,
++    company_name: target.companyName,
++  });
++}
 diff --git a/src/app/api/mobile/dev/environment/route.ts b/src/app/api/mobile/dev/environment/route.ts
 new file mode 100644
 index 00000000..a0ca7d87
@@ -451,6 +927,66 @@ index 00000000..a0ca7d87
 +      !/^\/central_fleet_mobile_[a-f0-9]{12}$/.test(url.pathname)) return new NextResponse(null, { status: 404 });
 +  const rows = await prisma.$queryRaw<Array<{ database: string }>>`SELECT current_database() AS database`;
 +  return NextResponse.json({ ok: true, database: rows[0].database, integrations: 'test runner excludes external credentials' });
++}
+diff --git a/src/app/api/mobile/v1/customer/home/route.ts b/src/app/api/mobile/v1/customer/home/route.ts
+new file mode 100644
+index 00000000..d5c6592d
+--- /dev/null
++++ b/src/app/api/mobile/v1/customer/home/route.ts
+@@ -0,0 +1,54 @@
++import { NextResponse } from 'next/server';
++import type { Prisma } from '@prisma/client';
++
++import { torontoTodayAsDateColumn } from '@/lib/business-day';
++import { getPortalDashboardColumnCounts } from '@/lib/portal-dashboard-aggregates';
++import { orgScopeWhere } from '@/lib/portal-dashboard-scope';
++import { requirePortalAuth } from '@/lib/portal-auth';
++import { mapPortalOrder } from '@/lib/portal-mappers';
++import { getAccessibleOrganizationsForContact } from '@/lib/portal-org-memberships';
++import { prisma } from '@/lib/prisma';
++
++/** How many active orders the phone's home screen lists. */
++const LATEST = 3;
++
++/**
++ * GET /api/mobile/v1/customer/home: everything the customer "Today" screen shows, in one request
++ * (the app previously needed four). Same scope as the web portal: every dealership the person
++ * belongs to. Read-only: unlike GET /api/portal/quotes, it does not mark old quotes expired; it
++ * simply does not count a quote whose valid-until day has passed.
++ */
++export async function GET(request: Request) {
++  const auth = await requirePortalAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++
++  const [{ organizations, activeOrganizationId }, contact] = await Promise.all([
++    getAccessibleOrganizationsForContact(auth.contactId, auth.customerId),
++    prisma.contact.findUnique({ where: { id: auth.contactId }, select: { name: true } }),
++  ]);
++  const orgIds = organizations.map((o) => o.id);
++  const active: Prisma.OrderWhereInput = { AND: [orgScopeWhere(orgIds), { status: { notIn: ['delivered', 'cancelled'] } }] };
++
++  const [counts, quotesWaiting, latest, activeTotal] = await Promise.all([
++    getPortalDashboardColumnCounts({ contactId: auth.contactId, customerId: auth.customerId, orgIds }),
++    orgIds.length === 0 ? 0 : prisma.quote.count({
++      where: {
++        organizationId: { in: orgIds }, status: 'sent_to_customer',
++        OR: [{ validUntil: null }, { validUntil: { gte: torontoTodayAsDateColumn() } }],
++      },
++    }),
++    prisma.order.findMany({ where: active, orderBy: { createdAt: 'desc' }, take: LATEST }),
++    prisma.order.count({ where: active }),
++  ]);
++
++  return NextResponse.json({
++    ok: true,
++    contact_name: contact?.name ?? null,
++    organizations,
++    active_organization_id: activeOrganizationId,
++    counts,
++    quotes_waiting: quotesWaiting,
++    latest_orders: latest.map((order) => mapPortalOrder(order)),
++    active_total: activeTotal,
++  });
 +}
 diff --git a/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts b/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts
 new file mode 100644
@@ -614,20 +1150,330 @@ index 00000000..528e67f5
 +    estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null, updated_at: row.updatedAt.toISOString(),
 +  })), next_cursor: rows.length > query.limit ? mobileLoadCursor(page[page.length - 1].id) : null });
 +}
-diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
-index 76b3a6ed..a9825c1b 100644
---- a/src/lib/carrier-auth.ts
-+++ b/src/lib/carrier-auth.ts
-@@ -27,7 +27,7 @@ async function assertDeveloperSessionAllowed(session: {
+diff --git a/src/app/api/mobile/v1/map/route.ts b/src/app/api/mobile/v1/map/route.ts
+new file mode 100644
+index 00000000..4c864341
+--- /dev/null
++++ b/src/app/api/mobile/v1/map/route.ts
+@@ -0,0 +1,30 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++
++const ACTIVE = ['carrier_pending_acceptance', 'confirmed', 'dispatched', 'in_transit'] as const;
++const LIMIT = 100;
++const coord = (value: unknown) => { const n = value == null ? NaN : Number(value); return Number.isFinite(n) ? n : null; };
++
++/**
++ * GET /api/mobile/v1/map: the carrier's active loads with their saved stop coordinates.
++ * One bounded, read-only query. It never geocodes; loads without saved coordinates are counted, not placed.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const rows = await prisma.order.findMany({
++    where: { carrierId: auth.carrierId, status: { in: [...ACTIVE] } }, take: LIMIT + 1, orderBy: { id: 'desc' },
++    select: { id: true, status: true, year: true, make: true, model: true, pickupCity: true, pickupProvince: true,
++      deliveryCity: true, deliveryProvince: true, pickupLat: true, pickupLng: true, deliveryLat: true, deliveryLng: true,
++      estimatedPickupDate: true, estimatedDeliveryDate: true, liveTrackingEnabled: true },
++  });
++  const loads = rows.slice(0, LIMIT).map(row => ({
++    id: row.id, status: row.status, year: row.year, make: row.make, model: row.model,
++    pickup_city: row.pickupCity, pickup_province: row.pickupProvince, delivery_city: row.deliveryCity, delivery_province: row.deliveryProvince,
++    pickup_lat: coord(row.pickupLat), pickup_lng: coord(row.pickupLng), delivery_lat: coord(row.deliveryLat), delivery_lng: coord(row.deliveryLng),
++    estimated_pickup_date: row.estimatedPickupDate?.toISOString() ?? null, estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null,
++    live_tracking_enabled: row.liveTrackingEnabled,
++  }));
++  return NextResponse.json({ ok: true, loads, truncated: rows.length > LIMIT });
++}
+diff --git a/src/app/api/mobile/v1/me/route.ts b/src/app/api/mobile/v1/me/route.ts
+new file mode 100644
+index 00000000..c4debf2d
+--- /dev/null
++++ b/src/app/api/mobile/v1/me/route.ts
+@@ -0,0 +1,17 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { LIVE_TRACKING_ENABLED } from '@/lib/carrier-features';
++import { mapCarrier } from '@/lib/carrier-mappers';
++import { prisma } from '@/lib/prisma';
++
++/**
++ * GET /api/mobile/v1/me: the signed-in carrier plus server feature switches, in one request at startup.
++ * Read-only. Feature switches mirror the web portal so both surfaces change together.
++ */
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const carrier = await prisma.carrier.findUnique({ where: { id: auth.carrierId } });
++  if (!carrier) return NextResponse.json({ ok: false, error: 'Carrier not found.' }, { status: 404 });
++  return NextResponse.json({ ok: true, carrier: mapCarrier(carrier), features: { live_tracking: LIVE_TRACKING_ENABLED } });
++}
+diff --git a/src/app/api/mobile/v1/staff/route.ts b/src/app/api/mobile/v1/staff/route.ts
+new file mode 100644
+index 00000000..8cf5ca50
+--- /dev/null
++++ b/src/app/api/mobile/v1/staff/route.ts
+@@ -0,0 +1,26 @@
++import { NextResponse } from 'next/server';
++import { requireAdminAuth } from '@/lib/admin-auth';
++import { permissionList } from '@/lib/permissions';
++import { prisma } from '@/lib/prisma';
++import { loadPermissionSubject } from '@/lib/staff-access';
++import { staffRoleLabel } from '@/lib/staff-roles';
++
++/**
++ * GET /api/mobile/v1/staff: the signed-in staff member and what they may use, in one request at startup.
++ * Read-only. The permissions are the same ones the web admin enforces on every /api/admin request;
++ * the app only uses them to hide screens, the server still checks each request.
++ */
++export async function GET() {
++  const auth = await requireAdminAuth();
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  const [user, subject] = await Promise.all([
++    prisma.user.findUnique({ where: { id: auth.adminUserId }, select: { id: true, name: true, email: true, role: true } }),
++    loadPermissionSubject(auth.adminUserId),
++  ]);
++  if (!user || !subject) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  return NextResponse.json({
++    ok: true,
++    staff: { id: user.id, name: user.name, email: user.email, role: user.role, role_label: staffRoleLabel(user.role) },
++    permissions: permissionList(subject),
++  });
++}
+diff --git a/src/app/api/portal/estimator/rates/route.ts b/src/app/api/portal/estimator/rates/route.ts
+index d0f0bf55..dd281553 100644
+--- a/src/app/api/portal/estimator/rates/route.ts
++++ b/src/app/api/portal/estimator/rates/route.ts
+@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
+ import type { VehicleType } from '@central-fleet/types';
+ 
+ import { requirePortalAuth } from '@/lib/portal-auth';
+-import { prisma } from '@/lib/prisma';
+ import { pickCarrierOptionForVehicleType } from '@/lib/pick-route-carrier-option';
+-import { filterRoutesForLane, routeMapPayload } from '@/lib/portal-route-lane-match';
++import { findLaneRoutesWithPricing } from '@/lib/portal-lane-routes';
++import { routeMapPayload } from '@/lib/portal-route-lane-match';
+ 
+ const VEHICLE_TYPES: VehicleType[] = [
+   'sedan',
+@@ -46,21 +46,8 @@ export async function POST(request: Request) {
+     );
+   }
+ 
+-  const laneCandidates = await prisma.route.findMany({
+-    where: { status: 'active', isZoneLane: false },
+-    include: {
+-      routeCarrierOptions: {
+-        include: {
+-          pricing: {
+-            where: { isActive: true },
+-          },
+-        },
+-      },
+-    },
+-    orderBy: { updatedAt: 'desc' },
+-  });
+ 
+-  const matched = filterRoutesForLane(laneCandidates, pickupCity, deliveryCity);
++  const matched = await findLaneRoutesWithPricing(pickupCity, deliveryCity);
+   if (matched.length === 0) {
+     return NextResponse.json({
+       ok: true,
+diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
+index dc1c1545..df5d2a36 100644
+--- a/src/app/api/portal/invoices/route.ts
++++ b/src/app/api/portal/invoices/route.ts
+@@ -20,6 +20,8 @@ export async function GET(request: Request) {
+   const url = new URL(request.url);
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every invoice.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -66,6 +68,7 @@ export async function GET(request: Request) {
+       },
+     },
+     orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
++    ...(limit ? { take: limit } : {}),
+   });
+ 
+   return NextResponse.json({
+diff --git a/src/app/api/portal/me/route.ts b/src/app/api/portal/me/route.ts
+index 3b4caf15..f9741a30 100644
+--- a/src/app/api/portal/me/route.ts
++++ b/src/app/api/portal/me/route.ts
+@@ -8,6 +8,7 @@ import { mapPortalCustomer } from '@/lib/portal-mappers';
+ import { getPortalPreferencesBundle } from '@/lib/portal-preferences';
+ import { getPortalOrganizationsProfile } from '@/lib/portal-profile-orgs';
+ import { parsePhoneField } from '@/lib/phone';
++import { revokeMobileSessions } from '@/lib/mobile-refresh-token-store';
+ import { prisma } from '@/lib/prisma';
+ 
+ export async function GET() {
+@@ -146,7 +147,7 @@ export async function POST(request: Request) {
+     const auth = await requirePortalAuth();
+     if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+ 
+-    let body: { current_password?: string; new_password?: string; confirm_password?: string };
++    let body: { current_password?: string; new_password?: string; confirm_password?: string; keep_refresh_token?: string };
+     try {
+       body = (await request.json()) as typeof body;
+     } catch {
+@@ -183,10 +184,14 @@ export async function POST(request: Request) {
+       return NextResponse.json({ ok: false, error: 'Current password is incorrect.' }, { status: 400 });
+     }
+ 
+-    await prisma.contact.update({
+-      where: { id: auth.contactId },
+-      data: { passwordHash: hashSync(newPassword, 10), portalAccess: true, isActive: true },
+-    });
++    // Other phones signed in with the old password are signed out; the phone making the change stays.
++    await prisma.$transaction([
++      prisma.contact.update({
++        where: { id: auth.contactId },
++        data: { passwordHash: hashSync(newPassword, 10), portalAccess: true, isActive: true },
++      }),
++      revokeMobileSessions({ contactId: auth.contactId }, body.keep_refresh_token),
++    ]);
+ 
+     return NextResponse.json({ ok: true });
+   } catch (error) {
+diff --git a/src/app/api/portal/quote-preview/route.ts b/src/app/api/portal/quote-preview/route.ts
+index 42860b9c..7834ff1f 100644
+--- a/src/app/api/portal/quote-preview/route.ts
++++ b/src/app/api/portal/quote-preview/route.ts
+@@ -1,9 +1,9 @@
+ import { NextResponse } from "next/server";
+ 
+ import { requirePortalAuth } from "@/lib/portal-auth";
+-import { prisma } from "@/lib/prisma";
+ import { pickCarrierOptionForVehicleType } from "@/lib/pick-route-carrier-option";
+-import { filterRoutesForLane, routeMapPayload } from "@/lib/portal-route-lane-match";
++import { findLaneRoutesWithPricing } from "@/lib/portal-lane-routes";
++import { routeMapPayload } from "@/lib/portal-route-lane-match";
+ 
+ export async function POST(request: Request) {
+   const auth = await requirePortalAuth();
+@@ -22,21 +22,8 @@ export async function POST(request: Request) {
+     return NextResponse.json({ ok: false, error: "pickup_city, delivery_city and vehicle_type are required." }, { status: 400 });
+   }
+ 
+-  const laneCandidates = await prisma.route.findMany({
+-    where: { status: "active", isZoneLane: false },
+-    include: {
+-      routeCarrierOptions: {
+-        include: {
+-          pricing: {
+-            where: { isActive: true },
+-          },
+-        },
+-      },
+-    },
+-    orderBy: { updatedAt: "desc" },
+-  });
+ 
+-  const matchedLaneRoutes = filterRoutesForLane(laneCandidates, pickupCity, deliveryCity);
++  const matchedLaneRoutes = await findLaneRoutesWithPricing(pickupCity, deliveryCity);
+ 
+   for (const route of matchedLaneRoutes) {
+     const selectedOption = pickCarrierOptionForVehicleType(route.routeCarrierOptions, vehicleType);
+diff --git a/src/app/api/portal/quotes/route.ts b/src/app/api/portal/quotes/route.ts
+index 0b76f05d..6c2d1b88 100644
+--- a/src/app/api/portal/quotes/route.ts
++++ b/src/app/api/portal/quotes/route.ts
+@@ -23,6 +23,8 @@ export async function GET(request: Request) {
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
+   const mapCoords = url.searchParams.get('map_coords') === '1';
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every quote.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -64,6 +66,7 @@ export async function GET(request: Request) {
+     where,
+     include: { quoteVehicles: true },
+     orderBy: { createdAt: 'desc' },
++    ...(limit ? { take: limit } : {}),
+   });
+ 
+   const mapped = quotes.map((quote) => ({
+diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
+index f9a7b4c7..c76f38f2 100644
+--- a/src/lib/admin-auth.ts
++++ b/src/lib/admin-auth.ts
+@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
+ 
+ import { recordAdminRequest } from "@/lib/audit-log";
+ import { getSessionFromCookie } from "@/lib/auth";
++import { parseBearerToken, verifyAccessToken } from "@/lib/mobile-token";
++import { prisma } from "@/lib/prisma";
+ import { effectivePermissions, permissionForAdminApi } from "@/lib/permissions";
+ import { loadPermissionSubject } from "@/lib/staff-access";
+ 
+@@ -15,13 +17,38 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
  }
  
- async function assertCarrierAccessAllowed(contactId: number, carrierId: string): Promise<boolean> {
+ /**
+- * Require a valid admin session (cookie-backed) with an adminUserId.
+- * Returns null when unauthorized.
++ * Staff signed in on the mobile app: a valid access token for an active staff account.
++ * Developer accounts are web-only (the mobile login and refresh refuse them too).
++ */
++async function adminFromBearer(): Promise<AdminAuthSession | null> {
++  const headerStore = await headers();
++  const bearer = parseBearerToken(headerStore.get("authorization"));
++  if (!bearer) return null;
++  const claims = verifyAccessToken(bearer);
++  if (claims?.role !== "admin" || !claims.adminUserId) return null;
++  const user = await prisma.user.findUnique({ where: { id: claims.adminUserId }, select: { isActive: true, role: true } });
++  if (!user?.isActive || user.role === "developer") return null;
++  return {
++    id: `mobile:${claims.jti}`,
++    expiresAt: new Date(claims.exp * 1000),
++    adminUserId: claims.adminUserId,
++    contactId: null,
++    activeCustomerId: null,
++    activeCarrierId: null,
++    portalMode: null,
++    isDeveloperSession: false,
++    activeOrganizationId: null,
++  };
++}
++
++/**
++ * Require a valid admin session with an adminUserId: the web session cookie, or a
++ * mobile staff bearer token. Returns null when unauthorized.
+  */
+ export async function requireAdminAuth(): Promise<AdminAuthSession | null> {
+   const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return null;
+-  return session as AdminAuthSession;
++  if (session?.adminUserId) return session as AdminAuthSession;
++  return adminFromBearer();
+ }
+ 
+ /**
+diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
+index 76b3a6ed..61015ce1 100644
+--- a/src/lib/carrier-auth.ts
++++ b/src/lib/carrier-auth.ts
+@@ -26,8 +26,9 @@ async function assertDeveloperSessionAllowed(session: {
+   return Boolean(user?.isActive && user.role === "developer");
+ }
+ 
+-async function assertCarrierAccessAllowed(contactId: number, carrierId: string): Promise<boolean> {
 -  const [contact, membership] = await Promise.all([
++/** The rule every carrier screen applies: active portal contact, member of an active, portal-enabled, not deleted carrier. */
++export async function assertCarrierAccessAllowed(contactId: number, carrierId: string): Promise<boolean> {
 +  const [contact, membership, carrier] = await Promise.all([
      prisma.contact.findUnique({
        where: { id: contactId },
        select: { isActive: true, portalAccess: true, type: true },
-@@ -41,11 +41,13 @@ async function assertCarrierAccessAllowed(contactId: number, carrierId: string):
+@@ -41,11 +42,13 @@ async function assertCarrierAccessAllowed(contactId: number, carrierId: string):
        },
        select: { contactId: true },
      }),
@@ -955,7 +1801,7 @@ index 00000000..07caf7b9
 +}
 +export function mobileLoadCursor(id: string) { return Buffer.from(JSON.stringify({ id })).toString('base64url'); }
 diff --git a/src/lib/mobile-refresh-token-store.ts b/src/lib/mobile-refresh-token-store.ts
-index 4d66f31b..7a985f22 100644
+index 4d66f31b..ab7500d1 100644
 --- a/src/lib/mobile-refresh-token-store.ts
 +++ b/src/lib/mobile-refresh-token-store.ts
 @@ -19,6 +19,8 @@ function createStoreId() {
@@ -967,7 +1813,7 @@ index 4d66f31b..7a985f22 100644
  export async function storeRefreshToken(input: StoreInput) {
    const tokenHash = hashRefreshToken(input.refreshToken);
    return prisma.mobileRefreshToken.create({
-@@ -51,6 +53,37 @@ export async function findValidRefreshTokenRecord(refreshToken: string) {
+@@ -51,6 +53,40 @@ export async function findValidRefreshTokenRecord(refreshToken: string) {
  
  export async function rotateRefreshToken(currentRecordId: string, nextTokenInput: StoreInput) {
    return prisma.$transaction(async (tx) => {
@@ -988,9 +1834,12 @@ index 4d66f31b..7a985f22 100644
 +      } else if (current.role === 'customer' && current.activeCustomerId) {
 +        const [membership, organization] = await Promise.all([
 +          tx.orgMembership.findUnique({ where: { contactId_organizationId: { contactId: current.contactId, organizationId: current.activeCustomerId } } }),
-+          tx.organization.findUnique({ where: { id: current.activeCustomerId }, select: { status: true, portalEnabled: true, deletedAt: true } }),
++          tx.organization.findUnique({ where: { id: current.activeCustomerId }, select: { deletedAt: true } }),
 +        ]);
-+        if (!membership || !organization || organization.status !== 'active' || !organization.portalEnabled || organization.deletedAt) throw new InvalidRefreshSessionError('Customer access was removed.');
++        // Same rule as the web customer portal (portal-auth assertPortalAccessAllowed): an active
++        // contact linked to a dealership that is not deleted. The web portal does not check the
++        // dealership's status or portal switch, so neither does a mobile refresh.
++        if (!membership || !organization || organization.deletedAt) throw new InvalidRefreshSessionError('Customer access was removed.');
 +      } else throw new InvalidRefreshSessionError('Account context is missing.');
 +    } else if (current.role === 'admin' && current.adminUserId) {
 +      const user = await tx.user.findUnique({ where: { id: current.adminUserId }, select: { isActive: true, role: true } });
@@ -1005,6 +1854,72 @@ index 4d66f31b..7a985f22 100644
      const replacement = await tx.mobileRefreshToken.create({
        data: {
          id: createStoreId(),
+@@ -78,6 +114,20 @@ export async function rotateRefreshToken(currentRecordId: string, nextTokenInput
+   });
+ }
+ 
++/**
++ * A new password signs the person out of their mobile sessions. `keepRefreshToken` spares the
++ * phone that made the change itself; it only matches a session of the same person. Returns a
++ * Prisma promise so callers can put it in the same transaction as the password update.
++ */
++export function revokeMobileSessions(owner: { contactId: number } | { adminUserId: number }, keepRefreshToken?: unknown) {
++  const keep = typeof keepRefreshToken === "string" && keepRefreshToken.length > 0 && keepRefreshToken.length <= 2048
++    ? hashRefreshToken(keepRefreshToken) : null;
++  return prisma.mobileRefreshToken.updateMany({
++    where: { ...owner, revokedAt: null, ...(keep ? { tokenHash: { not: keep } } : {}) },
++    data: { revokedAt: new Date() },
++  });
++}
++
+ export async function revokeRefreshToken(refreshToken: string) {
+   const tokenHash = hashRefreshToken(refreshToken);
+   await prisma.mobileRefreshToken.updateMany({
+diff --git a/src/lib/portal-lane-routes.ts b/src/lib/portal-lane-routes.ts
+new file mode 100644
+index 00000000..7fa01ec2
+--- /dev/null
++++ b/src/lib/portal-lane-routes.ts
+@@ -0,0 +1,39 @@
++import { prisma } from "@/lib/prisma";
++import { cityKey } from "@/lib/portal-route-lane-match";
++
++/**
++ * Active, non-zone routes for one pickup → delivery city pair, newest first, with their carrier
++ * options and active pricing: the same result as loading every route with its pricing and then
++ * filtering. Only the id and city names are read for all routes; options and pricing are read for
++ * the matching routes only. Loading every route's options at once grows with the route table and
++ * fails past about 32,000 routes (PostgreSQL allows 32,767 bind variables in one statement).
++ */
++export async function findLaneRoutesWithPricing(pickupCity: string, deliveryCity: string) {
++  // Only id and the two city names for every route; the same city rule as filterRoutesForLane.
++  const lanes = await prisma.route.findMany({
++    where: { status: "active", isZoneLane: false },
++    select: { id: true, originCity: true, destinationCity: true },
++    orderBy: { updatedAt: "desc" },
++  });
++  const pickup = cityKey(pickupCity); const delivery = cityKey(deliveryCity);
++  const matched = lanes.filter((route) => cityKey(route.originCity) === pickup && cityKey(route.destinationCity) === delivery);
++  if (matched.length === 0) return [];
++  const routes = await prisma.route.findMany({
++    where: { id: { in: matched.map((route) => route.id) } },
++    include: {
++      routeCarrierOptions: {
++        include: {
++          pricing: {
++            where: { isActive: true },
++          },
++        },
++      },
++    },
++  });
++  const byId = new Map(routes.map((route) => [route.id, route]));
++  // Keep the newest-first order of the lane query.
++  return matched.flatMap((route) => {
++    const full = byId.get(route.id);
++    return full ? [full] : [];
++  });
++}
 diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
 index c88987d5..1f4e3842 100644
 --- a/src/lib/upload-storage.ts
@@ -1022,7 +1937,7 @@ index c88987d5..1f4e3842 100644
      const bytes = await readPrivateCarrierPdf(fileUrl);
      if (!bytes) return null;
 diff --git a/src/middleware.ts b/src/middleware.ts
-index a1e7e7d7..a41731d1 100644
+index a1e7e7d7..02ecea28 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
 @@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {
@@ -1034,7 +1949,17 @@ index a1e7e7d7..a41731d1 100644
    const { pathname } = request.nextUrl;
    const rawSessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
    const { sessionId, role: embeddedRole } = parseSessionCookieValue(rawSessionCookie);
-@@ -168,6 +168,23 @@ export function middleware(request: NextRequest) {
+@@ -56,7 +56,8 @@ export function middleware(request: NextRequest) {
+ 
+   // ── API auth gates (JSON 401; never redirect) ─────────────────────────────
+   if (pathname.startsWith("/api/admin")) {
+-    if (!sessionId || role !== "admin") return unauthorizedApi();
++    // Web staff session, or a mobile staff bearer token (verified, with permissions, in the route).
++    if (!(sessionId && role === "admin") && !hasBearerAuthorization(request)) return unauthorizedApi();
+     const requestHeaders = new Headers(request.headers);
+     requestHeaders.set("x-admin-path", `${pathname}${request.nextUrl.search}`);
+     requestHeaders.set("x-admin-method", request.method);
+@@ -168,6 +169,23 @@ export function middleware(request: NextRequest) {
    return NextResponse.next();
  }
  
@@ -1043,13 +1968,13 @@ index a1e7e7d7..a41731d1 100644
 +  // No production CORS policy is changed and no authentication gate is bypassed.
 +  const origin = request.headers.get('origin');
 +  const testCors = process.env.NODE_ENV === 'development' && Boolean(process.env.CF_MOBILE_TEST_SECRET) &&
-+    (origin === 'http://localhost:8084' || origin === 'http://127.0.0.1:8084') &&
-+    (request.nextUrl.pathname.startsWith('/api/mobile/') || request.nextUrl.pathname.startsWith('/api/carriers/'));
++    /^http:\/\/(localhost|127\.0\.0\.1):(8081|8084)$/.test(origin ?? '') &&
++    ['/api/mobile/', '/api/carriers/', '/api/portal/', '/api/admin/', '/api/uploads/'].some(prefix => request.nextUrl.pathname.startsWith(prefix));
 +  const response = testCors && request.method === 'OPTIONS' ? new NextResponse(null, { status: 204 }) : handleMiddleware(request);
 +  if (testCors) {
 +    response.headers.set('Access-Control-Allow-Origin', origin!);
 +    response.headers.set('Vary', 'Origin');
-+    response.headers.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,OPTIONS');
++    response.headers.set('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
 +    response.headers.set('Access-Control-Allow-Headers', 'Authorization,Content-Type,x-load-version');
 +  }
 +  return response;
@@ -1058,7 +1983,7 @@ index a1e7e7d7..a41731d1 100644
  export const config = {
    matcher: [
      "/",
-@@ -185,6 +202,7 @@ export const config = {
+@@ -185,6 +203,7 @@ export const config = {
      "/privacy",
      "/terms",
      "/api/admin",

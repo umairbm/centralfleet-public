@@ -46,9 +46,14 @@ try {
   assert.equal((await request(path + '/evidence/' + photoId + '?thumbnail=1', { token })).status, 200); pass('Image validation, replay hash, private download and cross-carrier denial');
   const falseDamage = { ...pickup, operation_id: randomUUID(), photo_ids: [photoId], pickup_report: { ...pickup.pickup_report, no_damage: false, damage_photos: 99 } };
   assert.equal((await request(path + '/status', { method: 'PATCH', token, version: load.updated_at, body: falseDamage })).status, 400); pass('Client-reported photo counts cannot replace real damage evidence');
-  await db.order.update({ where: { id: orderId }, data: { liveTrackingEnabled: true } }); load = await detail();
-  assert.equal((await request(path + '/status', { method: 'PATCH', token, version: load.updated_at, body: { ...pickup, operation_id: randomUUID(), photo_ids: [photoId], live_tracking_enabled: false } })).status, 400);
-  await db.order.update({ where: { id: orderId }, data: { liveTrackingEnabled: false } }); load = await detail(); pass('Required tracking cannot be switched off by the mobile report');
+  // The per-load tracking guard applies only while the server tracking switch is on (web parity).
+  // With the switch off the report is allowed, so the request is not sent here; test:carrier:local covers that path.
+  const trackingSwitch = (await request('/api/mobile/v1/me', { token })).data?.features?.live_tracking === true;
+  if (trackingSwitch) {
+    await db.order.update({ where: { id: orderId }, data: { liveTrackingEnabled: true } }); load = await detail();
+    assert.equal((await request(path + '/status', { method: 'PATCH', token, version: load.updated_at, body: { ...pickup, operation_id: randomUUID(), photo_ids: [photoId], live_tracking_enabled: false } })).status, 400);
+    await db.order.update({ where: { id: orderId }, data: { liveTrackingEnabled: false } }); load = await detail(); pass('Required tracking cannot be switched off by the mobile report');
+  } else pass('Tracking switch is off on this server: per-load tracking guard not applicable');
   const command = { ...pickup, operation_id: randomUUID(), photo_ids: [photoId] }; const pickupVersion = load.updated_at;
   const completions = await Promise.all(Array.from({ length: 2 }, () => request(path + '/status', { method: 'PATCH', token, version: pickupVersion, body: command })));
   assert.ok(completions.every(result => result.status === 200), JSON.stringify(completions.map(r => ({ status: r.status, error: r.data?.error }))));

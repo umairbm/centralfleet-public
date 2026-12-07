@@ -15,13 +15,22 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      ["expo-image-picker", { "photosPermission": "Choose vehicle condition photos for a Central Fleet load.", "cameraPermission": "Take dashboard and vehicle condition photos for a Central Fleet load.", "microphonePermission": false }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose vehicle condition photos for a Central Fleet load.",
+          "cameraPermission": "Take dashboard and vehicle condition photos for a Central Fleet load.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing"
     ]
   }
 }

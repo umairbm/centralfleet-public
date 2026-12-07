@@ -1,12 +1,22 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 2 December 2026 (Asia/Karachi)
+Updated: 4 December 2026 (Asia/Karachi)
 
 STATUS
-Development has started. The app is NOT 100% complete and is NOT release-ready.
-Current milestone: online pickup/delivery reports, private evidence, odometers,
-receiver signatures and replay-safe stop confirmations implemented locally.
-Next milestone: durable offline drafts/uploads/outbox, recovery of external
-effects, document sharing and physical-device verification.
+Development is in progress. The app is NOT 100% complete and is NOT release-ready.
+Code status by account type (local isolated backend; no physical-device testing):
+- Carrier: code complete for the planned carrier scope. Remaining: push
+  notifications (needs APNs/FCM), onboarding/invite links, fleet equipment
+  editing (web), device checks, offline outbox.
+- Customer: phase 2 done 4 December - booking/quote request, messages,
+  change/cancel requests, invoice detail + PDF, dealership switching, one-request
+  home. Remaining: card payments, statement PDF, saved-address management,
+  live tracking map (server switch off), device checks.
+- Staff: phase 1 (read-only board, order detail, carriers). Staff writes next.
+- Local copy of the real database for sign-in testing: start-real.cmd (see
+  REAL DATA COPY below). Only carriers whose company is active can open the app.
+Next milestone: staff writes (assign carrier, status/dates, notes, request
+update) with the same permission/audit checks as the web; then the
+development-client build and physical-device verification.
 
 PERMANENT USER INSTRUCTION
 "Dont push anything in database on live. yes just you can pull."
@@ -121,13 +131,19 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
    backed dispatched -> in_transit -> delivered. Successful hardware-backed tag
    readiness/attach/detach still needs a configured sandbox and device testing.
 4. ONLINE CORE DONE: pickup/delivery evidence, odometers, signatures, protected
-   original/thumbnail endpoints and server-confirmed stops. Native document
-   download/share UI, evidence-quality review and physical-device checks remain.
-5. Add scoped SQLite cache/drafts/outbox, upload recovery, server idempotency,
-   weak-network/restart/reassignment tests and clear pending/confirmed states.
-6. Carrier rates, payments, documents, profile and tracking workflows. Directions
-   currently hand off to Google Maps; embedded maps/live route tracking remain.
-7. Customer orders/quotes/booking/billing; server-authorized organization changes.
+   original/thumbnail endpoints and server-confirmed stops. Document open/share
+   UI added 3 December (not yet tried against real documents or on a phone).
+   Evidence-quality review and physical-device checks remain.
+5. PARTLY DONE: durable stop-report drafts, unsent-photo retention and uncertain-
+   confirmation recovery after restart (see 3 December session). Remaining:
+   background/queued upload outbox, offline read cache of loads, acceptance/ETA
+   server idempotency, and weak-network/process-death tests on real phones.
+6. DONE locally (3 December): carrier rates, payments, documents, profile,
+   coverage, price requests, fleet map and live tracking screens. Device checks,
+   push notifications and fleet-equipment editing remain (see carrier section).
+7. MOSTLY DONE locally (3-4 December): customer orders, quotes, booking, messages,
+   change/cancel, invoices + PDF and server-authorized dealership switching.
+   Remaining: card payments, statement PDF, saved-address management.
 8. Staff bearer permissions/audit support, then staff operations and expenses.
 9. Push/deep links, accessibility, French localization and release profiling.
 10. Physical iPhone/Android testing, signing/build accounts, store assets,
@@ -179,6 +195,7 @@ docs/MOBILE-API-CONTRACT.txt            Implemented local mobile contracts
 docs/backend-typecheck-comparison.json Existing backend diagnostics comparison
 docs/local-evidence-verification.json  Current pickup/delivery HTTP scenarios
 docs/local-evidence-browser-verification.json  Browser upload/sign/lost-response checks
+docs/local-carrier-verification.json   Carrier map/requests/rates/documents/profile HTTP checks
 _review/browser-smoke.json     Initial browser walkthrough results
 
 MAINTENANCE
@@ -235,3 +252,579 @@ Calendar date selection - 2026-12-02
   the load address; no embedded map or live route tracking is implemented.
 - No database requests/writes, production access, deployment or installable
   build was performed in this session.
+
+UX REDESIGN, DRAFTS AND DOCUMENTS - 3 DECEMBER 2026
+Completed
+- Design system: tones/radius tokens; status pills with corrected meaning
+  (delivered is neutral, pending acceptance is a warning, cancelled is danger);
+  segmented choices, real checkboxes, labelled fields, empty states, loading
+  skeletons, confirm dialog, list rows, step titles and a load progress tracker.
+- Every screen redesigned: login (password show/hide, field focus order),
+  overview (greeting, tappable stat tiles that open the matching filter, "Needs
+  your response", "Up next" sorted by pickup date), loads (search icon/clear,
+  filter chips, contextual empty states, end-of-list), load detail (progress,
+  "Next step" card, stop timeline with Directions/Call, activity timeline,
+  pull-to-refresh, offline banner), account (profile, support, about, privacy).
+- Fixed: bottom tab labels were clipped (bar height left ~6px for a 16px label;
+  measured in the browser). Inspection showed "Loading..." in a red error box;
+  now skeletons. Raw ISO dates replaced by readable date-only formatting.
+- Inspection: numbered steps, live requirements checklist (the same rules block
+  submission), photo grid with include toggles, signature preview + re-sign,
+  odometer unit defaults to the load's unit, and a delivery odometer lower than
+  the pickup reading (same unit) is rejected as a likely typo.
+- Accept/decline/ETA: delivery-date change is a collapsed secondary action;
+  decline has an explicit danger confirmation.
+- Durable drafts (pending item 5, partial): stop-report answers, signature, the
+  unsent photo and a sent-but-unconfirmed completion are saved on the phone,
+  scoped by carrier id + load + stop, expire after 7 days and are validated on
+  read. The completion is persisted BEFORE the request is sent; on reopen the
+  app checks the receipt automatically (read-only) and offers "Retry same
+  confirmation" with the same operation id. Native: app documents folder (photo
+  copied out of the purgeable cache). Web preview: tab sessionStorage.
+  Explicit sign-out deletes drafts and downloaded documents (warns with a count);
+  session expiry keeps them so the driver can sign back in and finish.
+- Documents (pending item 4): shared documents open in-app. Bearer-authenticated
+  download (same 401 refresh as reads, 50 MB cap), link must match this load's
+  /api/carriers/loads/:id/documents/:docId/file path, sanitized filename; native
+  system preview or share sheet, web browser download. Live guard unchanged:
+  GET only. No backend change was needed.
+- Added expo-file-system 58.0.16 and expo-sharing 58.0.24 via expo install
+  (config plugin added). Applied Expo's SDK 58 patch updates (expo 58.1.1,
+  expo-router 58.0.34, @expo/metro-runtime 58.0.18). A development client must
+  be rebuilt for the new native modules.
+- New scripts/test-demo-browser.mjs (npm run test:demo:browser): demo-only
+  browser walkthrough of the exported web bundle; asserts no remote requests.
+- Updated the local backend browser scripts for the new UX (radio condition
+  choice, draft-restored checkboxes, collapsed date editor, sign-out dialog).
+
+Validation actually run (3 December)
+- Typecheck and lint clean. 35/35 unit tests (new: formatting, status tones,
+  draft parsing/scoping/expiry, requirements checklist, odometer minimum,
+  document path/filename, authenticated file download incl. 401 refresh).
+- Expo doctor 20/20 after the patch updates. Android/iOS/web bundle exports
+  passed (bundle exports, not signed installable builds).
+- Demo browser walkthrough: 10/10 checks at 390x844, no runtime errors and no
+  requests to any non-localhost host. Screenshots in _review/demo-*.png.
+- NOT run: test:backend, test:browser:local, test:evidence:local and
+  test:evidence:browser. Docker Desktop was not running, so the isolated local
+  backend was unavailable. The two browser scripts were edited for the new UX
+  but are unverified until rerun. No physical-device testing.
+- npm audit: 5 moderate. 3 are the known expo -> @expo/fingerprint -> minimatch
+  chain; 2 are a newly reported uuid@3 advisory via the dev-only @expo/ngrok
+  tunnel tool (not shipped in the app). No forced fixes applied.
+
+Pending / next concrete tasks
+1. Start Docker, npm run backend:serve, then rerun the four local suites above;
+   fix anything the redesigned UI breaks.
+2. Rebuild the development client (new native modules) and test on real
+   iPhone/Android: camera, signature capture, draft restore after force-quit,
+   document preview/share, tab bar safe areas.
+3. Remaining offline work: queued background uploads, offline read cache,
+   acceptance/ETA idempotency, external-effect outbox.
+4. Drafts are app-private files but not separately encrypted; review whether
+   signatures/receiver names on disk need encryption before release.
+
+Scope: no database requests or writes of any kind, no production access, no
+deployment or installable build in this session.
+
+CARRIER WORKSPACE - 3 DECEMBER 2026 (MAPS, TRACKING, REQUESTS, ACCOUNT)
+User request: complete the carrier side (map, tracking and the other carrier
+workflows), keep the app fast and light, and never write to live.
+Web reference: D:\xamp\htdocs\Central-fleet-final (read-only; umair b007ddf0).
+It is 9 commits ahead of the worktree base e7625098 (calling/dialer, carrier
+signup guard, one call_desk index). Carrier portal APIs and carrier-features.ts
+are unchanged between the two, so no rebase was needed. Rechecked at the end.
+
+Completed
+- Navigation: tabs Today / Loads / Map / Requests / More. Map and Requests are
+  carrier-only. More holds Payments, Company documents, My rates, Find a load
+  by VIN, Tracking tags (only when tracking is on), Company profile, Coverage
+  and equipment, support, about and sign out.
+- Tracking policy (speed and server load): one server-controlled switch that
+  mirrors the web LIVE_TRACKING_ENABLED flag (currently off). While it is off
+  the app makes no tracking requests at all. When on, the load tracking screen
+  polls only while it is focused, at most once a minute. Demo mode shows it on.
+  New GET /api/mobile/v1/me returns the carrier plus features.live_tracking;
+  the app falls back to /api/carriers/me (tracking off) when it is missing.
+- Maps: react-native-maps (Apple Maps on iOS, Google on Android; the Android
+  key comes from GOOGLE_MAPS_ANDROID_API_KEY at build time via app.config.js).
+  Maps are only loaded on screens that show them. The browser preview draws a
+  schematic SVG with no tile or geocoding requests. New GET /api/mobile/v1/map
+  returns at most 100 active own loads with saved coordinates in one request
+  (no geocoding, truncated flag). The fleet map pins each load's next stop.
+- Live tracking screen: route, trail, vehicle, tag battery, health against
+  standards, pause/stop/resume and tag assignment with a readiness check.
+  Pickup only requires a tag when the switch is on AND the load requires it;
+  with the switch off the report sends live_tracking_enabled:false (web parity).
+- Price requests: offer batches (accept/decline with confirmation), route
+  requests with per-vehicle quotes (N/A per type, transit, price end date,
+  fuel, notes; customer price is never sent) and decline with a reason.
+- Payments list/detail with breakdown and PDF; company documents (upload with
+  type/expiry, status/expiry warnings, authenticated download, delete); profile
+  (company, notification switches, language, password change); coverage areas
+  with zone/city/province selection; My rates (list by status, add from the
+  catalogue, edit, mark unavailable); VIN lookup on own loads; tag inventory.
+- Load extras: Live tracking row, "Upload my invoice" after delivery and
+  "Report a problem" (validated issue types; only some hold the load).
+- Writes: new ApiClient.write() sends once; a 401 refreshes the token but does
+  not replay the write (the user is asked to tap again); network/5xx failures
+  report an unknown outcome instead of a false success. Live guard unchanged.
+  Every carrier write checks offline first and is latched against double taps.
+- Accessibility: buttons, checkboxes, radios, tabs and the calendar now use
+  aria-checked/selected/disabled/busy/expanded props. The previous
+  accessibilityState props were ignored by react-native-web 0.21, so browser
+  screen readers (and the browser tests) could not read checked state.
+- New dependency: expo-document-picker ~58.0.5 (npx expo install).
+
+Backend (isolated worktree only; captured in ../backend-integration patch)
+- New /api/mobile/v1/me and /api/mobile/v1/map.
+- Offer accept/decline: conditional update so concurrent accept and decline
+  apply exactly one decision (409 for the loser).
+- Tag assignment: conditional claim; 409 TAG_CONFLICT on a race or unique clash.
+- Route quotes: non-inquiry quotes now require at least one rate and every rate
+  above zero (a negative rate was previously saved; the web checkout has the
+  same gap and should receive this fix).
+- Mobile stop status: the per-load tracking guard applies only while the
+  server tracking switch is on (matches the web portal).
+- Test-only CORS lists PUT/DELETE for the local 8084 browser preview.
+- Prisma client generated in the worktree's private node_modules (generate
+  only; no database contact). Full backend typecheck now reports 202 existing
+  diagnostics, none in files this patch changes (one in upload-storage.ts is
+  in unchanged code at line 83).
+
+Validation actually run (3 December, isolated local Docker database only)
+- Typecheck and lint clean; 45/45 unit tests; Expo doctor 20/20; Android/iOS/
+  web bundle exports passed (bundle exports, not signed installable builds).
+- test:carrier:local 12/12 (new): attestation, me/features, fleet map bounds,
+  offer race, quote validation, My rates, issues, documents, profile, coverage,
+  payments/VIN/tags, pickup with tracking switch off.
+- test:backend 16/16, test:evidence:local 11/11, test:browser:local 5/5,
+  test:evidence:browser 4/4, test:demo:browser 15/15 (no remote requests),
+  backend unit tests 8/8. The backend patch applies cleanly to e7625098.
+- Test updates: evidence HTTP check follows the server switch; browser suites
+  click the Sign in button by role and open the More tab.
+
+Open items from this session
+- Physical iPhone/Android checks of maps, document picker and tracking screens;
+  a development client must be rebuilt (react-native-maps, document picker).
+- Android release builds need a Google Maps key (GOOGLE_MAPS_ANDROID_API_KEY).
+- Push notifications are not implemented (needs device registration and
+  APNs/FCM credentials).
+- Changing the password does not revoke existing mobile refresh tokens.
+- Fleet equipment/services editing remains on the web portal.
+- Two existing GET routes can write: /api/carriers/preferences (get-or-create)
+  and the live-tracking GET. Harmless locally; noted for server review.
+- Turning the web tracking flag on later needs live device testing of tags.
+
+Scope: all writes went to the attested synthetic Docker database and local
+test files. No live requests or writes, no restored-database writes, no
+deployment, no installable build and no commit.
+
+NEW DATABASE DUMP AND WEB UPDATES - 3 DECEMBER 2026 (EVENING)
+- Dump Database/azure_new_centralfleet_2026-12-03_17-46-17-208.sql (65 MB, real
+  customer data, pg_dump 17.11). Database/ and *.sql are now git-ignored; never
+  commit or copy rows from it. Read so far: schema only, no rows were printed.
+- Schema: 89 tables = all 88 current web Prisma models + _prisma_migrations, so
+  live is up to date with the web code (the older local restore lacked 9).
+  _prisma_migrations records 36 of 66 migration folders although every table
+  exists; do not run prisma migrate deploy against a restore of this dump.
+- Size is small (largest table ~34k rows); speed depends on query design.
+  Indexes exist for orders(carrier_id/customer_id/status), carrier_memberships,
+  rate requests, payments, tracking tags and mobile_refresh_tokens.
+- Not yet restored locally. Plan: restore into a separate local Docker
+  database (never over the synthetic test database), read-only use for realistic
+  screens; write tests stay on the synthetic database.
+- Web HEAD now 4085aabc. fcb0ef62 removes customer names, phones and street
+  addresses from carrier rate requests. 4085aabc is admin-only. The mobile
+  backend patch still applies cleanly (git apply --check).
+- Fixed: the price request screen printed inquiry_location (an object) as text,
+  which crashes React Native for requests built from a customer inquiry. It now
+  shows "City, PROV -> City, PROV" only (inquiryLane, unit tested).
+  Validation: typecheck and lint clean, unit tests 46/46.
+
+TEST LOGINS PER ACCOUNT TYPE - 3 DECEMBER 2026
+- npm run backend:accounts (also run by backend:init) creates/unlocks five dummy
+  logins in the isolated synthetic database only: two carriers, one customer
+  (owner of MOB-CUSTOMER), one admin and one dispatcher (staff users table).
+  Shared dummy password and emails are documented in ../README.md.
+- Verified on 127.0.0.1:3040: each login returns the expected account_type
+  (carrier/customer/admin; dispatcher signs in as admin with fewer permissions);
+  a wrong password is rejected. test:backend, test:carrier:local (12/12) and
+  test:evidence:local pass with the new password.
+- Customer and staff accounts currently see the limited shell (Today, More).
+
+ONE-COMMAND LOCAL START - 3 DECEMBER 2026
+- npm run dev:local (scripts/dev-local.mjs) or ..\start-local.cmd: checks the
+  Docker database, runs backend:accounts (or backend:init first time), reuses or
+  starts the test server on 127.0.0.1:3040, then starts Expo web on 8081 with
+  EXPO_PUBLIC_API_BASE_URL set. Refuses clearly if 8081 or 3040 is taken.
+- Cause of the reported sign-in failure: plain npm start had no API URL, and
+  the test server's dev-only CORS allowed port 8084 only. CORS now allows
+  localhost/127.0.0.1 on 8081 and 8084 (dev + test secret only; any other origin
+  is still refused). backend:serve errors when 3040 is already in use.
+- Verified: launcher reached Metro on 8084; CORS preflight 8081/8084 allowed,
+  9999 refused; test:browser:local 5/5. Backend patch regenerated (29 files),
+  git apply --check passes on web HEAD 4085aabc.
+
+CARRIER CLOSE-OUT AND CUSTOMER APP (PHASE 1) - 3 DECEMBER 2026
+Carrier (code complete locally; device items remain):
+- Password change now signs out the person's other phones and keeps the phone
+  that made it (keep_refresh_token). Admin carrier set-password and developer
+  admin set-password also revoke mobile sessions (the forgot-password reset
+  already did). Shared helper revokeMobileSessions in the refresh-token store.
+Customer app (new; customer logins now get their own tabs):
+- Tabs: Today / Orders / Quotes / More. Today: four database counts (being
+  scheduled, in transit, late, delivered), quotes waiting, latest active orders.
+  Orders: 25 per page, filters Active/Delivered/All, map lookups off
+  (map_coords=0), all dealerships the contact belongs to. Order detail: portal
+  status banner and 4-step progress, both stops with call buttons, price,
+  documents (downloaded through /api/uploads with the mobile login).
+  Quotes: Waiting for you / Being priced / Past; detail with accept/decline,
+  each confirmed first, sent once. More: Invoices (newest 50, balance owing,
+  drafts hidden) and My profile (name, phone, dealerships, password; sign-in
+  email changes stay on the web).
+- Wording follows the web portal (portal-i18n.ts) so both say the same thing.
+Backend changes (patch regenerated, 35 files, applies on web HEAD 4085aabc):
+- Optional limit on /api/portal/quotes and /api/portal/invoices (web sends none,
+  unchanged). Dev-only CORS also covers /api/portal and /api/uploads.
+- Fixed: mobile refresh for customers required the dealership's status=active
+  and portal switch, which the web portal never checks. Real-data count (read
+  from the dump, counts only): 29 live inactive dealerships still have portal
+  users, who would have been signed out of the app after 15 minutes. Refresh now
+  uses the web rule (active linked contact, dealership not deleted).
+Validation (isolated local database only): customer HTTP 13/13, customer
+browser 5/5 (screenshots _review/customer-*.png), carrier HTTP 13/13, backend
+16/16, evidence 11/11, carrier browser 5/5, demo browser 15/15, unit tests
+51/51, typecheck and lint clean, export all platforms ok.
+Not in customer phase 1: new quote request (estimator), card payments,
+statement/invoice PDFs (Zoho), switching the active dealership, live tracking
+map, order messages/issue reports. Staff (admin/dispatcher) screens are next;
+admin API routes accept only browser cookies today and need bearer support with
+the same permission checks first.
+
+PHONE TESTING WITH EXPO GO - 3 DECEMBER 2026
+- Reported: Expo Go sign-in failed with "Failed to connect to /127.0.0.1:3040"
+  (on a phone, 127.0.0.1 is the phone itself; the test server listened on the
+  PC's loopback only).
+- Added npm run dev:phone / ..\start-phone.cmd: finds the PC's Wi-Fi address,
+  starts the synthetic test server on 0.0.0.0:3040 (CF_BACKEND_HOST), and starts
+  Expo with --go --lan --clear and EXPO_PUBLIC_API_BASE_URL=http://<wifi-ip>:3040.
+  Refuses to reuse a loopback-only server. --ip overrides the address.
+- The development HTTP rule now also accepts 100.64.0.0/10 (this PC's Wi-Fi uses
+  100.64.0.152); still development builds only. Unit test added (51/51).
+- Verified on this PC: login through http://100.64.0.152:3040 returns
+  account_type carrier; Windows Firewall allows Node.js inbound on the Wi-Fi
+  profile. Sign-in on the physical phone itself still to be confirmed.
+
+PICKUP REPORT CHECKLIST - 3 DECEMBER 2026
+- Reported from Expo Go: "Dashboard photo saved" and "Vehicle condition
+  answered" stayed unticked in Review and confirm, and it was not clear where to
+  fill them.
+- Cause: they are step 3 (Dashboard photo) and step 4 (Vehicle condition) higher
+  up the same screen; photo buttons stay disabled until "I am parked" is ticked
+  in step 1, and errors were shown only at the bottom. The server log showed no
+  photo upload from the phone.
+- Changed src/features/loads/inspection.tsx: each unfinished checklist line is a
+  button that scrolls to its step; a notice in the photo step says photos
+  unlock after "I am parked" with a "Go to step 1" button; busy text and errors
+  now appear inside the step that caused them.
+- Verified in the browser (8084, synthetic data): tapping "Dashboard photo
+  saved" scrolls the Dashboard photo step into view and the notice shows;
+  test:evidence:browser 4/4 passes (photo upload, reload, receipt recovery,
+  delivery signature); unit tests 51/51; typecheck and lint clean.
+- Customer test fixtures (MOB-OORD-*) no longer use the main test carrier, so
+  they do not appear in mobile.carrier's loads.
+- Pending: confirm photo capture on the physical phone in Expo Go.
+- Expo Go "fetch failed ... 127.0.0.1:3040" again: start-local.cmd (browser
+  mode) had been used. On a phone, a connection failure with a 127.0.0.1 API
+  address now shows "the app was started for the PC browser ... run
+  start-phone.cmd" (src/features/auth/provider.tsx); the start-local banner
+  points phone testers to start-phone.cmd. Typecheck, lint, unit 51/51.
+
+CLIENT DEMO ON CLOUDWAYS - 3 DECEMBER 2026
+- Prepared a demo-only web export (no API address, so only "Explore the demo"
+  with synthetic sample data; no backend, no live calls) in dist-cloudways/
+  plus central-fleet-demo-cloudways.zip (both git-ignored), with an .htaccess
+  that sends app paths to index.html. Checked locally: demo opens, no runtime
+  errors, no requests outside the site. This is a browser demo for review, not
+  an installable app build. Upload to a Cloudways "Custom App" public_html.
+- 4 Dec 2026: demo uploaded to Cloudways (Custom/Simple PHP app, public_html
+  holds only the 5 export entries). Sign-in there stays disabled by decision:
+  Cloudways cannot run the Node + PostgreSQL test server and the live API must
+  not be used. Client sign-in waits for a separate staging server with
+  synthetic data (pending).
+
+STAFF APP - PHASE 1 (READ) - 4 DECEMBER 2026
+Backend (central-fleet-backend-mobile; patch regenerated, 38 files, applies
+to the web checkout with git apply --check):
+- src/lib/admin-auth.ts: requireAdminAuth accepts the mobile staff access
+  token (active, non-developer user), after the web cookie session.
+- src/middleware.ts: /api/admin/* lets a Bearer through to the route checks;
+  local-only test CORS also covers /api/admin/.
+- New GET /api/mobile/v1/staff: name, role, role label, permissions.
+- /api/admin/orders/:id accepts ?carriers=0 (phone skips the carrier list).
+App:
+- Staff tabs: Today, Orders (board), Carriers, More. Shown only for a live
+  staff session; screens hidden by permission (orders.view, carriers.view).
+- Today: six board counts (Unassigned, Dispatched, Awaiting pickup, In
+  transit, Late, Exceptions) from /api/admin/counts, then the first late and
+  unassigned orders; tiles open that board column.
+- Orders: web board columns as chips with counts, search (order #, VIN,
+  customer, city), 25 per page. Order detail: status, open exceptions,
+  customer and carrier with call/email, both stops with call/map, money,
+  notes, latest activity. Read-only; changes stay on the web admin for now.
+- Carriers: search with call; a carrier opens their orders on the board.
+- Files: src/api/staff.ts, src/features/staff/*, (tabs)/board.tsx,
+  (tabs)/carriers.tsx, board/[id].tsx, staff-carriers/[id].tsx.
+Validation (local Docker database, synthetic data, no live requests):
+- npm run test:staff:local 8/8 (permissions per request: dispatcher gets 403
+  on finance and users; carrier/customer/bad tokens refused; disabled staff
+  refused at once). npm run test:staff:browser 6/6 (admin and dispatcher,
+  screenshots _review/staff-*.png). Unit 56/56. Typecheck and lint clean.
+- Regression: carrier 13/13, customer 13/13, backend suite passed.
+Pending (staff): writes from the phone (assign carrier, status and dates,
+notes, request update), quotes/inquiries pricing, finance screens for
+accounting, device testing. Remaining customer items unchanged.
+
+REVIEW, CUSTOMER PHASE 2 AND LOADING SPEED - 4 DECEMBER 2026
+User request: review the updated web code and the plan document, confirm whether
+carrier and customer are done (finish them if not), keep loading speed in mind,
+continue pending work, never write to the live database.
+Review result
+- Web reference D:\xamp\htdocs\Central-fleet-final is now at d5f22509 (4 commits
+  after 4085aabc): admin overview layout, analytics closing ratio, and security
+  hardening (headers, rate limits, quote request cap of 50 vehicles and 60
+  requests/hour, third-party portal script removed). One new index
+  (call_desk_events type+created_at). No change to carrier/portal APIs the app uses.
+- Backend worktree fast-forwarded from e7625098 to d5f22509 with the mobile
+  changes kept (no file was changed on both sides; a backup diff was taken first).
+- Carrier: code complete for the plan's phase 2/3 scope except push notifications,
+  onboarding/invite links and equipment editing (see open items). Moved forward.
+- Customer: phase 1 lacked booking, messages/requests, invoice detail/PDF and
+  dealership switching (plan phase 4). Completed this session (below).
+- Database/azure_new_centralfleet_2026-12-04_17-33-09-188.sql: schema read only
+  (no rows printed, nothing restored). Same 89 tables and 211 indexes as the
+  3 December dump; the new call-desk index is already live. Indexes exist for
+  order_messages(order_id, created_at), exceptions(order_id), customer_locations
+  (customer_id), invoices(customer_id) and quotes(customer_id, status).
+
+Completed - customer (app)
+- Request transport (src/app/(workspace)/book.tsx, features/customer/booking.ts):
+  dealership, pickup/delivery with saved-address chips, up to 10 vehicles (VIN
+  look-up on tap, type, condition, colour), optional dates, vehicle release form
+  (attach PDF/JPG/PNG up to 10 MB, or not required), "Check price", then send.
+  Same rules as the web booking form (postal code, phone, contact name, VIN 17
+  without I/O/Q, dates not in the past, delivery not before pickup, duplicate
+  VIN). Sent once; an uncertain result says "check Quotes before sending again".
+  On a priced lane the customer can book: the app reads the new quote and
+  accepts it only if its total equals the price shown (safer than the web, which
+  accepts without comparing). A failed release-form upload is a warning, never a
+  failed booking (no duplicate request). Entry: home button and Quotes header.
+- Order detail: "Questions and changes". Messages screen (latest 30, send, ask
+  for an update) and Change or cancel screen (one open request per type, earlier
+  requests listed; a cancellation request puts the order on hold, as on the web,
+  and the confirmation says so). Both load only when opened.
+- Invoices: list opens a new invoice detail (amount, GST/PST/QST/HST lines, paid,
+  balance, due/paid dates, billed-to, linked order) with "Open invoice PDF"
+  (Zoho copy when the invoice is in Zoho, otherwise the app render; same as web).
+  invoices.tsx moved to invoices/index.tsx.
+- Dealership switching (My profile): tap another dealership, confirm. New tokens
+  from the server, all cached data cleared, new session key; reads still in
+  flight for the old dealership cannot refresh into the new one.
+Completed - loading speed
+- Customer Today: one request (GET /api/mobile/v1/customer/home) instead of four.
+  Local measurement: 3,016 bytes in 1 request vs 11,960 bytes in 4. Browser test
+  confirms the home screen makes exactly one data request after sign-in.
+  (Millisecond timings came from the local dev server and include compilation;
+  they are not a device or production measurement and are not claimed.)
+- The summary is read-only. The old path's GET /api/portal/quotes writes (it marks
+  overdue quotes expired); the home screen no longer triggers that write.
+- Orders tab reuses the cached home summary for dealership names (one fewer
+  /api/portal/me request).
+- Messages, requests, saved addresses and price checks load only on demand; the
+  price check runs only on tap (the web runs it 400 ms after each city keystroke).
+Backend (worktree; patch regenerated, 40 files, base d5f22509, apply --check OK)
+- New GET /api/mobile/v1/customer/home and POST /api/mobile/auth/switch-organization
+  (see docs/MOBILE-API-CONTRACT.txt). No schema change, no migration.
+Validation actually run (isolated local Docker database, synthetic data only)
+- Typecheck and lint clean. Unit tests 65/65 (9 new: booking rules, payload,
+  saved address, price combining, requests, tax lines, dealership switch client).
+- test:customer:local 21/21 (8 new: home summary vs legacy numbers and no write,
+  messages, change/cancel incl. on-hold and 409, invoice detail + real PDF bytes,
+  saved addresses, price check, booking incl. release upload and accept at the
+  checked price, dealership switch incl. old token used up, refresh keeps the
+  choice, removal signs out, carrier refused).
+- test:customer:browser 8/8 (new: one home request, invoice detail, messages,
+  change request, full booking at $425.00 with saved addresses). Screenshots
+  _review/customer-*.png. Found and fixed: an empty-string render in the booking
+  dates card ("Unexpected text node"), which would also break on phones.
+- Regression: test:backend 16/16, test:carrier:local 13/13, test:evidence:local
+  11/11, test:staff:local 8/8, test:browser:local, test:staff:browser 6/6,
+  test:evidence:browser passed. Android/iOS/web bundle exports passed (bundle
+  exports, not signed installable builds). test:demo:browser not rerun.
+- Test outbound effects: booking schedules carrier rate-request emails; the test
+  server sends mail only to the local Mailpit on 127.0.0.1:11025. VIN look-up
+  (calls NHTSA from the server) was not exercised by the tests.
+- Test scripts now remove only their own saved addresses (ids MOB-L...) in the
+  synthetic database, so chips do not pile up across runs.
+Open items from this session
+- Booking form lives in memory: leaving the screen or app restart discards it.
+- Saved addresses: at most 12 chips are shown; managing them stays on the web.
+- Card payment, statement PDF (Zoho) and quote documents list remain web-only.
+- Server-side speed (web code, not changed here): /api/portal/quote-preview and
+  inquiry creation load every active route with its carrier pricing and filter
+  in memory; GET /api/portal/quotes performs an expiry write. Suggested for the
+  web team; measure on staging before changing.
+- Physical-device checks of all customer screens (keyboard, file picker, PDF
+  preview) are pending.
+Scope: no live requests or writes, no restored-database writes, no deployment,
+no installable build. Database dumps were read for schema only.
+
+REAL DATA COPY FOR SIGN-IN TESTING - 4 DECEMBER 2026 (NIGHT)
+Request: sign in as the real carriers, customers and staff; asked whether a
+copy on Cloudways is easy to switch to Azure later.
+- Answer recorded: switching later is easy, because the app talks only to the
+  API, never to a database. Going live = the mobile routes (backend-integration
+  patch, no schema changes) added to the live website, which already uses the
+  Azure database, plus an app build with EXPO_PUBLIC_API_BASE_URL set to the live
+  site. No data move. Cloudways is not used for this: it runs the PHP demo only
+  (cannot run the Node + PostgreSQL server, see 3 December), and a copy of real
+  customer data should not be put on another internet server without the
+  client's approval.
+- New local-only mode instead (scripts/local-backend.mjs real-init / real-accounts
+  / real-serve; scripts/dev-local.mjs --real; npm run dev:real, dev:real:phone,
+  backend:real, backend:real:serve; start-real.cmd and start-real-phone.cmd in
+  the parent folder):
+  restores the newest ..\database-backup\azure_new_centralfleet_*.sql into a NEW
+  local database central_fleet_realcopy_<hex> on Docker 127.0.0.1:55432 (the web
+  checkout's /centralfleet and the synthetic test database are untouched),
+  dropping only Azure-server statements (create/connect database, owners,
+  grants). Every guard refuses any database but central_fleet_realcopy_<hex> on
+  local port 55432. State in .local/realcopy.json (git-ignored). A newer dump
+  replaces the old copy only after a successful restore.
+- In the local copy only: every portal contact and staff user gets the README
+  password and is unlocked (isActive / portalAccess unchanged). Live passwords
+  are not read or changed.
+- Server on port 3041 (synthetic stays on 3040), same environment as the test
+  server: email to local Mailpit, no Zoho/Stripe/RingCentral/SMS/AI keys,
+  background jobs off, test-only hooks (CF_MOBILE_TEST_SECRET) off.
+- Restored 4 Dec 19:24 dump in 17 s; all 88 Prisma models match. Copy has 164
+  portal contacts (43 carrier, 121 customer) and 21 staff users (16 active).
+- Checked by HTTP (only statuses printed, no emails or records): one real
+  carrier, customer, admin and dispatcher each sign in and load their first
+  screen (200).
+- Found: only 4 of 43 carrier logins can open the app, because carrier screens
+  require the carrier company to be status "active" (72 active, 91 pending, 67
+  inactive companies). The shared sign-in did not check this, so those carriers
+  got tokens and then 401 on every screen. Backend fix (mobile login route only):
+  src/app/api/mobile/auth/login/route.ts now applies the same rule
+  (assertCarrierAccessAllowed, now exported from src/lib/carrier-auth.ts) and
+  answers 403 "This carrier account is not active yet..." before writing
+  lastLoginAt. Web sign-in unchanged. Patch regenerated (40 files),
+  git apply --check OK against the web checkout at d5f22509.
+- Login screen (dev only): with no server address it now says to use
+  start-local.cmd / start-phone.cmd instead of "not configured yet".
+Validation: typecheck, lint, unit 65/65, test:backend 16/16,
+test:carrier:local 13/13 (synthetic). Real copy: sign-in checks above.
+Rules for the real copy: keep it on this PC; do not run the screenshot/browser
+test scripts against it (they use the synthetic database only); do not commit
+anything from it. Onboarding pending carriers in the app is not built (web).
+Scope: no live requests or writes; writes only to the new local copy.
+- Cloudways demo rebuilt from the current code (4 Dec night): dist-cloudways/
+  and central-fleet-demo-cloudways.zip (64 files, 0.72 MB, .htaccess kept; both
+  git-ignored), no server address inside. Served locally with the .htaccess
+  fallback: test:demo:browser 15/15, no remote requests. Not uploaded by me;
+  the user uploads it over SSH/SFTP. Cloudways stays demo-only: it cannot run
+  the backend and must not reach the PC's database.
+- Cloudways public_html had the whole repository in it (source, backend patch,
+  plan, README; no database, .env or real passwords), apparently from Cloudways
+  "Deployment via Git" on the main branch. The user removed those files over
+  SSH. New way to deploy by Git without source code:
+  npm run cloudways:branch (scripts/cloudways-branch.mjs) builds the demo with no
+  server address, checks for a baked-in address, and commits ONLY .htaccess,
+  _expo, assets, index.html and metadata.json to the orphan branch
+  cloudways-demo (temporary worktree; the working folder is not touched).
+  .htaccess now comes from deploy/cloudways.htaccess and also answers 404 for
+  hidden paths such as /.git. Branch created locally (3516c7f, 64 files); push
+  and the Cloudways Git setup (branch cloudways-demo, deploy key) are the user's.
+- Live check of https://phpstack-1674713-6819588.cloudwaysapps.com after the
+  user switched Cloudways to the cloudways-demo files: new build served
+  (entry-c9815e73), demo opens, Loads/Map/Requests/More open, no requests
+  outside the site; README/patch/source now 404, /.git and /.htaccess 403.
+  Found: Varnish still served the 20-hour-old home page (Purge needed); nginx
+  ignores the .htaccess rewrite (app paths such as /login give 404) and sends
+  .html with a one-year browser cache; /favicon.ico missing. Added
+  deploy/cloudways-index.php (serves index.html with no-cache; Cloudways hands
+  "/" and unknown paths to index.php) and web.favicon in app.json. Branch
+  cloudways-demo rebuilt (a53c150: .htaccess, _expo, assets, favicon.ico,
+  index.html, index.php, metadata.json); local demo test 15/15. Whether
+  Cloudways routes /login to index.php is to be confirmed on the live site.
+- Live re-check after the user pulled a53c150 (4 Dec, 15:46 server time): all 7
+  files present; "/", /login and /orders/123 answer 200 through index.php with
+  "no-cache, must-revalidate" (Varnish MISS); build entry-d65ff092 matches the
+  local build; favicon 200; /README.md now returns the app page, /.git 403.
+  Full test:demo:browser against the live URL: 15/15 (the test now also counts
+  CF_DEMO_URL's own host as local, so only requests leaving that site fail it).
+  Demo only: no sign-in on Cloudways, no backend, no database.
+
+DEMO FOR CUSTOMER AND ADMIN - 4 DECEMBER 2026 (NIGHT)
+Request: let the client see carrier, customer and admin on Cloudways (demo only,
+no sign-in there).
+- Login screen: a "Demo as" choice (Carrier / Customer / Admin) above "Explore
+  the demo" (default Carrier, so the old flow is unchanged). auth.demo(type)
+  opens a demo session of that account type (session key demo-<type>).
+- src/features/customer/demo.ts: synthetic dealership (2 dealerships), 8 orders
+  in every state incl. late and on hold, 5 quotes, messages, a resolved change
+  request, 3 invoices with HST, 2 saved addresses, sample lane prices.
+  src/features/staff/demo.ts: synthetic staff member (Administrator), 11 board
+  orders, 4 carriers; board stages follow the web rules (admin-order-board.ts:
+  dispatched vs awaiting pickup by carrier acknowledgement, exceptions, late).
+  No real names, addresses, VINs or emails (example.invalid, 555 numbers).
+- Customer and staff queries now answer from that sample data in a demo session
+  (same pattern as the carrier queries); staff tabs and the customer/staff
+  Today screens show in demo with a "Nothing you do here is sent" notice.
+  Writes stay demo previews (useCarrierWrite short-circuit). Booking: sample
+  price on the device, booking shows "Demo only / Nothing was sent". Invoice
+  PDF, order documents, VIN look-up and dealership switch show a demo message.
+- test:demo:browser extended to 20 checks (5 new: customer home/order/messages,
+  quote accept + invoice, booking, admin board/order, admin carriers); 20/20 on
+  the local export; typecheck, lint, unit 65/65.
+- cloudways-demo branch rebuilt (dbaac31). Push and Cloudways Pull pending (user).
+
+HEAVY DATA SPEED TEST - 4 DECEMBER 2026 (NIGHT)
+Request: test with heavy data. Done locally only (never live, never Cloudways:
+the Cloudways demo has no server or database).
+- Real volume measured first in the local real copy (row counts only): 1,669
+  orders (max 537 for one customer, 320 for one carrier), 1,842 quotes, 1,676
+  invoices, 230 carriers, 11,606 routes, 34,733 activity events.
+- New heavy synthetic database (scripts/heavy-seed.mjs; local-backend.mjs
+  heavy-init / heavy-serve; DB central_fleet_heavy_<hex>, guarded like the
+  others; server port 3042; state .local/heavy.json): 1,000 carriers, 2,000
+  dealers, 20,000 orders (one customer 5,000, one carrier 3,000), 12,347
+  invoices and carrier payments, 60,000 activity events, 20,000 quotes, 50,000
+  routes with 100,000 prices. Seeded random, same data every run; ~75 s.
+  Logins heavy.carrier / heavy.customer / heavy.admin @example.invalid.
+- scripts/measure-heavy.mjs (npm run test:heavy): 30 requests that the app
+  screens make, median of 3 after a warm-up, budgets 100 KB / 1 s; report in
+  docs/heavy-data-performance.json. npm run dev:heavy / start-heavy.cmd open the
+  app on this data.
+- Found and fixed (backend patch, now 44 files, git apply --check OK):
+  1. Price check (/api/portal/quote-preview, also /api/portal/estimator/rates)
+     failed with HTTP 500 at 50,000 routes (PostgreSQL 32,767 bind-variable
+     limit) because it loaded every route with all options and prices. New
+     findLaneRoutesWithPricing: id + city names for all routes, same city rule,
+     options/prices for the matches only. Now ~0.6 s on a normal and a busy lane
+     (~2,000 matching routes). Web estimator gets the same fix.
+  2. Carrier payments sent every payment (1.4 MB for 3,000 loads). New ?limit:
+     all open payments (so "Still to be paid" stays right) + newest 50 paid,
+     with a count; the app shows "N older ones are on the web portal". 54 KB.
+     Web call without ?limit unchanged.
+- Result after fixes (dev server, this PC): every app request 0.19-0.6 s and
+  under 100 KB (largest: carrier payments 54 KB, quotes 44 KB, map 40 KB).
+  Only flag: the web's full payments list (1.4 MB), unchanged on purpose.
+- Validation: typecheck, lint, unit 65/65, test:backend 16/16,
+  test:carrier:local 13/13 (new check for the payments limit),
+  test:customer:local 21/21, test:staff:local 8/8.
+- Not done: app screens in a browser on the heavy data (HTTP timings only);
+  production-build timings (dev server is slower); inquiry creation was not
+  timed. Web team: GET /api/portal/quotes still performs an expiry write.

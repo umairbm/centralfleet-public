@@ -105,3 +105,173 @@ those effects incomplete even though the stop receipt confirms the state change.
 The legacy web status route keeps its existing report behavior for compatibility;
 the stricter evidence contract applies to the versioned mobile route. Global
 validation consolidation, device/evidence-quality tests and release review remain.
+
+CLIENT ADDITIONS - 3 DECEMBER 2026 (no backend change)
+Documents: the app reads GET /api/carriers/loads/:id/documents/:docId/file with
+the mobile bearer token (requireCarrierAuth already accepts it). The client only
+follows a server-provided url that exactly matches this load's document path,
+refreshes once on 401 like other reads, caps files at 50 MB, and opens them in
+the system previewer / share sheet (native) or as a browser download (web).
+Downloaded files are removed on explicit sign-out.
+Drafts: stop-report drafts are client-only. A completion's operation_id, body and
+x-load-version are stored before PATCH .../status is sent, so after a restart the
+client can GET .../completions/:operationId and, if needed, resend the identical
+operation. This relies on the existing identical-replay rule above.
+
+CARRIER WORKSPACE - 3 DECEMBER 2026
+All routes below need Authorization: Bearer <mobile access token> and a current
+carrier membership. The client sends each write exactly once (ApiClient.write):
+a 401 refreshes the token but the write is NOT replayed; a network or 5xx error
+is reported as an unknown outcome. The live-domain write guard still applies.
+
+New backend routes (isolated worktree only, in ../backend-integration patch)
+GET /api/mobile/v1/me
+  { ok, carrier: <same as /api/carriers/me>, features: { live_tracking } }.
+  live_tracking mirrors the server LIVE_TRACKING_ENABLED flag (currently false).
+  When it is false the client makes no tracking requests. Clients fall back to
+  /api/carriers/me with live_tracking false if this route returns 404.
+GET /api/mobile/v1/map
+  { ok, loads: [...], truncated }. At most 100 of the carrier's own active
+  loads (carrier_pending_acceptance, confirmed, dispatched, in_transit), saved pickup/delivery
+  coordinates as numbers (null when unknown), one query of limit+1 rows,
+  no geocoding, no customer prices.
+
+Changed backend behaviour (same patch)
+POST /api/carriers/rate-requests/:id/accept | decline
+  Conditional update: when accept and decline race, exactly one is applied and
+  the other returns 409.
+POST /api/carriers/rate-requests/:id/submit-route-quote
+  Non-inquiry quotes now need at least one rate and every rate > 0 (400 otherwise).
+  customer_rate from a carrier is ignored. The web checkout lacks this check.
+PATCH /api/carriers/loads/:id/live-tracking
+  Tag claim is conditional (carrier-owned, with_carrier, unassigned); a race or
+  unique clash returns 409 { code: "TAG_CONFLICT" }.
+PATCH /api/mobile/v1/loads/:id/status
+  The per-load "tracking required" guard applies only while LIVE_TRACKING_ENABLED
+  is on. With the switch off a pickup may send live_tracking_enabled:false
+  (same as the web portal).
+
+Existing carrier portal routes used by the app (no change)
+Reads (GET)
+  /api/carriers/rate-requests, /api/carriers/rate-requests/:id
+  /api/carriers/payments, /api/carriers/payments/:id, .../:id/pdf
+  /api/carriers/documents, /api/carriers/documents/:id/file
+  /api/carriers/profile, /api/carriers/preferences*, /api/carriers/coverage,
+  /api/carrier/coverage-catalogue
+  /api/carriers/rates/summary, /api/carriers/rates/{current|due-soon|expired|
+  declined}?q=, /api/carriers/rates/catalog?q=, /api/carriers/rates/lane/:routeId
+  /api/carriers/loads/find-by-vin?vin=
+  /api/carriers/tracking-tags?status=, /api/carriers/tracking-tag-alerts,
+  /api/carriers/tracking-tags/:id/ready-for-vehicle
+  /api/carriers/loads/:id/live-tracking*   (only while the switch is on; polled
+                                            at most every 60 s while on screen)
+Writes
+  POST   /api/carriers/rate-requests/:id/{accept|decline}
+  POST   /api/carriers/rate-requests/:id/{submit-route-quote|decline-route-quote}
+  POST   /api/carriers/rates/lane/:routeId/{submit|unavailable}
+  POST   /api/carriers/documents          (multipart: file, document_type, expiry_date)
+  DELETE /api/carriers/documents/:id
+  PATCH  /api/carriers/profile            (action: company|notifications|password)
+  PATCH  /api/carriers/preferences        (language)
+  PUT    /api/carriers/coverage
+  POST   /api/carriers/loads/:id/issues
+  POST   /api/carriers/loads/:id/invoice  (multipart, after delivery)
+  PATCH  /api/carriers/loads/:id/live-tracking   (attach tag, pause/stop/resume)
+  PATCH  /api/carriers/tracking-tag-alerts
+* Known server side effects on GET: /api/carriers/preferences creates a default
+  row if none exists, and the live-tracking GET can record state. Both are
+  existing server behaviour; review before relying on GETs being read-only.
+
+Not implemented
+Push notifications (device registration, APNs/FCM). Password change does not yet
+revoke existing mobile refresh tokens. Fleet equipment/services editing is web-only.
+
+CUSTOMER APP PHASE 1 AND PASSWORD SESSIONS - 3 DECEMBER 2026
+Customer routes used (existing web portal routes; mobile bearer accepted, every
+request re-checks the contact's link to the dealership):
+  GET  /api/portal/me                          contact, dealership, accessible dealerships
+  PATCH /api/portal/me                         { name, phone }  (email not sent = unchanged)
+  POST /api/portal/me                          { current_password, new_password, confirm_password, keep_refresh_token }
+  GET  /api/portal/dashboard/counts            { counts: needs_carrier, in_transit, late, completed }
+  GET  /api/portal/orders?page=N&limit=25&map_coords=0[&status=active|delivered]
+                                               { orders, page, limit, total }  (always paged, no geocoding)
+  GET  /api/portal/orders/:id                  { order, documents }  (GET may create the BOL of a delivered order)
+  GET  /api/portal/quotes?status=pending_response|active|completed&limit=50
+                                               (NEW optional limit; GET marks past-due quotes expired)
+  GET  /api/portal/quotes/:id
+  POST /api/portal/quotes/:id/decision         { action: accept|decline, reason }  race-safe claim
+  GET  /api/portal/invoices?limit=50           (NEW optional limit; drafts never returned)
+  GET  /api/uploads/<path>                     order documents (file_url /uploads/<path>)
+Password changes: carrier PATCH /api/carriers/profile {action:"password", ...,
+keep_refresh_token} and customer POST /api/portal/me revoke the person's other
+mobile refresh sessions; the session named by keep_refresh_token stays. Admin
+carrier set-password and developer admin set-password revoke all of them.
+Customer refresh rule now equals the web portal rule: active contact with portal
+access, linked to a dealership that is not deleted (status/portal switch not
+checked, as on the web). Carrier refresh rule unchanged (status active, portal on).
+Not implemented for customers yet: estimator/new quote request, card payments,
+statement and invoice PDFs, switch-organization (cookie-only today), live tracking,
+order messages and exceptions.
+
+
+STAFF (ADMIN, DISPATCHER, SALES, ACCOUNTING, MANAGEMENT) - 4 DECEMBER 2026
+Staff sign in through the same /api/mobile/auth/login (account_type "admin").
+The web admin API now also accepts that mobile access token as a Bearer:
+- middleware: /api/admin/* passes a web staff session OR a Bearer header; the
+  route verifies it. x-admin-path/x-admin-method are still set, so
+  requireAdminAuthOrResponse applies the same per-request permission check
+  (permissionForAdminApi + effectivePermissions) and the same audit log.
+- requireAdminAuth: cookie session first; otherwise a valid access token with
+  role admin, for an active user whose role is not developer (developer
+  accounts stay web-only). A disabled account is refused at once.
+- Routes that read the web cookie directly (SMS, email logs/templates,
+  exceptions list, some PDFs/files) still refuse a Bearer (fail closed).
+GET /api/mobile/v1/staff (read-only)
+  { staff: { id, name, email, role, role_label }, permissions: [...] }
+  The app hides screens with these; the server still checks every request.
+Used by the app (all reads):
+  GET /api/admin/counts?module=orders[&carrier_id=]   board counts (no rows)
+  GET /api/admin/orders?page&limit=25&map_coords=0&include_carriers=0
+      [&status=<board column>|late][&q=][&carrier_id=]
+  GET /api/admin/orders/:id?carriers=0   (new optional switch: skips the
+      assignable-carrier list and its compliance lookup; web unchanged)
+  GET /api/admin/carriers?page&limit=25[&search=]
+Not yet on mobile: any staff write (assign carrier, status, dates, notes).
+
+
+CUSTOMER PHASE 2 - 4 DECEMBER 2026
+New (backend worktree; in ../backend-integration/mobile-backend.patch):
+GET /api/mobile/v1/customer/home (read-only, customer Bearer)
+  { contact_name, organizations[], active_organization_id,
+    counts: { needs_carrier, in_transit, late, completed },
+    quotes_waiting, latest_orders[<=3, portal order shape], active_total }
+  Replaces four startup requests (/api/portal/me, dashboard/counts, orders,
+  quotes?status=pending_response). Same scope as the web (every dealership the
+  person belongs to). Unlike GET /api/portal/quotes it does NOT write: quotes
+  past their valid-until day are simply not counted.
+POST /api/mobile/auth/switch-organization { refresh_token, organization_id }
+  Customer only. Same checks as /api/mobile/auth/refresh (valid, unrevoked,
+  subject matches, current access still allowed), then the target must be one
+  of the person's memberships and not deleted. The refresh token is consumed
+  (single use, same transaction as refresh) and a new token pair is returned
+  with the chosen dealership; refresh keeps it. 403 = not accessible (token
+  NOT consumed); 401 = session invalid. Mobile equivalent of the cookie-only
+  /api/portal/switch-organization.
+Existing portal routes the app now also uses (unchanged; Bearer already worked):
+  GET/POST /api/portal/orders/:id/messages      { content, is_update_request }
+  GET/POST /api/portal/orders/:id/exceptions    { type: customer_modification_request
+      | customer_cancel_request, description }  (cancel puts the order on hold;
+      one open request per type: 409; delivered/cancelled orders: 400)
+  GET /api/portal/invoices/:id and /api/portal/invoices/:id/pdf
+  GET /api/portal/locations?org_id=             (saved addresses for booking)
+  POST /api/portal/quote-preview                (read-only price check, one per
+      vehicle type, only when the person taps "Check price")
+  GET /api/portal/vin/decode?vin=               (only on tap; server calls NHTSA)
+  POST /api/portal/inquiries                    (the web booking body; sent once)
+  POST /api/portal/quotes/:id/documents         (vehicle_release form, multipart)
+  POST /api/portal/quotes/:id/decision          (booking at the checked price: the
+      app reads the new quote first and accepts only if its total equals the price
+      shown; otherwise the customer reviews the quote)
+Still not on mobile for customers: card payments (Stripe return handling to be
+confirmed), statement PDF (needs Zoho), managing saved addresses and booking
+defaults, quote document list, live tracking map (server switch is off).

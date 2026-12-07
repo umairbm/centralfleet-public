@@ -8,7 +8,7 @@
     "Concurrent upload replay saves one private photo record",
     "Image validation, replay hash, private download and cross-carrier denial",
     "Client-reported photo counts cannot replace real damage evidence",
-    "Required tracking cannot be switched off by the mobile report",
+    "Tracking switch is off on this server: per-load tracking guard not applicable",
     "Concurrent pickup confirmation commits one status event and persists odometer",
     "Lost-response receipt lookup and changed-payload replay rejection",
     "Stale delivery and blank signature are rejected",

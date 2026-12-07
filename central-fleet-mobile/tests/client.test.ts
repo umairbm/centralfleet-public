@@ -98,6 +98,12 @@ test('only one replay occurs when the replacement access token is rejected', asy
 test('release origins require HTTPS; credentials and URL paths are rejected', () => {
   assert.equal(validateBaseUrl('http://10.0.2.2:3000', true), 'http://10.0.2.2:3000');
   assert.throws(() => validateBaseUrl('http://10.0.2.2:3000', false));
+  // Shared-address Wi-Fi (100.64.0.0/10) counts as local in development only; neighbours outside it do not.
+  assert.equal(validateBaseUrl('http://100.64.0.152:3040', true), 'http://100.64.0.152:3040');
+  assert.equal(validateBaseUrl('http://100.127.255.1:3040', true), 'http://100.127.255.1:3040');
+  assert.throws(() => validateBaseUrl('http://100.64.0.152:3040', false));
+  assert.throws(() => validateBaseUrl('http://100.128.0.1:3040', true));
+  assert.throws(() => validateBaseUrl('http://100.63.0.1:3040', true));
   assert.throws(() => validateBaseUrl('http://centralfleet.ca', true));
   assert.throws(() => validateBaseUrl('https://user:password@example.com', true));
   assert.throws(() => validateBaseUrl('https://example.com/api', true));
@@ -169,4 +175,60 @@ test('photo upload to live is blocked before any request is sent', async () => {
   let requests = 0;
   const client = new ApiClient({ baseUrl: 'https://centralfleet.ca', storage: { read: async () => null, write: async () => {}, clear: async () => {} }, fetcher: (async () => { requests++; return json({ ok: true }); }) as typeof fetch });
   await assert.rejects(client.upload('/api/mobile/v1/loads/test/evidence', new FormData()), /read-only/); assert.equal(requests, 0);
+});
+test('document downloads use the bearer token, refresh once on 401 and enforce limits', async () => {
+  let reads = 0;
+  const { client } = fixture(async (path, init) => {
+    if (path === '/api/mobile/auth/login') return json(token('a1', 'r1'));
+    if (path === '/api/mobile/auth/refresh') return json(token('a2', 'r2'));
+    reads++;
+    const auth = (init.headers as Record<string, string>).Authorization;
+    if (path === '/doc' && auth === 'Bearer a1') return json({ ok: false, error: 'expired' }, 401);
+    if (path === '/doc') return new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf; charset=binary' } });
+    if (path === '/big') return new Response('x', { status: 200, headers: { 'Content-Length': String(60 * 1024 * 1024) } });
+    if (path === '/missing') return json({ ok: false, error: 'Document not found.' }, 404);
+    return new Response(new Uint8Array(0), { status: 200 });
+  });
+  await client.login('carrier@example.test', 'synthetic');
+  const file = await client.getFile('/doc');
+  assert.equal(file.contentType, 'application/pdf');
+  assert.equal(file.bytes.byteLength, 4);
+  assert.equal(reads, 2);
+  await assert.rejects(client.getFile('/big'), (error: ApiError) => error.status === 413);
+  await assert.rejects(client.getFile('/missing'), /Document not found/);
+  await assert.rejects(client.getFile('/empty'), /empty/);
+});
+test('document reads from live are allowed (GET) but never send writes', async () => {
+  const methods: string[] = [];
+  const client = new ApiClient({ baseUrl: 'https://centralfleet.ca', storage: { read: async () => null, write: async () => {}, clear: async () => {} },
+    fetcher: (async (_url, init) => { methods.push(init?.method ?? 'GET'); return new Response(new Uint8Array([1]), { status: 200 }); }) as typeof fetch });
+  await client.getFile('/api/carriers/loads/X/documents/1/file');
+  assert.deepEqual(methods, ['GET']);
+});
+
+test('carrier writes send once, never replay after a 401, and report unknown outcomes', async () => {
+  const calls: string[] = [];
+  let reject = true;
+  const { client } = fixture(async (path, init) => {
+    calls.push(`${init.method ?? 'GET'} ${path}`);
+    if (path === '/api/mobile/auth/login') return json(token('a1', 'r1'));
+    if (path === '/api/mobile/auth/refresh') return json(token('a2', 'r2'));
+    if (path === '/api/carriers/profile') { if (reject) { reject = false; return json({ ok: false, error: 'Unauthorized' }, 401); } return json({ ok: true }); }
+    if (path === '/api/carriers/documents/7') return json({ ok: false, error: 'boom' }, 502);
+    return json({ ok: true });
+  });
+  await client.login('carrier@example.com', 'secret');
+  await assert.rejects(client.write('PATCH', '/api/carriers/profile', { action: 'notifications' }), (error: ApiError) => error.status === 401 && /tap again/.test(error.message));
+  assert.deepEqual(calls.filter(call => call.includes('profile')), ['PATCH /api/carriers/profile'], 'the write itself is not replayed');
+  assert.ok(calls.includes('POST /api/mobile/auth/refresh'), 'sign-in is renewed for the next tap');
+  await client.write('PATCH', '/api/carriers/profile', { action: 'notifications' });
+  await assert.rejects(client.write('DELETE', '/api/carriers/documents/7'), MutationOutcomeUnknown);
+  assert.equal(calls.filter(call => call === 'DELETE /api/carriers/documents/7').length, 1);
+});
+test('carrier writes to live are blocked before any request', async () => {
+  let requests = 0;
+  const client = new ApiClient({ baseUrl: 'https://centralfleet.ca', storage: { read: async () => null, write: async () => {}, clear: async () => {} },
+    fetcher: (async () => { requests++; return json({ ok: true }); }) as typeof fetch });
+  for (const method of ['POST', 'PATCH', 'PUT', 'DELETE'] as const) await assert.rejects(client.write(method, '/api/carriers/profile', {}), /read-only/);
+  assert.equal(requests, 0);
 });

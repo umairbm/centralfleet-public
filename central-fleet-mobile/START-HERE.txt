@@ -26,13 +26,49 @@ a dashboard photo, enter the odometer or mark it unreadable, answer the damage
 question and confirm pickup. On an in-transit load, choose Start delivery report,
 answer the condition question and capture the receiver name/signature, or record
 why the receiver is unavailable. Success is shown only after server confirmation.
-Required tracking cannot be disabled in this mobile flow.
+Live tracking follows one server switch (the web LIVE_TRACKING_ENABLED flag,
+currently off). While it is off, pickup never asks for a tag and the app makes
+no tracking requests. When it is on, a load that requires tracking needs a tag
+at pickup and the mobile report cannot switch tracking off.
+
+NEW: CARRIER WORKSPACE (3 DECEMBER 2026)
+Tabs: Today / Loads / Map / Requests / More (Map and Requests: carriers only).
+  Map       Your active loads pinned at their next stop (one request, max 100).
+  Requests  Offers to accept/decline and route price requests to quote.
+  More      Payments, Company documents, My rates, Find a load by VIN, Tracking
+            tags (only when tracking is on), Company profile, Coverage, support.
+On a load: Live tracking (switch on, dispatched/in transit), Upload my invoice
+(after delivery) and Report a problem.
+Maps: iPhone uses Apple Maps (no key). Android needs a Google Maps key at build
+time: set GOOGLE_MAPS_ANDROID_API_KEY (see .env.example; app.config.js passes it
+to react-native-maps). The browser preview draws a schematic map and makes no
+map-tile or geocoding requests. Rebuild the development client: react-native-maps
+and expo-document-picker are native modules.
+  npm run test:carrier:local      Carrier HTTP checks (isolated local backend)
 
 Saved photos are private, scoped to the carrier/load, and can be fetched again
-after reopening the workflow. Unsaved form entries, selected photos and signatures
-do not yet have durable offline drafts. If a confirmation response is lost, use
-Check confirmation receipt; retries reuse the same operation while this screen
-is open. No automatic financial/email replay or background upload is promised.
+after reopening the workflow. Since 3 December, report answers, the signature,
+an unsent photo and a sent-but-unconfirmed confirmation are kept as a draft on
+the phone (7 days, per carrier/load/stop) and restored when the report reopens.
+If a confirmation response is lost, the app checks the receipt (also after a
+restart); "Retry same confirmation" resends the identical operation id.
+Signing out deletes drafts. Photos are still sent only while the report is open:
+no background upload, and no automatic financial/email replay is promised.
+
+NEW: CUSTOMER APP, PHASE 1 (3 DECEMBER 2026)
+Customer logins get Today / Orders / Quotes / More: counts, orders (25 per page),
+order detail with documents, quote accept/decline, invoices and profile.
+Since 4 December: Request transport (Today button or Quotes "Request"), order
+Messages and Change or cancel, invoice detail with PDF, and switching dealership
+in My profile. The Today screen loads with one request.
+Staff logins get the read-only staff board (Today, Orders, Carriers, More).
+  npm run test:customer:local     Customer HTTP checks (isolated local backend)
+  npm run test:customer:browser   Customer browser walk-through (preview on 8084)
+
+DEMO UI CHECK (no backend needed)
+  npx expo export --platform web --output-dir dist
+  npm run preview                 (serves dist on http://localhost:8082)
+  npm run test:demo:browser       (another terminal; screenshots in _review/)
 
 Additional checks (isolated local backend must be running):
   npm run test:evidence:local
@@ -61,31 +97,37 @@ Run these from this mobile directory:
   npm run test:backend       Real HTTP tests against that synthetic database only
   npm run backend:compare    Read-only restored database schema comparison
 
-Local synthetic login details are in .local/backend.json (Git ignored). Keep that
-file private. No existing user's password was reset. Test databases are retained
+Test logins (carrier, second carrier, customer, admin, dispatcher) and their
+dummy password are listed in ../README.md. They exist only in the isolated local
+database; npm run backend:accounts recreates/unlocks them. No real user's password
+was reset. .local/backend.json (Git ignored) holds the local connection details. Test databases are retained
 for development; no database is automatically dropped or restored.
 
-For the authenticated browser preview, open another PowerShell terminal here:
+ONE COMMAND (recommended): npm run dev:local  (or ..\start-local.cmd)
+It checks Docker, resets the test logins, reuses/starts the test server on 3040
+and opens the app on http://localhost:8081 connected to it. Logins: ../README.md.
+
+Manual alternative for the authenticated browser preview (another terminal):
   $env:EXPO_PUBLIC_API_BASE_URL='http://127.0.0.1:3040'
   $env:BROWSER='none'
   npm run web -- --port 8084
 Then open http://localhost:8084 and use the synthetic credentials above.
-The isolated runner enables CORS only for localhost/127.0.0.1 port 8084. This does
+The isolated runner enables CORS only for localhost/127.0.0.1 ports 8081 and 8084. This does
 not change production CORS. For the browser workflow test, keep both servers
 running and use npm run test:browser:local (Chrome or CF_CHROME_PATH required).
 
 The original backend on port 3000 does not contain these new mobile changes.
 Use port 3040 for the new local workflows. Phone testing still needs a reachable
 development backend; the test runner deliberately binds to loopback by default.
-The backend worktree currently shares installed dependency files through a
-directory junction. Do not run dependency updates or Prisma generation there;
-install private dependencies first if schema/client generation is needed.
+The backend worktree has its own private node_modules (not a junction) and its
+Prisma client is generated there. Generation does not contact any database.
 
 TRY IT
 Open a terminal in this directory:
   npm install
   npm start
-Choose "Explore the demo" in the app. No login or database connection needed.
+Choose Carrier, Customer or Admin, then "Explore the demo". No login or database
+connection needed; sample data only and nothing is sent.
 Because expo-dev-client is included, Metro defaults to development builds.
 For a compatible installed Expo Go version, use: npx expo start --go
 For the browser preview: npm run web
@@ -117,11 +159,12 @@ CONNECT THE APP TO THE CURRENT LOCAL API
    http://10.0.2.2:3040 for the Android emulator. Copy .env.example to .env if you
    want to keep the local configuration; the authenticated browser command above
    sets it only for that terminal session. Restart Metro after changing it.
-3. Use the generated synthetic carrier credentials from .local/backend.json.
+3. Use the test logins listed in ../README.md (local test database only).
    The original restored carrier accounts are not in this synthetic database.
-4. Physical phones need a deliberate LAN-bound development server and reachable
-   PC Wi-Fi address. The current isolated runner binds only to loopback. A phone's
-   localhost means the phone itself. Physical-device setup/testing remains pending.
+4. Physical phones (Expo Go): npm run dev:phone (or ..\start-phone.cmd). It uses
+   this PC's Wi-Fi address for the API, starts the test server on 0.0.0.0:3040
+   (synthetic data only; trusted Wi-Fi) and Expo with --go --lan --clear. A phone's
+   127.0.0.1 is the phone itself. Wider device testing remains pending.
 5. Production Central Fleet is read-only under your instruction. Do not configure
    production sign-in or writes for these tests. Release API origins must use
    HTTPS and require a separately reviewed deployment/testing plan.
@@ -135,6 +178,9 @@ GET  /api/mobile/v1/loads?filter=active&limit=25&cursor=...
 GET  /api/carriers/loads/:id
 POST /api/carriers/loads/:id/respond  { decision, estimated_pickup_date, estimated_delivery_date, note }
 PATCH /api/carriers/loads/:id/eta     { estimated_delivery_date }
+GET  /api/mobile/v1/me and /api/mobile/v1/map (new), plus the carrier portal
+routes for requests, rates, payments, documents, profile and coverage; see
+docs/MOBILE-API-CONTRACT.txt for the full list.
 Mobile writes include x-load-version from the most recent detail updated_at.
 Writes are never automatically replayed after a network failure or 401.
 Authenticated reads send Authorization: Bearer <access_token>, without cookies.
