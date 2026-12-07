@@ -1,6 +1,6 @@
 # The backend has its own original repository and local-only runtime files.
 /central-fleet-backend-mobile/
-/_review/
+/planning/_review/
 **/node_modules/
 **/__pycache__/
 **/.local/

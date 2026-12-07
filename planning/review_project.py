@@ -1,6 +1,6 @@
 ﻿import pathlib,re,json,collections,hashlib
 root=pathlib.Path(r'D:\xamp\htdocs\Central-fleet-final')
-out=pathlib.Path(r'D:\indego clients\Central-fleet\mobile-app-plan')
+out=pathlib.Path(__file__).resolve().parent
 allowed={'.ts','.tsx','.js','.mjs','.css','.md','.prisma','.yaml','.yml'}
 files=[]
 for folder in ['src','docs','prisma','scripts','tests','mock-data']:

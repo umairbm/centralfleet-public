@@ -1,5 +1,5 @@
 ﻿import sys,pathlib,json,zipfile,html,re
-base=pathlib.Path(r'D:\indego clients\Central-fleet\mobile-app-plan');sys.path.insert(0,str(base/'tools'))
+base=pathlib.Path(__file__).resolve().parent;sys.path.insert(0,str(base/'tools'))
 from docx import Document
 from docx.table import Table
 from docx.text.paragraph import Paragraph
