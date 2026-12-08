@@ -278,13 +278,6 @@ migrations, login tests, uploads or deployments are authorized.
 
 
 
-
-
-
-
-
-## 2. Features still remaining
-
 ## 1. Mobile App Update
 
 **Push notifications**
