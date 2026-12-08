@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 // Request transport (book a quote) from the phone. The rules are the web portal's booking form
 // (PortalBookTransportPage) and the server's createCustomerInquiry, so a request the phone accepts
 // is one the server accepts, and the web and the phone ask for the same details.
@@ -54,34 +55,34 @@ export function normalizePostalCode(value: string) {
 export const sanitizeVin = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
 export function vinError(vin: string): string | null {
   const clean = sanitizeVin(vin);
-  if (!clean) return 'VIN is required.';
-  if (clean.length !== 17) return `VIN must be exactly 17 characters (${clean.length} entered).`;
-  if (/[IOQ]/.test(clean)) return 'VIN cannot contain I, O or Q.';
+  if (!clean) return t('VIN is required.');
+  if (clean.length !== 17) return t('VIN must be exactly 17 characters ({0} entered).', [clean.length]);
+  if (/[IOQ]/.test(clean)) return t('VIN cannot contain I, O or Q.');
   return null;
 }
 
 export type StopErrors = Partial<Record<'address' | 'city' | 'province' | 'postalCode' | 'contactName' | 'contactPhone', string>>;
 export function stopErrors(stop: StopForm): StopErrors {
   const errors: StopErrors = {};
-  if (!stop.address.trim()) errors.address = 'Street address is required.';
-  if (!stop.city.trim()) errors.city = 'City is required.';
-  if (stop.province.trim().length < 2) errors.province = 'Choose a province.';
-  if (!stop.postalCode.trim()) errors.postalCode = 'Postal code is required.';
-  else if (!CA_POSTAL.test(normalizePostalCode(stop.postalCode))) errors.postalCode = 'Enter a Canadian postal code, for example M5V 2T6.';
-  if (!stop.contactName.trim()) errors.contactName = 'Contact name is required.';
-  else if (!PERSON_NAME.test(stop.contactName.trim())) errors.contactName = 'Use letters only for the contact name.';
-  if (!phoneDigits(stop.contactPhone)) errors.contactPhone = 'Contact phone is required.';
-  else if (!isCanadianPhone(stop.contactPhone)) errors.contactPhone = 'Enter a 10-digit phone number.';
+  if (!stop.address.trim()) errors.address = t('Street address is required.');
+  if (!stop.city.trim()) errors.city = t('City is required.');
+  if (stop.province.trim().length < 2) errors.province = t('Choose a province.');
+  if (!stop.postalCode.trim()) errors.postalCode = t('Postal code is required.');
+  else if (!CA_POSTAL.test(normalizePostalCode(stop.postalCode))) errors.postalCode = t('Enter a Canadian postal code, for example M5V 2T6.');
+  if (!stop.contactName.trim()) errors.contactName = t('Contact name is required.');
+  else if (!PERSON_NAME.test(stop.contactName.trim())) errors.contactName = t('Use letters only for the contact name.');
+  if (!phoneDigits(stop.contactPhone)) errors.contactPhone = t('Contact phone is required.');
+  else if (!isCanadianPhone(stop.contactPhone)) errors.contactPhone = t('Enter a 10-digit phone number.');
   return errors;
 }
 export type VehicleErrors = Partial<Record<'vin' | 'year' | 'make' | 'model' | 'type', string>>;
 export function vehicleErrors(vehicle: VehicleForm): VehicleErrors {
   const errors: VehicleErrors = {};
   const vin = vinError(vehicle.vin); if (vin) errors.vin = vin;
-  if (!/^\d{4}$/.test(vehicle.year.trim())) errors.year = 'Enter the 4-digit year.';
-  if (!vehicle.make.trim()) errors.make = 'Make is required.';
-  if (!vehicle.model.trim()) errors.model = 'Model is required.';
-  if (!vehicle.type) errors.type = 'Choose the vehicle type.';
+  if (!/^\d{4}$/.test(vehicle.year.trim())) errors.year = t('Enter the 4-digit year.');
+  if (!vehicle.make.trim()) errors.make = t('Make is required.');
+  if (!vehicle.model.trim()) errors.model = t('Model is required.');
+  if (!vehicle.type) errors.type = t('Choose the vehicle type.');
   return errors;
 }
 export const releaseDone = (vehicle: Pick<VehicleForm, 'release' | 'releaseFileName'>) =>
@@ -99,26 +100,26 @@ export function releaseCounts(vehicles: Pick<VehicleForm, 'release' | 'releaseFi
 /** Dates are optional; when given they follow the server's rules (Toronto "today"). */
 export function dateErrors(pickupDate: string, deliveryDate: string, today: string): { pickup?: string; delivery?: string } {
   const errors: { pickup?: string; delivery?: string } = {};
-  if (pickupDate && pickupDate < today) errors.pickup = 'Pickup date cannot be in the past.';
-  if (deliveryDate && deliveryDate < today) errors.delivery = 'Delivery date cannot be in the past.';
-  else if (deliveryDate && pickupDate && deliveryDate < pickupDate) errors.delivery = 'Delivery cannot be before pickup.';
+  if (pickupDate && pickupDate < today) errors.pickup = t('Pickup date cannot be in the past.');
+  if (deliveryDate && deliveryDate < today) errors.delivery = t('Delivery date cannot be in the past.');
+  else if (deliveryDate && pickupDate && deliveryDate < pickupDate) errors.delivery = t('Delivery cannot be before pickup.');
   return errors;
 }
 
 /** Every unfinished item, in screen order, so the review step can list (and jump to) them. */
 export function bookingProblems(form: BookingForm, today: string): { section: 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates'; message: string }[] {
   const problems: ReturnType<typeof bookingProblems> = [];
-  if (!form.organizationId) problems.push({ section: 'dealership', message: 'Choose the dealership.' });
-  if (Object.keys(stopErrors(form.pickup)).length) problems.push({ section: 'pickup', message: 'Finish the pickup details.' });
-  if (Object.keys(stopErrors(form.delivery)).length) problems.push({ section: 'delivery', message: 'Finish the delivery details.' });
-  if (form.vehicles.length === 0) problems.push({ section: 'vehicles', message: 'Add a vehicle.' });
+  if (!form.organizationId) problems.push({ section: 'dealership', message: t('Choose the dealership.') });
+  if (Object.keys(stopErrors(form.pickup)).length) problems.push({ section: 'pickup', message: t('Finish the pickup details.') });
+  if (Object.keys(stopErrors(form.delivery)).length) problems.push({ section: 'delivery', message: t('Finish the delivery details.') });
+  if (form.vehicles.length === 0) problems.push({ section: 'vehicles', message: t('Add a vehicle.') });
   form.vehicles.forEach((vehicle, index) => {
-    if (Object.keys(vehicleErrors(vehicle)).length) problems.push({ section: 'vehicles', message: `Finish vehicle ${index + 1}.` });
-    if (vehicle.release === null) problems.push({ section: 'vehicles', message: `Vehicle ${index + 1}: tell us about the release form.` });
-    else if (!releaseDone(vehicle)) problems.push({ section: 'vehicles', message: `Vehicle ${index + 1}: attach the release form, or choose "Not required".` });
+    if (Object.keys(vehicleErrors(vehicle)).length) problems.push({ section: 'vehicles', message: t('Finish vehicle {0}.', [index + 1]) });
+    if (vehicle.release === null) problems.push({ section: 'vehicles', message: t('Vehicle {0}: tell us about the release form.', [index + 1]) });
+    else if (!releaseDone(vehicle)) problems.push({ section: 'vehicles', message: t('Vehicle {0}: attach the release form, or choose "Not required".', [index + 1]) });
   });
   if (new Set(form.vehicles.map(v => sanitizeVin(v.vin)).filter(v => v.length === 17)).size < form.vehicles.filter(v => sanitizeVin(v.vin).length === 17).length) {
-    problems.push({ section: 'vehicles', message: 'The same VIN is entered twice.' });
+    problems.push({ section: 'vehicles', message: t('The same VIN is entered twice.') });
   }
   const dates = dateErrors(form.pickupDate, form.deliveryDate, today);
   if (dates.pickup || dates.delivery) problems.push({ section: 'dates', message: dates.pickup ?? dates.delivery! });

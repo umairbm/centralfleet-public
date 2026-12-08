@@ -2,6 +2,7 @@
 // (carrier-route-quote-validation.ts) so the person sees problems before sending.
 import { VEHICLE_TYPES, vehicleTypeLabel, type RouteRequest, type VehicleType } from '../../api/carrier';
 
+import { labels, t } from '../../i18n';
 export type QuoteDraft = {
   rates: Partial<Record<VehicleType, string>>; na: Partial<Record<VehicleType, boolean>>;
   transit: string; contractEnd: string; notes: string; fuelIncluded: boolean; fuelPercent: string;
@@ -24,12 +25,12 @@ export function parseAmount(raw: string): number | null {
 /** "3", "3 days", "4-5" are fine; the server accepts 1..365 days. */
 export function transitError(raw: string, required: boolean): string | null {
   const text = raw.trim().replace(/\s*days?$/i, '').trim();
-  if (!text) return required ? 'Transit days are required for this request.' : null;
+  if (!text) return required ? t('Transit days are required for this request.') : null;
   const range = /^(\d{1,3})\s*-\s*(\d{1,3})$/.exec(text);
-  if (range) return Number(range[1]) >= 1 && Number(range[2]) >= Number(range[1]) && Number(range[2]) <= 365 ? null : 'Enter transit days between 1 and 365.';
-  if (!/^\d{1,3}$/.test(text)) return 'Enter transit days as a number, for example 3 or 4-5.';
+  if (range) return Number(range[1]) >= 1 && Number(range[2]) >= Number(range[1]) && Number(range[2]) <= 365 ? null : t('Enter transit days between 1 and 365.');
+  if (!/^\d{1,3}$/.test(text)) return t('Enter transit days as a number, for example 3 or 4-5.');
   const days = Number(text);
-  return days >= 1 && days <= 365 ? null : 'Enter transit days between 1 and 365.';
+  return days >= 1 && days <= 365 ? null : t('Enter transit days between 1 and 365.');
 }
 
 export function buildQuote(draft: QuoteDraft, options: { types: VehicleType[]; requireTransit: boolean; today: string }): { body: QuoteBody } | { error: string } {
@@ -40,19 +41,19 @@ export function buildQuote(draft: QuoteDraft, options: { types: VehicleType[]; r
     const raw = draft.rates[type]?.trim() ?? '';
     if (!raw) continue;
     const amount = parseAmount(raw);
-    if (amount === null) return { error: `Enter a valid rate for ${vehicleTypeLabel[type]}.` };
+    if (amount === null) return { error: t('Enter a valid rate for {0}.', [vehicleTypeLabel[type]]) };
     rates[type] = { carrier_rate: amount, customer_rate: null }; priced++;
   }
-  if (!priced) return { error: 'Enter a rate for at least one vehicle type.' };
+  if (!priced) return { error: t('Enter a rate for at least one vehicle type.') };
   const transit = transitError(draft.transit, options.requireTransit);
   if (transit) return { error: transit };
-  if (draft.contractEnd && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.contractEnd) || draft.contractEnd < options.today)) return { error: 'The price end date must be today or later.' };
+  if (draft.contractEnd && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.contractEnd) || draft.contractEnd < options.today)) return { error: t('The price end date must be today or later.') };
   let fuel: number | null = null;
   if (!draft.fuelIncluded && draft.fuelPercent.trim()) {
     fuel = Number(draft.fuelPercent.trim().replace(',', '.'));
-    if (!Number.isFinite(fuel) || fuel < 0 || fuel > 999.99) return { error: 'Enter a fuel surcharge between 0 and 999.99 %.' };
+    if (!Number.isFinite(fuel) || fuel < 0 || fuel > 999.99) return { error: t('Enter a fuel surcharge between 0 and 999.99 %.') };
   }
-  if (draft.notes.length > 2000) return { error: 'Keep notes under 2000 characters.' };
+  if (draft.notes.length > 2000) return { error: t('Keep notes under 2000 characters.') };
   return { body: {
     rates, notes: draft.notes.trim() || null, contract_end_date: draft.contractEnd || null,
     transit_estimate: draft.transit.trim().replace(/\s*days?$/i, '').trim() || null, fuel_included: draft.fuelIncluded, fuel_surcharge_percent: fuel,
@@ -73,10 +74,43 @@ export function inquiryLane(location: unknown): string | null {
   return from || to ? `${from || '?'} → ${to || '?'}` : null;
 }
 
-export function requestedTypes(request: Pick<RouteRequest, 'requested_rates'>): VehicleType[] {
-  const keys = Object.keys(request.requested_rates ?? {});
-  const types = VEHICLE_TYPES.filter(type => keys.includes(type));
-  return types.length ? types : ['sedan', 'suv', 'pickup'];
+/** One vehicle of the customer's booking behind a price request (the server sends no VIN owner or address). */
+export type InquiryVehicle = { vehicle_type: string; year: string | null; make: string | null; model: string | null; condition: string | null; transport_type: string | null };
+/** The booking's vehicles, or [] when the server sent none (lane requests) or an unexpected shape. */
+export function inquiryVehicles(value: unknown): InquiryVehicle[] {
+  if (!Array.isArray(value)) return [];
+  const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return value.filter((v): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && typeof (v as { vehicle_type?: unknown }).vehicle_type === 'string')
+    .map(v => ({ vehicle_type: String(v.vehicle_type), year: text(v.year), make: text(v.make), model: text(v.model), condition: text(v.condition), transport_type: text(v.transport_type) }));
+}
+type TypeSource = Pick<RouteRequest, 'requested_rates' | 'inquiry_id' | 'inquiry_vehicles'>;
+/** A request made from a customer's booking (web: isInquiryRequest). */
+export const isInquiryRequest = (request: TypeSource) => Boolean(request.inquiry_id) || inquiryVehicles(request.inquiry_vehicles).length > 0;
+
+/**
+ * The vehicle types the carrier prices, as the web carrier portal picks them (carrier-route-requests.ts):
+ * - a lane request (no booking): every type, in the web's order;
+ * - a booking: the types of its vehicles; else the requested types that have a value; else Sedan.
+ * Types the carrier side does not list (hatchback, small car) are left out, as on the web.
+ */
+export function requestedTypes(request: TypeSource): VehicleType[] {
+  if (!isInquiryRequest(request)) return [...VEHICLE_TYPES];
+  const booked = new Set(inquiryVehicles(request.inquiry_vehicles).map(v => v.vehicle_type));
+  const fromVehicles = VEHICLE_TYPES.filter(type => booked.has(type));
+  if (fromVehicles.length) return fromVehicles;
+  const rates = (request.requested_rates ?? {}) as Record<string, unknown>;
+  const requested = VEHICLE_TYPES.filter(type => Boolean(rates[type]));
+  return requested.length ? requested : ['sedan'];
+}
+
+/** "2024 Honda Civic — Sedan, open, running" per booked vehicle (web: vehicleLines). */
+export function vehicleLines(request: TypeSource): string[] {
+  return inquiryVehicles(request.inquiry_vehicles).map(v => {
+    const type = vehicleTypeLabel[v.vehicle_type as VehicleType] ?? v.vehicle_type.replace(/_/g, ' ');
+    const condition = [v.transport_type, v.condition].filter(Boolean).join(', ');
+    const name = [v.year, v.make, v.model].filter(Boolean).join(' ') || t('Vehicle');
+    return `${name} — ${type}${condition ? `, ${condition}` : ''}`;
+  });
 }
 
 /** A quote the carrier already sent, back into the form for an update. */
@@ -96,7 +130,7 @@ export function requestBucket(request: Pick<RouteRequest, 'status' | 'closed_out
   if (request.closed_outcome || ['declined', 'cancelled', 'failed'].includes(request.status)) return 'closed';
   return request.status === 'replied' ? 'answered' : 'waiting';
 }
-export const outcomeLabel: Record<NonNullable<RouteRequest['closed_outcome']>, string> = {
+export const outcomeLabel: Record<NonNullable<RouteRequest['closed_outcome']>, string> = labels({
   booked: 'Booked with you', other_carrier: 'Went to another carrier', not_going_ahead: 'Customer did not go ahead',
   withdrawn: 'Withdrawn by Central Fleet', declined: 'You declined',
-};
+});

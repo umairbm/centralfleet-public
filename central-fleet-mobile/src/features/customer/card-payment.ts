@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 // Card payment of open invoices (the web portal's "Pay balance", /api/portal/card-payments). The server
 // prices the payment again and Stripe's page shows the exact amount; this only previews it.
 
@@ -16,9 +17,9 @@ export function cardTotals(invoices: Pick<PayableInvoice, 'id' | 'total'>[], cho
 }
 /** The server refuses a card payment under $1 or over $100,000 (createPayRequest). */
 export function cardAmountProblem(subtotal: number): string | null {
-  if (subtotal <= 0) return 'Choose at least one invoice.';
-  if (subtotal < 1) return 'The amount is too small to pay by card.';
-  if (subtotal > 100000) return 'That amount is too large for one card payment. Pay it in parts or by bank transfer.';
+  if (subtotal <= 0) return t('Choose at least one invoice.');
+  if (subtotal < 1) return t('The amount is too small to pay by card.');
+  if (subtotal > 100000) return t('That amount is too large for one card payment. Pay it in parts or by bank transfer.');
   return null;
 }
 /** Only Stripe's checkout page or the server's own /pay page may be opened from the app. */

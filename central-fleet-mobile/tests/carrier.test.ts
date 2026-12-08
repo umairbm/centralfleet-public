@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildQuote, draftFrom, emptyQuote, inquiryLane, parseAmount, requestBucket, requestedTypes, transitError } from '../src/features/carrier/quote';
+import { buildQuote, draftFrom, emptyQuote, inquiryLane, parseAmount, requestBucket, requestedTypes, transitError, vehicleLines } from '../src/features/carrier/quote';
 import { ageLabel, minutesSince, trackingHealth } from '../src/features/carrier/tracking';
 import { toggleCity, toggleProvince, toggleZone } from '../src/features/carrier/coverage';
 import { projector, regionFor, validPoint } from '../src/components/map/model';
@@ -32,7 +32,15 @@ test('requests sort into waiting, answered and closed, and earlier answers refil
   assert.equal(requestBucket({ status: 'replied', closed_outcome: null }), 'answered');
   assert.equal(requestBucket({ status: 'replied', closed_outcome: 'booked' }), 'closed');
   assert.equal(requestBucket({ status: 'cancelled', closed_outcome: null }), 'closed');
-  assert.deepEqual(requestedTypes({ requested_rates: { suv: null, sedan: null, __inquiry: {} } as never }), ['sedan', 'suv']);
+  // Same rules as the web carrier portal (carrier-route-requests.ts rateTypes / ROUTE_SOURCING_VEHICLE_TYPES).
+  const all = ['sedan', 'suv', 'pickup', 'van', 'motorcycle', 'oversized', 'inoperable', 'other'];
+  assert.deepEqual(requestedTypes({ requested_rates: { suv: null, sedan: null }, inquiry_id: null, inquiry_vehicles: undefined }), all, 'lane request: every type');
+  const vehicle = (vehicle_type: string) => ({ vehicle_type, year: '2024', make: 'Honda', model: 'Civic', condition: 'running', transport_type: 'open' });
+  assert.deepEqual(requestedTypes({ requested_rates: null, inquiry_id: 'INQ-1', inquiry_vehicles: [vehicle('pickup'), vehicle('sedan'), vehicle('pickup')] }), ['sedan', 'pickup'], 'booking: its vehicle types, web order');
+  assert.deepEqual(requestedTypes({ requested_rates: null, inquiry_id: 'INQ-1', inquiry_vehicles: [vehicle('hatchback')] }), ['sedan'], 'hatchback is not on the carrier list');
+  assert.deepEqual(requestedTypes({ requested_rates: { van: { carrier_rate: null }, suv: null }, inquiry_id: 'INQ-1', inquiry_vehicles: [] }), ['van'], 'booking without vehicles: requested types with a value');
+  assert.deepEqual(requestedTypes({ requested_rates: null, inquiry_id: null, inquiry_vehicles: [vehicle('van')] }), ['van'], 'vehicles alone make it a booking');
+  assert.deepEqual(vehicleLines({ requested_rates: null, inquiry_id: 'INQ-1', inquiry_vehicles: [vehicle('suv'), { bad: true }, 'x'] }), ['2024 Honda Civic — SUV, open, running']);
   const draft = draftFrom({ reply_rates: { sedan: { carrier_rate: 420 }, van: { carrier_rate: null, na: true } }, reply_notes: 'n', reply_transit: 2, contract_end_date: '2027-03-01T00:00:00Z' });
   assert.equal(draft.rates.sedan, '420'); assert.equal(draft.na.van, true); assert.equal(draft.transit, '2'); assert.equal(draft.contractEnd, '2027-03-01');
 });

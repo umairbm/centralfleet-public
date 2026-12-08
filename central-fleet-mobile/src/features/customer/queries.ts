@@ -14,6 +14,7 @@ import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
 import * as demo from './demo';
 
+import { t } from '../../i18n';
 const enc = encodeURIComponent;
 /** Lists on the phone show the newest 50; older history stays on the web portal. */
 export const CUSTOMER_LIST_LIMIT = 50;
@@ -43,7 +44,7 @@ export function useCustomerOrders(filter: OrderFilter) {
     queryFn: async ({ signal, pageParam }): Promise<OrderPage> => {
       if (session?.demo) return demo.demoOrderPage(filter);
       const page = await api!.get<OrderPage>(orderQuery(filter, pageParam), signal);
-      if (!Array.isArray(page.orders)) throw new Error('Unexpected orders response.');
+      if (!Array.isArray(page.orders)) throw new Error(t('Unexpected orders response.'));
       return page;
     },
     getNextPageParam: (page, pages) => pages.length * page.limit < page.total ? page.page + 1 : undefined,

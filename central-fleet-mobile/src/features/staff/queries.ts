@@ -6,6 +6,7 @@ import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
 import * as demo from './demo';
 
+import { t } from '../../i18n';
 const enc = encodeURIComponent;
 
 /** Account-scoped query for staff accounts only (never cached across sign-ins). The demo answers with sample data. */
@@ -36,7 +37,7 @@ function usePaged<P extends { page: number; limit: number; total: number }, T ex
     queryFn: async ({ signal, pageParam }): Promise<P> => {
       if (session?.demo) return sample();
       const page = await api!.get<P>(path(pageParam), signal);
-      if (!Array.isArray(rows(page))) throw new Error('Unexpected response from the server.');
+      if (!Array.isArray(rows(page))) throw new Error(t('Unexpected response from the server.'));
       return page;
     },
     getNextPageParam: (page, pages) => pages.length * page.limit < page.total ? page.page + 1 : undefined,

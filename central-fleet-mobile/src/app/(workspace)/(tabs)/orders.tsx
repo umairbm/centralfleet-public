@@ -10,6 +10,7 @@ import { useCustomerHome, useCustomerOrders } from '../../../features/customer/q
 import { FilterChips, OrderCard } from '../../../features/customer/components';
 import type { OrderFilter } from '../../../api/customer';
 
+import { t, tn } from '../../../i18n';
 const filters: { value: OrderFilter; label: string }[] = [{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'delivered', label: 'Delivered' }];
 const isFilter = (value: unknown): value is OrderFilter => filters.some(item => item.value === value);
 
@@ -23,22 +24,21 @@ export default function Orders() {
   const orders = useCustomerOrders(filter); const home = useCustomerHome(); // dealership names come from the cached home summary
   const companies = new Map((home.data?.organizations ?? []).map(org => [org.id, org.company_name]));
   const showCompany = companies.size > 1;
-  if (session?.accountType !== 'customer') return <SafeAreaView edges={['top']} style={{ flex: 1 }}><View style={styles.page}><Notice tone="info" message="Orders are available to customer accounts." /></View></SafeAreaView>;
-  const label = filters.find(item => item.value === filter)!.label.toLowerCase();
+  if (session?.accountType !== 'customer') return <SafeAreaView edges={['top']} style={{ flex: 1 }}><View style={styles.page}><Notice tone="info" message={t('Orders are available to customer accounts.')} /></View></SafeAreaView>;
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><FlatList
     testID="orders-list" style={{ flex: 1 }} contentContainerStyle={[styles.page, { gap: 14 }]} data={orders.data ?? []} keyExtractor={item => item.id}
     refreshing={orders.isRefetching} onRefresh={() => void orders.refetch()}
     renderItem={({ item }) => <OrderCard order={item} company={showCompany ? companies.get(item.customer_id) : null} />}
     ListHeaderComponent={<View style={{ gap: 14 }}>
-      <ScreenHeader eyebrow="Your transports" title="Orders" subtitle={orders.total != null ? `${orders.total} ${label === 'all' ? '' : label + ' '}order${orders.total === 1 ? '' : 's'}` : undefined} />
-      {!online && <Notice tone="warning" message="You are offline. The list may be out of date." />}
+      <ScreenHeader eyebrow={t('Your transports')} title={t('Orders')} subtitle={orders.total != null ? (filter === 'active' ? tn(orders.total, '{0} active order', '{0} active orders') : filter === 'delivered' ? tn(orders.total, '{0} delivered order', '{0} delivered orders') : tn(orders.total, '{0} order', '{0} orders')) : undefined} />
+      {!online && <Notice tone="warning" message={t('You are offline. The list may be out of date.')} />}
       <FilterChips<OrderFilter> options={filters} value={filter} onChange={setFilter} />
-      {orders.isError && <><Notice error message="Could not load your orders. Check your connection and try again." /><Button title="Retry" secondary icon="refresh" onPress={() => void orders.refetch()} /></>}
+      {orders.isError && <><Notice error message={t('Could not load your orders. Check your connection and try again.')} /><Button title={t('Retry')} secondary icon="refresh" onPress={() => void orders.refetch()} /></>}
     </View>}
     ListEmptyComponent={orders.isPending ? <View style={{ gap: 14 }}><CardSkeleton /><CardSkeleton /><CardSkeleton /></View>
-      : !orders.isError ? <EmptyState icon="car-outline" title={`No ${label} orders`} message="Orders you place with Central Fleet appear here. Pull down to refresh." /> : undefined}
-    ListFooterComponent={orders.hasNextPage ? <Button title="Load more" secondary busy={orders.isFetchingNextPage} onPress={() => void orders.fetchNextPage()} />
-      : orders.data && orders.data.length > 3 ? <AppText tone="caption" style={{ textAlign: 'center' }}>{orders.data.length} orders · end of list</AppText> : undefined}
+      : !orders.isError ? <EmptyState icon="car-outline" title={filter === 'active' ? t('No active orders') : filter === 'delivered' ? t('No delivered orders') : t('No orders')} message={t('Orders you place with Central Fleet appear here. Pull down to refresh.')} /> : undefined}
+    ListFooterComponent={orders.hasNextPage ? <Button title={t('Load more')} secondary busy={orders.isFetchingNextPage} onPress={() => void orders.fetchNextPage()} />
+      : orders.data && orders.data.length > 3 ? <AppText tone="caption" style={{ textAlign: 'center' }}>{t('{0} orders · end of list', [orders.data.length])}</AppText> : undefined}
   /></SafeAreaView>;
 }

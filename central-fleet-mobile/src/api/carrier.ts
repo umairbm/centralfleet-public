@@ -2,6 +2,7 @@
 // (carrier-mappers.ts, carrier-documents.ts, order-live-tracking.ts, carrier-lane-rates.ts).
 import type { Carrier } from './contracts';
 
+import { labels, locale, t } from '../i18n';
 export type Features = { live_tracking: boolean };
 export type Me = { carrier: Carrier; features: Features };
 
@@ -42,10 +43,10 @@ export type TagReadiness = { ok: true; ready: boolean; battery_percent: number |
 // Rate requests (GET /api/carriers/rate-requests).
 export const VEHICLE_TYPES = ['sedan', 'suv', 'pickup', 'van', 'motorcycle', 'oversized', 'inoperable', 'other'] as const;
 export type VehicleType = (typeof VEHICLE_TYPES)[number];
-export const vehicleTypeLabel: Record<VehicleType, string> = {
-  sedan: 'Sedan', suv: 'SUV', pickup: 'Pickup truck', van: 'Van', motorcycle: 'Motorcycle',
+export const vehicleTypeLabel: Record<VehicleType, string> = labels({
+  sedan: 'Sedan', suv: 'SUV', pickup: 'Pickup', van: 'Van', motorcycle: 'Motorcycle',
   oversized: 'Oversized', inoperable: 'Inoperable', other: 'Other',
-};
+}, 'vehicle');
 export type RateBatch = {
   id: string; route_id: string; route_name: string; origin_city: string | null; origin_province: string | null;
   destination_city: string | null; destination_province: string | null; carrier_pay_target: number | null;
@@ -83,7 +84,7 @@ export type Payment = {
 export const CARRIER_UPLOAD_TYPES = ['insurance_cert', 'cargo_insurance', 'other'] as const;
 export type CarrierUploadType = (typeof CARRIER_UPLOAD_TYPES)[number];
 export const documentTypeLabel = (type: string) => ({
-  insurance_cert: 'Insurance certificate', cargo_insurance: 'Cargo insurance', carrier_agreement: 'Carrier agreement', other: 'Other',
+  insurance_cert: t('Insurance certificate'), cargo_insurance: t('Cargo insurance'), carrier_agreement: t('Carrier agreement'), other: t('Other'),
 } as Record<string, string>)[type] ?? type.replaceAll('_', ' ');
 export const documentNeedsExpiry = (type: string) => type === 'insurance_cert' || type === 'cargo_insurance';
 export type CarrierDocument = {
@@ -134,7 +135,7 @@ export type IssueType = (typeof ISSUE_TYPES)[number][0];
 export const issueHoldsLoad = (type: IssueType) => type === 'carrier_cancelled' || type === 'delivery_refused';
 
 export const money = (value: number | null | undefined) => value == null || !Number.isFinite(value) ? '—'
-  : new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(value);
+  : new Intl.NumberFormat(locale(), { style: 'currency', currency: 'CAD' }).format(value);
 
 export const laneName = (lane: { origin_city: string | null; origin_province: string | null; destination_city: string | null; destination_province: string | null }) =>
   `${[lane.origin_city, lane.origin_province].filter(Boolean).join(', ')} → ${[lane.destination_city, lane.destination_province].filter(Boolean).join(', ')}`;

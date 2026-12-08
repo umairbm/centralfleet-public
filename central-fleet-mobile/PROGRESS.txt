@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 8 December 2026 (Asia/Karachi), phase 5 staff writes
+Updated: 8 December 2026 (Asia/Karachi), phase 5 staff writes; French app language
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -20,6 +20,8 @@ Code status by account type (local isolated backend; no physical-device testing)
   quotes/inquiries pricing, finance screens, device checks.
 - Local copy of the real database for sign-in testing: start-real.cmd (see
   REAL DATA COPY below). Only carriers whose company is active can open the app.
+- Language: English and Canadian French (8 December), switch under More >
+  Language or on the login screen. French not yet reviewed by a native speaker.
 Next milestone: development-client build and physical-device verification
 (phase 6; needs an EAS account and the owner's phones), then release preparation.
 
@@ -1060,3 +1062,54 @@ PERMANENT RULE (repeated): do not push/write anything to the live database. Read
   SMS/YGTAG are live systems: not used by the local test server (would create
   real invoices, emails or SMS). Card checkout / statement tests still need a
   Zoho/Stripe test (sandbox) setup, not the live values.
+
+CARRIER "YOUR RATE PER VEHICLE" LIST - 8 DECEMBER 2026
+Reported: the vehicle list on the carrier price form was wrong. Checked against
+the web carrier portal (D:\xamp\htdocs\Central-fleet-final e2d8c1f3,
+carrier-route-requests.ts, CarrierRouteRequestsPage.tsx, cf/carrier/pages/rates*.tsx).
+- Price request from a customer's booking: now only the types of the booked
+  vehicles (else requested types that have a value, else Sedan); the booked
+  vehicles are listed ("2024 Toyota RAV4 - SUV, open, running"). Was: requested
+  keys or Sedan/SUV/Pickup. Lane price request (no booking): all 8 types, as web.
+- My rates: editing a route shows all 8 types; adding one shows Sedan, SUV,
+  Pickup, Van (rest under "Show all vehicle types"), as web.
+- Label "Pickup truck" -> "Pickup" (web carrier wording). Hatchback / small car
+  stay off the carrier side (web carrier list has 8 types).
+- Demo sample request now sends vehicles in the server's format.
+Validation: typecheck, lint, unit 85/85 (carrier test rewritten for these
+rules), test:demo:browser 20/20 (checks a 2-SUV booking shows no Sedan row).
+No backend change.
+
+FRENCH (CANADIAN FRENCH) APP LANGUAGE - 8 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+Asked: the app had no French. Now every screen of the three account types can be
+shown in Canadian French. Wording taken from the web repository (read only,
+D:\xamp\htdocs\Central-fleet-final: customer portal dictionaries
+src/cf/portal/i18n/dicts, src/lib/portal-i18n.ts, carrier French in the carrier
+components); 148 texts reuse the web French exactly, the rest follow its
+vocabulary (soumission = quote, cueillette = pickup, courriel, transporteur,
+chargement, concessionnaire, formulaire de libération).
+- src/i18n/index.ts: t('English text') / tn(count, one, other) / tc(context, text)
+  / labels({...}) for fixed tables. English text is the key, so anything without
+  French falls back to English. French counts 0 and 1 as singular.
+- src/i18n/fr.ts: 1,324 entries. src/i18n/storage.ts: choice kept on the phone
+  (SecureStore; localStorage on web); first start follows the phone's language.
+- Switch: More > Language (all accounts) and under the login form. The whole
+  app redraws in the new language; the sign-in stays.
+- Dates, times, money and the calendar follow the language (fr-CA / en-CA):
+  "jeu. 10 déc.", "1 234,50 $", "il y a 5 min".
+- About 1,500 texts were wrapped (three scripted passes, then by hand: sentences
+  built from English pieces were rewritten as whole sentences with plurals).
+- Profile caption changed: the app's language is chosen under More.
+- Not translated (comes from the server, as on the web): customer/carrier names,
+  addresses, notes and messages people typed, server error messages, PDFs and
+  emails (those already follow the language saved in the web profile). The web
+  admin is English only, so some staff words have no web French to compare with.
+- tests/i18n.test.ts: fails if any English text in the code has no French, or
+  a translation drops a {0} placeholder; checks switching, plurals, dates, money.
+Validation: typecheck, lint, unit 88/88, test:demo:browser 20/20,
+test:staff:browser 11/11, test:customer:browser 8/8, test:browser:local passed
+(browser tests stay in English), Android + iOS bundle export OK. A French
+walkthrough of the demo (login, carrier, customer, staff screens) found no
+untranslated text on screen. Not checked by a native French speaker yet; not
+tested on a physical device.

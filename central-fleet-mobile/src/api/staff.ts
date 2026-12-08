@@ -4,6 +4,7 @@
 
 import type { Tone } from '../design/theme';
 
+import { labels, t } from '../i18n';
 export type StaffMe = {
   ok: true;
   staff: { id: number; name: string; email: string; role: string; role_label: string };
@@ -69,10 +70,10 @@ export function carrierQuery(page: number, q?: string) {
 /** The web admin's status words. Dispatched splits by whether the carrier has accepted. */
 export function staffStatusLabel(order: Pick<StaffOrder, 'status' | 'carrier_ack_status'>) {
   // Same split as the web board: dispatched and not yet accepted by the carrier vs accepted (awaiting pickup).
-  if (order.status === 'dispatched') return order.carrier_ack_status === 'pending' ? 'Dispatched' : 'Awaiting pickup';
+  if (order.status === 'dispatched') return order.carrier_ack_status === 'pending' ? t('Dispatched') : t('Awaiting pickup');
   return ({
-    needs_carrier: 'Unassigned', pending_customer: 'Pending customer', carrier_pending_acceptance: 'Dispatched', confirmed: 'Confirmed',
-    in_transit: 'In transit', delivered: 'Delivered', cancelled: 'Cancelled', on_hold: 'On hold',
+    needs_carrier: t('Unassigned'), pending_customer: t('Pending customer'), carrier_pending_acceptance: t('Dispatched'), confirmed: t('Confirmed'),
+    in_transit: t('In transit'), delivered: t('Delivered'), cancelled: t('Cancelled'), on_hold: t('On hold'),
   } as Record<string, string>)[order.status] ?? order.status.replace(/_/g, ' ');
 }
 export function staffStatusTone(status: string): Tone {
@@ -130,10 +131,10 @@ export const canRequestUpdate = (order: Pick<StaffOrder, 'status' | 'carrier_id'
 export const STATUS_TARGET: Partial<Record<OrderAction, string>> = {
   mark_in_transit: 'in_transit', mark_delivered: 'delivered', hold: 'on_hold', resume: 'dispatched', cancel: 'cancelled',
 };
-export const ACTION_LABEL: Record<OrderAction, string> = {
+export const ACTION_LABEL: Record<OrderAction, string> = labels({
   assign_carrier: 'Assign carrier', change_carrier: 'Change carrier', mark_in_transit: 'Mark in transit', mark_delivered: 'Mark delivered',
   hold: 'Put on hold', resume: 'Resume order', cancel: 'Cancel order', reopen: 'Reopen order',
-};
+});
 
 export type StatusChange = {
   status: string; expected_status: string; reason?: string | null;
@@ -142,7 +143,7 @@ export type StatusChange = {
 /** The body the web sends for each status button, plus the status the person saw (stale-screen guard). */
 export function statusChangeBody(order: Pick<StaffOrder, 'status'>, action: OrderAction, options: { reason?: string; notifyCarrier?: boolean; notifyCustomer?: boolean } = {}): StatusChange {
   const status = STATUS_TARGET[action];
-  if (!status) throw new Error('Not a status change.');
+  if (!status) throw new Error(t('Not a status change.'));
   const body: StatusChange = { status, expected_status: order.status };
   if (action === 'cancel') body.reason = options.reason?.trim().slice(0, 500) || null;
   if (action === 'mark_in_transit' || action === 'mark_delivered') {
@@ -188,9 +189,9 @@ export type AssignInput = {
 };
 /** Same checks as the web form before sending: a carrier, both rates above zero. The server re-checks compliance. */
 export function assignProblem(input: { carrierId: string | null; carrierRate: string; customerRate: string }): string | null {
-  if (!input.carrierId) return 'Choose a carrier.';
-  if (parseRate(input.carrierRate) == null) return 'Enter the carrier rate (more than $0).';
-  if (parseRate(input.customerRate) == null) return 'Enter the customer rate (more than $0).';
+  if (!input.carrierId) return t('Choose a carrier.');
+  if (parseRate(input.carrierRate) == null) return t('Enter the carrier rate (more than $0).');
+  if (parseRate(input.customerRate) == null) return t('Enter the customer rate (more than $0).');
   return null;
 }
 /** Margin as the web shows it: amount and percent of the customer rate. */
@@ -222,10 +223,10 @@ export function orderEditBody(order: Pick<StaffOrder, 'estimated_pickup_date' | 
 }
 /** The web's date rules (date-validation.ts): no past dates for the field being changed; delivery not before pickup. */
 export function orderEditProblem(body: OrderEdit, current: { pickup: string; delivery: string }, today: string): string | null {
-  if (body.estimated_pickup_date && body.estimated_pickup_date < today) return 'Pickup date cannot be in the past.';
-  if (body.estimated_delivery_date && body.estimated_delivery_date < today) return 'Delivery date cannot be in the past.';
+  if (body.estimated_pickup_date && body.estimated_pickup_date < today) return t('Pickup date cannot be in the past.');
+  if (body.estimated_delivery_date && body.estimated_delivery_date < today) return t('Delivery date cannot be in the past.');
   if ((body.estimated_pickup_date !== undefined || body.estimated_delivery_date !== undefined) && current.pickup && current.delivery && current.delivery < current.pickup) {
-    return 'Delivery date cannot be earlier than the pickup date.';
+    return t('Delivery date cannot be earlier than the pickup date.');
   }
   return null;
 }

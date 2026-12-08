@@ -18,6 +18,7 @@ import { capturePhoto, photoForm } from './capture-photo';
 import { inspectionOdometer, reportRequirements } from './inspection-validation';
 import { isEmptyDraft, type DraftCompletion, type DraftPhoto, type InspectionDraft, type Phase } from './draft-model';
 
+import { locale, t } from '../../i18n';
 type Category = EvidencePhoto['category'];
 /** The cards of the form, so a checklist line can scroll to the step that completes it and errors show where they happened. */
 type Section = 'arrival' | 'odometer' | 'dash' | 'condition' | 'photos' | 'tag' | 'receipt' | 'review';
@@ -79,7 +80,7 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
     } finally { latch.current = false; setBusy(null); }
   }
   async function upload(photo: DraftPhoto) {
-    if (!onlineManager.isOnline() && !session?.demo) throw new Error('You are offline. The photo is kept on this phone; retry the upload when you reconnect.');
+    if (!onlineManager.isOnline() && !session?.demo) throw new Error(t('You are offline. The photo is kept on this phone; retry the upload when you reconnect.'));
     if (session?.demo) {
       const row: EvidencePhoto = { id: parseInt(photo.uploadId.replaceAll('-', '').slice(0, 10), 16), phase, category: photo.category, upload_id: photo.uploadId, mime: 'image/jpeg', size: 0 };
       setDemoPhotos(rows => [...rows, row]); setImages(current => ({ ...current, [row.id]: photo.uri })); setPendingPhoto(null); return;
@@ -88,8 +89,8 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
     setImages(current => ({ ...current, [result.evidence.id]: photo.uri })); setPendingPhoto(null); await evidence.refetch();
   }
   function choose(category: Category, camera: boolean) {
-    void run('Saving photo…', async () => {
-      if (!parked) throw new Error('Confirm you are parked before capturing evidence.');
+    void run(t('Saving photo…'), async () => {
+      if (!parked) throw new Error(t('Confirm you are parked before capturing evidence.'));
       const uri = await capturePhoto(camera); if (!uri) return;
       const photo = { uri, category, uploadId: randomUUID() };
       setPendingPhoto(photo); await saveNow({ pendingPhoto: photo }); await upload(photo);
@@ -104,27 +105,27 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
   async function sendCompletion(command: DraftCompletion) {
     try { await api!.mutate('PATCH', endpoint + '/status', command.body, command.version); await confirmed(); }
     catch (error) {
-      if (error instanceof MutationOutcomeUnknown) { setUncertain(true); throw new Error('Confirmation is uncertain. Check the saved server receipt before retrying.'); }
+      if (error instanceof MutationOutcomeUnknown) { setUncertain(true); throw new Error(t('Confirmation is uncertain. Check the saved server receipt before retrying.')); }
       setPendingCompletion(null); await saveNow({ pendingCompletion: null }); throw error;
     }
   }
   function checkReceipt(command: DraftCompletion | null) {
-    return run('Checking confirmation…', async () => {
-      if (!command) throw new Error('Return to the load and check its current status.');
+    return run(t('Checking confirmation…'), async () => {
+      if (!command) throw new Error(t('Return to the load and check its current status.'));
       try {
         const receipt = await api!.get<{ confirmed: boolean }>(endpoint + '/completions/' + command.operationId);
-        if (receipt.confirmed) await confirmed(); else throw new Error('The server has not confirmed this stop yet. Retry the same confirmation.');
-      } catch (error) { if (error instanceof ApiError && error.status === 404) throw new Error('No confirmation receipt was found. Retry the same confirmation or review the load.'); throw error; }
+        if (receipt.confirmed) await confirmed(); else throw new Error(t('The server has not confirmed this stop yet. Retry the same confirmation.'));
+      } catch (error) { if (error instanceof ApiError && error.status === 404) throw new Error(t('No confirmation receipt was found. Retry the same confirmation or review the load.')); throw error; }
     });
   }
   function submit() {
-    void run('Confirming with server…', async () => {
+    void run(t('Confirming with server…'), async () => {
       const missing = requirements.find(item => !item.met);
-      if (missing) throw new Error('Before confirming: ' + missing.label.toLowerCase() + '.');
-      if (!load || load.status !== expected) throw new Error('Refresh this load before recording a stop.');
+      if (missing) throw new Error(t('Before confirming: {0}.', [missing.label.toLowerCase()]));
+      if (!load || load.status !== expected) throw new Error(t('Refresh this load before recording a stop.'));
       const value = inspectionOdometer(odometer, unreadable, phase === 'pickup', pickupReading);
       if (session?.demo) { setDone(true); return; }
-      if (!onlineManager.isOnline()) throw new Error('You are offline. This report is saved on this phone and has not been sent. Confirm again when you reconnect.');
+      if (!onlineManager.isOnline()) throw new Error(t('You are offline. This report is saved on this phone and has not been sent. Confirm again when you reconnect.'));
       const operationId = randomUUID();
       const body = { status: phase === 'pickup' ? 'in_transit' : 'delivered', operation_id: operationId, parked: true, photo_ids: selected.map(photo => photo.id),
         ...(trackingRequired ? { tag_code: tag.trim() } : phase === 'pickup' && !trackingOn ? { live_tracking_enabled: false } : {}),
@@ -173,7 +174,7 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
     if (session?.demo || draftState !== 'ready' || done || busy || needsRefresh) return;
     if (pendingPhoto && !autoTried.current.has('photo:' + pendingPhoto.uploadId)) {
       autoTried.current.add('photo:' + pendingPhoto.uploadId);
-      void run('Sending the saved photo…', () => upload(pendingPhoto), 'photos');
+      void run(t('Sending the saved photo…'), () => upload(pendingPhoto), 'photos');
     } else if (uncertain && pendingCompletion && !autoTried.current.has('receipt:' + pendingCompletion.operationId)) {
       autoTried.current.add('receipt:' + pendingCompletion.operationId);
       void checkReceipt(pendingCompletion);
@@ -198,30 +199,30 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
     if (scope && draftState === 'ready' && load && load.status !== expected && !pendingCompletion && !detail.isFetching) void draftStorage.remove({ scope, loadId: id, phase });
   }, [scope, draftState, load, expected, pendingCompletion, detail.isFetching, id, phase]);
 
-  const title = phase === 'pickup' ? 'Record pickup' : 'Record delivery';
+  const title = phase === 'pickup' ? t('Record pickup') : t('Record delivery');
   if (done) return <ScrollView testID={'inspection-' + phase + '-complete'} contentContainerStyle={[styles.page, { justifyContent: 'center' }]}>
-    <Card><EmptyState icon="checkmark-done-circle" title={session?.demo ? 'Demo report checked' : phase === 'pickup' ? 'Pickup confirmed' : 'Delivery confirmed'}
-      message={session?.demo ? 'Everything required was filled in. No load or database record was changed.' : phase === 'pickup' ? 'The server recorded this pickup. The load is now in transit.' : 'The server recorded this delivery. Thank you for a safe trip.'}
-      action={<Button title="Return to load" icon="arrow-back" onPress={() => router.back()} style={{ alignSelf: 'stretch', marginTop: 8 }} />} /></Card>
+    <Card><EmptyState icon="checkmark-done-circle" title={session?.demo ? t('Demo report checked') : phase === 'pickup' ? t('Pickup confirmed') : t('Delivery confirmed')}
+      message={session?.demo ? t('Everything required was filled in. No load or database record was changed.') : phase === 'pickup' ? t('The server recorded this pickup. The load is now in transit.') : t('The server recorded this delivery. Thank you for a safe trip.')}
+      action={<Button title={t('Return to load')} icon="arrow-back" onPress={() => router.back()} style={{ alignSelf: 'stretch', marginTop: 8 }} />} /></Card>
   </ScrollView>;
   if (!load) return <View style={styles.page}>{detail.isError
-    ? <><Notice error message="This load could not be refreshed. It may have been reassigned, or you may be offline." /><Button title="Refresh load" secondary icon="refresh" onPress={() => void detail.refetch()} /></>
+    ? <><Notice error message={t('This load could not be refreshed. It may have been reassigned, or you may be offline.')} /><Button title={t('Refresh load')} secondary icon="refresh" onPress={() => void detail.refetch()} /></>
     : <><CardSkeleton /><CardSkeleton /></>}</View>;
-  if (load.status !== expected && !uncertain) return <View style={styles.page}><Card><EmptyState icon="flag-outline" title="This stop is already recorded"
-    message="This stop is no longer awaiting confirmation. Return to the load to review its current status." action={<Button title="Return to load" icon="arrow-back" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />} /></Card></View>;
+  if (load.status !== expected && !uncertain) return <View style={styles.page}><Card><EmptyState icon="flag-outline" title={t('This stop is already recorded')}
+    message={t('This stop is no longer awaiting confirmation. Return to the load to review its current status.')} action={<Button title={t('Return to load')} icon="arrow-back" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />} /></Card></View>;
 
   const photoLocked = frozen || !parked || Boolean(pendingPhoto);
   const photoButtons = (category: Category, label: string) => <View style={[styles.row, { flexWrap: 'wrap' }]}>
-    <Button compact icon="camera-outline" title={`Take ${label} photo`} secondary disabled={photoLocked} onPress={() => choose(category, true)} style={{ flexGrow: 1 }} />
-    <Button compact icon="images-outline" title={`Choose ${label} photo`} variant="ghost" disabled={photoLocked} onPress={() => choose(category, false)} style={{ flexGrow: 1 }} />
+    <Button compact icon="camera-outline" title={t('Take {0} photo', [label])} secondary disabled={photoLocked} onPress={() => choose(category, true)} style={{ flexGrow: 1 }} />
+    <Button compact icon="images-outline" title={t('Choose {0} photo', [label])} variant="ghost" disabled={photoLocked} onPress={() => choose(category, false)} style={{ flexGrow: 1 }} />
   </View>;
   /** Progress and problems of an action, shown in the card where it was started. */
   const status = (at: Section) => <>
     {busy && busyAt === at && <AppText tone="caption" accessibilityLiveRegion="polite">{busy}</AppText>}
     {error && errorAt === at && <Notice error message={error} />}
   </>;
-  const parkFirst = !parked && <Notice tone="info" message="Photos unlock after you tick “I am parked” in step 1.">
-    <Button compact variant="ghost" title="Go to step 1" onPress={() => goTo('arrival')} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+  const parkFirst = !parked && <Notice tone="info" message={t('Photos unlock after you tick “I am parked” in step 1.')}>
+    <Button compact variant="ghost" title={t('Go to step 1')} onPress={() => goTo('arrival')} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
   </Notice>;
   let step = 0;
   return <ScrollView ref={scroller} testID={'inspection-' + phase + '-form'} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.page}>
@@ -230,116 +231,116 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
       <AppText tone="title" accessibilityRole="header">{title}</AppText>
       <AppText tone="muted">{vehicleTitle(load)} · {phase === 'pickup' ? place(load.pickup_city, load.pickup_province) : place(load.delivery_city, load.delivery_province)}</AppText>
     </View>
-    {session?.demo && <Notice tone="info" message="Demo · Reports and photos stay in this preview. Nothing is sent." />}
-    {!online && !session?.demo && <Notice tone="warning" title="You are offline" message="Keep filling in the report: it is saved on this phone. Photos and the confirmation are sent when you reconnect and tap again." />}
-    {restoredAt && !uncertain && <Notice tone="info" title="Draft restored" message={`Continuing the report saved ${formatDateTime(restoredAt)}.`}>
-      <Button compact variant="ghost" title="Discard draft" disabled={frozen} onPress={() => void discardDraft()} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
+    {session?.demo && <Notice tone="info" message={t('Demo · Reports and photos stay in this preview. Nothing is sent.')} />}
+    {!online && !session?.demo && <Notice tone="warning" title={t('You are offline')} message={t('Keep filling in the report: it is saved on this phone. Photos and the confirmation are sent when you reconnect and tap again.')} />}
+    {restoredAt && !uncertain && <Notice tone="info" title={t('Draft restored')} message={t('Continuing the report saved {0}.', [formatDateTime(restoredAt)])}>
+      <Button compact variant="ghost" title={t('Discard draft')} disabled={frozen} onPress={() => void discardDraft()} style={{ alignSelf: 'flex-start', marginTop: 6 }} />
     </Notice>}
-    {drafts && draftFailed && <Notice tone="warning" message="This report could not be saved on the phone. Keep the screen open until it is confirmed." />}
-    {!session?.demo && !drafts && <Notice tone="neutral" message="Draft saving starts once your carrier profile has loaded." />}
+    {drafts && draftFailed && <Notice tone="warning" message={t('This report could not be saved on the phone. Keep the screen open until it is confirmed.')} />}
+    {!session?.demo && !drafts && <Notice tone="neutral" message={t('Draft saving starts once your carrier profile has loaded.')} />}
 
-    <Card {...place_('arrival')}><StepTitle number={++step} title="Arrival" done={parked} />
-      <Checkbox label="I am parked and ready to record this stop" checked={parked} disabled={frozen} onPress={() => setParked(!parked)} description="Photos unlock once you confirm you are safely parked." />
+    <Card {...place_('arrival')}><StepTitle number={++step} title={t('Arrival')} done={parked} />
+      <Checkbox label={t('I am parked and ready to record this stop')} checked={parked} disabled={frozen} onPress={() => setParked(!parked)} description={t('Photos unlock once you confirm you are safely parked.')} />
     </Card>
 
-    <Card {...place_('odometer')}><StepTitle number={++step} title="Odometer" done={unreadable || Boolean(odometer.trim())} />
-      <TextField label={phase === 'pickup' ? 'Odometer reading' : 'Odometer reading (optional)'} accessibilityLabel="Stop odometer" value={odometer} onChangeText={setOdometer}
-        keyboardType="number-pad" maxLength={9} editable={!frozen && !unreadable} placeholder="e.g. 48250"
-        hint={pickupReading != null ? `Pickup reading: ${pickupReading.toLocaleString('en-CA')} ${unit}` : undefined} />
-      <Segmented<'km' | 'mi'> label="Odometer unit" value={unit} disabled={frozen} onChange={setUnit} options={[{ value: 'km', label: 'Kilometres' }, { value: 'mi', label: 'Miles' }]} />
-      <Checkbox label="Odometer cannot be read" checked={unreadable} disabled={frozen} onPress={() => setUnreadable(!unreadable)} />
+    <Card {...place_('odometer')}><StepTitle number={++step} title={t('Odometer')} done={unreadable || Boolean(odometer.trim())} />
+      <TextField label={phase === 'pickup' ? t('Odometer reading') : t('Odometer reading (optional)')} accessibilityLabel={t('Stop odometer')} value={odometer} onChangeText={setOdometer}
+        keyboardType="number-pad" maxLength={9} editable={!frozen && !unreadable} placeholder={t('e.g. 48250')}
+        hint={pickupReading != null ? t('Pickup reading: {0} {1}', [pickupReading.toLocaleString(locale()), unit]) : undefined} />
+      <Segmented<'km' | 'mi'> label={t('Odometer unit')} value={unit} disabled={frozen} onChange={setUnit} options={[{ value: 'km', label: t('Kilometres') }, { value: 'mi', label: t('Miles') }]} />
+      <Checkbox label={t('Odometer cannot be read')} checked={unreadable} disabled={frozen} onPress={() => setUnreadable(!unreadable)} />
     </Card>
 
-    {phase === 'pickup' && <Card {...place_('dash')}><StepTitle number={++step} title="Dashboard photo" done={selected.some(photo => photo.category === 'dash')} />
-      <AppText tone="muted">Show the odometer and warning lights clearly. The photo is saved to Central Fleet straight away.</AppText>
+    {phase === 'pickup' && <Card {...place_('dash')}><StepTitle number={++step} title={t('Dashboard photo')} done={selected.some(photo => photo.category === 'dash')} />
+      <AppText tone="muted">{t('Show the odometer and warning lights clearly. The photo is saved to Central Fleet straight away.')}</AppText>
       {parkFirst}
       {photoButtons('dash', 'dashboard')}
       {status('dash')}
     </Card>}
 
-    <Card {...place_('condition')}><StepTitle number={++step} title="Vehicle condition" done={requirements.filter(item => ['condition', 'damage', 'damage-excluded'].includes(item.key)).every(item => item.met)} />
-      <Segmented<'none' | 'damage'> label="Vehicle condition" value={noDamage === null ? null : noDamage ? 'none' : 'damage'} disabled={frozen} onChange={value => setNoDamage(value === 'none')}
-        options={[{ value: 'none', label: 'No damage', icon: 'shield-checkmark-outline' }, { value: 'damage', label: 'Damage present', icon: 'alert-circle-outline' }]} />
-      {noDamage === false && <><AppText tone="muted">Add a photo of each damaged area.</AppText>{photoButtons('damage', 'damage')}</>}
-      <AppText tone="caption">Additional photos (optional)</AppText>
+    <Card {...place_('condition')}><StepTitle number={++step} title={t('Vehicle condition')} done={requirements.filter(item => ['condition', 'damage', 'damage-excluded'].includes(item.key)).every(item => item.met)} />
+      <Segmented<'none' | 'damage'> label={t('Vehicle condition')} value={noDamage === null ? null : noDamage ? 'none' : 'damage'} disabled={frozen} onChange={value => setNoDamage(value === 'none')}
+        options={[{ value: 'none', label: t('No damage'), icon: 'shield-checkmark-outline' }, { value: 'damage', label: t('Damage present'), icon: 'alert-circle-outline' }]} />
+      {noDamage === false && <><AppText tone="muted">{t('Add a photo of each damaged area.')}</AppText>{photoButtons('damage', 'damage')}</>}
+      <AppText tone="caption">{t('Additional photos (optional)')}</AppText>
       {phase === 'delivery' && parkFirst}
       {photoButtons('other', 'other')}
       {status('condition')}
     </Card>
 
     <Card {...place_('photos')}>
-      <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="subheading">Saved photos: {photos.length}</AppText>{photos.length > 0 && <AppText tone="caption">{selected.length} included</AppText>}</View>
-      {evidence.isError && <Notice error message="Saved photos could not be refreshed. Check the connection before confirming." />}
-      {!photos.length && !pendingPhoto && <AppText tone="caption">Photos you save appear here. Saved photos stay on the server if you leave this screen.</AppText>}
+      <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="subheading">{t('Saved photos: {0}', [photos.length])}</AppText>{photos.length > 0 && <AppText tone="caption">{t('{0} included', [selected.length])}</AppText>}</View>
+      {evidence.isError && <Notice error message={t('Saved photos could not be refreshed. Check the connection before confirming.')} />}
+      {!photos.length && !pendingPhoto && <AppText tone="caption">{t('Photos you save appear here. Saved photos stay on the server if you leave this screen.')}</AppText>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {photos.map(photo => <View key={photo.id} style={{ width: '47%', flexGrow: 1, gap: 6, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 8 }}>
-          {images[photo.id] ? <Image source={{ uri: images[photo.id] }} style={{ height: 120, borderRadius: radius.sm, backgroundColor: colors.divider }} resizeMode="cover" accessibilityLabel={`${photoCategoryLabel(photo.category)} photo ${photo.id}`} />
+          {images[photo.id] ? <Image source={{ uri: images[photo.id] }} style={{ height: 120, borderRadius: radius.sm, backgroundColor: colors.divider }} resizeMode="cover" accessibilityLabel={t('{0} photo {1}', [photoCategoryLabel(photo.category), photo.id])} />
             : <View style={{ height: 120, borderRadius: radius.sm, backgroundColor: colors.divider, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
               <Ionicons name="image-outline" size={26} color={colors.subtle} accessible={false} />
-              <Button compact variant="ghost" title={'View photo ' + photo.id} disabled={frozen} onPress={() => void run('Loading photo…', async () => { const image = await api!.get<{ image: string }>(endpoint + `/evidence/${photo.id}?thumbnail=1`); setImages(current => ({ ...current, [photo.id]: image.image })); }, 'photos')} />
+              <Button compact variant="ghost" title={t('View photo ') + photo.id} disabled={frozen} onPress={() => void run(t('Loading photo…'), async () => { const image = await api!.get<{ image: string }>(endpoint + `/evidence/${photo.id}?thumbnail=1`); setImages(current => ({ ...current, [photo.id]: image.image })); }, 'photos')} />
             </View>}
           <Pill label={photoCategoryLabel(photo.category)} tone={photo.category === 'damage' ? 'warning' : photo.category === 'dash' ? 'info' : 'neutral'} />
-          <Checkbox label="Include" a11yLabel={`Include ${photoCategoryLabel(photo.category)} photo ${photo.id} in this report`} checked={!excluded.includes(photo.id)} disabled={frozen}
+          <Checkbox label={t('Include')} a11yLabel={t('Include {0} photo {1} in this report', [photoCategoryLabel(photo.category), photo.id])} checked={!excluded.includes(photo.id)} disabled={frozen}
             onPress={() => setExcluded(ids => ids.includes(photo.id) ? ids.filter(value => value !== photo.id) : [...ids, photo.id])} />
         </View>)}
       </View>
       {status('photos')}
-      {pendingPhoto && <Notice tone="warning" title="Photo not yet confirmed saved" message="It is kept on this phone. Check the saved list first, then retry the same upload if it is missing.">
-        <Image source={{ uri: pendingPhoto.uri }} style={{ height: 90, width: 120, borderRadius: radius.sm, marginTop: 6 }} accessibilityLabel="Unsaved photo" />
+      {pendingPhoto && <Notice tone="warning" title={t('Photo not yet confirmed saved')} message={t('It is kept on this phone. Check the saved list first, then retry the same upload if it is missing.')}>
+        <Image source={{ uri: pendingPhoto.uri }} style={{ height: 90, width: 120, borderRadius: radius.sm, marginTop: 6 }} accessibilityLabel={t('Unsaved photo')} />
         <View style={{ gap: 8, marginTop: 8 }}>
-          <Button compact title="Check saved photo" secondary disabled={Boolean(busy)} onPress={() => void run('Checking photo…', async () => { const result = await evidence.refetch(); if (result.data?.evidence.some(photo => photo.upload_id === pendingPhoto.uploadId)) setPendingPhoto(null); else throw new Error('This photo is not in the saved list. You may retry the same upload.'); }, 'photos')} />
-          <Button compact title="Retry same photo upload" secondary disabled={frozen} onPress={() => void run('Retrying photo…', () => upload(pendingPhoto), 'photos')} />
-          <Button compact title="Remove this photo" variant="ghost" disabled={frozen} onPress={() => setPendingPhoto(null)} />
+          <Button compact title={t('Check saved photo')} secondary disabled={Boolean(busy)} onPress={() => void run(t('Checking photo…'), async () => { const result = await evidence.refetch(); if (result.data?.evidence.some(photo => photo.upload_id === pendingPhoto.uploadId)) setPendingPhoto(null); else throw new Error(t('This photo is not in the saved list. You may retry the same upload.')); }, 'photos')} />
+          <Button compact title={t('Retry same photo upload')} secondary disabled={frozen} onPress={() => void run(t('Retrying photo…'), () => upload(pendingPhoto), 'photos')} />
+          <Button compact title={t('Remove this photo')} variant="ghost" disabled={frozen} onPress={() => setPendingPhoto(null)} />
         </View>
       </Notice>}
     </Card>
 
-    {trackingRequired && <Card {...place_('tag')}><StepTitle number={++step} title="Tracking tag" done={Boolean(tag.trim())} />
-      <AppText tone="muted">This load requires live tracking. The server verifies the tag before pickup; it cannot be skipped here.</AppText>
-      <TextField label="Tracking tag code" value={tag} onChangeText={setTag} editable={!frozen} autoCapitalize="characters" maxLength={40} />
+    {trackingRequired && <Card {...place_('tag')}><StepTitle number={++step} title={t('Tracking tag')} done={Boolean(tag.trim())} />
+      <AppText tone="muted">{t('This load requires live tracking. The server verifies the tag before pickup; it cannot be skipped here.')}</AppText>
+      <TextField label={t('Tracking tag code')} value={tag} onChangeText={setTag} editable={!frozen} autoCapitalize="characters" maxLength={40} />
     </Card>}
 
-    {phase === 'delivery' && <Card {...place_('receipt')}><StepTitle number={++step} title="Delivery receipt" done={requirements.find(item => item.key === 'receipt')?.met} />
-      <Checkbox label="Receiver unavailable to sign" checked={unavailable} disabled={frozen} onPress={() => { setUnavailable(!unavailable); setSignature(null); setReceiver(''); }} />
-      {unavailable ? <TextField label="Why is the receiver unavailable?" accessibilityLabel="Receiver unavailable reason" value={reason} onChangeText={setReason} editable={!frozen}
-        placeholder="e.g. Dealership closed; keys left in lockbox per dispatch" multiline maxLength={500} hint={`${reason.trim().length}/500 · at least 5 characters`} /> : <>
-        <TextField label="Receiver name" value={receiver} onChangeText={setReceiver} editable={!frozen} maxLength={150} autoCapitalize="words" autoComplete="name" />
+    {phase === 'delivery' && <Card {...place_('receipt')}><StepTitle number={++step} title={t('Delivery receipt')} done={requirements.find(item => item.key === 'receipt')?.met} />
+      <Checkbox label={t('Receiver unavailable to sign')} checked={unavailable} disabled={frozen} onPress={() => { setUnavailable(!unavailable); setSignature(null); setReceiver(''); }} />
+      {unavailable ? <TextField label={t('Why is the receiver unavailable?')} accessibilityLabel={t('Receiver unavailable reason')} value={reason} onChangeText={setReason} editable={!frozen}
+        placeholder={t('e.g. Dealership closed; keys left in lockbox per dispatch')} multiline maxLength={500} hint={t('{0}/500 · at least 5 characters', [reason.trim().length])} /> : <>
+        <TextField label={t('Receiver name')} value={receiver} onChangeText={setReceiver} editable={!frozen} maxLength={150} autoCapitalize="words" autoComplete="name" />
         {signature ? <View style={{ gap: 10 }}>
-          <Image source={{ uri: signature }} style={{ height: 120, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, backgroundColor: '#fff' }} resizeMode="contain" accessibilityLabel="Captured receiver signature" />
-          <Notice message="Signature ready to submit" />
-          <Button compact title="Clear and sign again" variant="ghost" icon="refresh" disabled={frozen} onPress={() => setSignature(null)} />
+          <Image source={{ uri: signature }} style={{ height: 120, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, backgroundColor: '#fff' }} resizeMode="contain" accessibilityLabel={t('Captured receiver signature')} />
+          <Notice message={t('Signature ready to submit')} />
+          <Button compact title={t('Clear and sign again')} variant="ghost" icon="refresh" disabled={frozen} onPress={() => setSignature(null)} />
         </View> : <SignaturePad onChange={setSignature} disabled={frozen || !parked} />}
-        {!parked && !signature && <AppText tone="caption">Confirm you are parked before collecting the signature.</AppText>}
+        {!parked && !signature && <AppText tone="caption">{t('Confirm you are parked before collecting the signature.')}</AppText>}
       </>}
     </Card>}
 
-    <Card {...place_('review')}><StepTitle number={++step} title="Review and confirm" done={ready} />
-      <View style={{ gap: 2 }} accessibilityLabel="Report checklist">
+    <Card {...place_('review')}><StepTitle number={++step} title={t('Review and confirm')} done={ready} />
+      <View style={{ gap: 2 }} accessibilityLabel={t('Report checklist')}>
         {requirements.map(item => {
           const target = sectionFor[item.key];
           const line = <>
             <Ionicons name={item.met ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={item.met ? colors.brand : colors.subtle} accessible={false} />
             <AppText style={{ flex: 1, color: item.met ? colors.ink : colors.muted }}>{item.label}</AppText>
-            {!item.met && target && <AppText style={{ color: colors.deep, fontWeight: '600' }}>Go to step</AppText>}
+            {!item.met && target && <AppText style={{ color: colors.deep, fontWeight: '600' }}>{t('Go to step')}</AppText>}
           </>;
           // An unfinished line is a button that scrolls to the step that completes it.
-          return !item.met && target ? <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={`${item.label}: not done. Go to this step`} onPress={() => goTo(target)}
+          return !item.met && target ? <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={t('{0}: not done. Go to this step', [item.label])} onPress={() => goTo(target)}
             style={({ pressed }) => [styles.row, { minHeight: 44 }, pressed && { opacity: 0.6 }]}>{line}</Pressable>
             : <View key={item.key} style={[styles.row, { minHeight: 32 }]}>{line}</View>;
         })}
       </View>
       {status('review')}
-      {error && errorAt !== 'review' && <Notice error message="There is a problem in a step above. Scroll up to see it." />}
-      {needsRefresh && <Button title="Refresh stop before retrying" secondary icon="refresh" busy={Boolean(busy)} onPress={() => void run('Refreshing stop…', async () => { const result = await detail.refetch(); await evidence.refetch(); if (result.isSuccess) { setNeedsRefresh(false); setPendingCompletion(null); } })} />}
-      {uncertain && <Notice tone="warning" title="Waiting for server confirmation" message="A confirmation was sent but its result is unknown. Check the receipt first; retrying sends the identical report, so it cannot be recorded twice.">
+      {error && errorAt !== 'review' && <Notice error message={t('There is a problem in a step above. Scroll up to see it.')} />}
+      {needsRefresh && <Button title={t('Refresh stop before retrying')} secondary icon="refresh" busy={Boolean(busy)} onPress={() => void run(t('Refreshing stop…'), async () => { const result = await detail.refetch(); await evidence.refetch(); if (result.isSuccess) { setNeedsRefresh(false); setPendingCompletion(null); } })} />}
+      {uncertain && <Notice tone="warning" title={t('Waiting for server confirmation')} message={t('A confirmation was sent but its result is unknown. Check the receipt first; retrying sends the identical report, so it cannot be recorded twice.')}>
         <View style={{ gap: 8, marginTop: 8 }}>
-          <Button compact title="Check confirmation receipt" secondary disabled={Boolean(busy)} onPress={() => void checkReceipt(pendingCompletion)} />
-          <Button compact title="Retry same confirmation" secondary disabled={Boolean(busy) || !pendingCompletion} onPress={() => void run('Retrying confirmation…', async () => { if (pendingCompletion) await sendCompletion(pendingCompletion); })} />
+          <Button compact title={t('Check confirmation receipt')} secondary disabled={Boolean(busy)} onPress={() => void checkReceipt(pendingCompletion)} />
+          <Button compact title={t('Retry same confirmation')} secondary disabled={Boolean(busy) || !pendingCompletion} onPress={() => void run(t('Retrying confirmation…'), async () => { if (pendingCompletion) await sendCompletion(pendingCompletion); })} />
         </View>
       </Notice>}
-      <Button title={phase === 'pickup' ? 'Confirm pickup' : 'Confirm delivery'} icon="checkmark-done" busy={Boolean(busy) && busy !== 'Loading photo…'}
+      <Button title={phase === 'pickup' ? t('Confirm pickup') : t('Confirm delivery')} icon="checkmark-done" busy={Boolean(busy) && busy !== 'Loading photo…'}
         disabled={frozen || !parked || Boolean(pendingPhoto) || detail.isFetching || (!session?.demo && evidence.isError)} onPress={submit} />
-      {!ready && <AppText tone="caption">Tap an unfinished line above to go to that step.</AppText>}
+      {!ready && <AppText tone="caption">{t('Tap an unfinished line above to go to that step.')}</AppText>}
     </Card>
   </ScrollView>;
 }

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 
+import { language, t } from '../../../i18n';
 type Icon = ComponentProps<typeof Ionicons>['name'];
 function icon(on: Icon, off: Icon) {
   return function TabIcon({ focused }: { focused: boolean }) {
@@ -23,17 +24,18 @@ export default function TabLayout() {
   return <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: colors.deep, tabBarInactiveTintColor: colors.subtle,
     // Item = 5px padding + 24px icon + 16px label + 5px padding. Earlier fixed heights left ~6px for labels, clipping them.
     tabBarStyle: { backgroundColor: '#fff', borderTopColor: colors.border, height: 62 + insets.bottom, paddingTop: 4, paddingBottom: 4 + insets.bottom },
-    tabBarLabelStyle: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+    // French tab names are longer (Chargements, Soumissions): one point smaller so they fit five across.
+    tabBarLabelStyle: { fontSize: language() === 'fr' ? 11 : 12, lineHeight: 16, fontWeight: '600' },
   }}>
-    <Tabs.Screen name="overview" options={{ title: 'Today', tabBarIcon: icon('today', 'today-outline') }} />
-    <Tabs.Screen name="loads" options={{ title: 'Loads', href: carrierOnly, tabBarIcon: icon('car', 'car-outline') }} />
+    <Tabs.Screen name="overview" options={{ title: t('Today'), tabBarIcon: icon('today', 'today-outline') }} />
+    <Tabs.Screen name="loads" options={{ title: t('Loads'), href: carrierOnly, tabBarIcon: icon('car', 'car-outline') }} />
     {/* The map mounts only when opened (lazy tabs), so map tiles never load in the background. */}
-    <Tabs.Screen name="map" options={{ title: 'Map', href: carrierOnly, tabBarIcon: icon('map', 'map-outline') }} />
-    <Tabs.Screen name="requests" options={{ title: 'Requests', href: carrierOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
-    <Tabs.Screen name="orders" options={{ title: 'Orders', href: customerOnly, tabBarIcon: icon('car', 'car-outline') }} />
-    <Tabs.Screen name="quotes" options={{ title: 'Quotes', href: customerOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
-    <Tabs.Screen name="board" options={{ title: 'Orders', href: staffOnly, tabBarIcon: icon('clipboard', 'clipboard-outline') }} />
-    <Tabs.Screen name="carriers" options={{ title: 'Carriers', href: staffOnly, tabBarIcon: icon('people', 'people-outline') }} />
-    <Tabs.Screen name="account" options={{ title: 'More', tabBarIcon: icon('menu', 'menu-outline') }} />
+    <Tabs.Screen name="map" options={{ title: t('Map'), href: carrierOnly, tabBarIcon: icon('map', 'map-outline') }} />
+    <Tabs.Screen name="requests" options={{ title: t('Requests'), href: carrierOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
+    <Tabs.Screen name="orders" options={{ title: t('Orders'), href: customerOnly, tabBarIcon: icon('car', 'car-outline') }} />
+    <Tabs.Screen name="quotes" options={{ title: t('Quotes'), href: customerOnly, tabBarIcon: icon('pricetag', 'pricetag-outline') }} />
+    <Tabs.Screen name="board" options={{ title: t('Orders'), href: staffOnly, tabBarIcon: icon('clipboard', 'clipboard-outline') }} />
+    <Tabs.Screen name="carriers" options={{ title: t('Carriers'), href: staffOnly, tabBarIcon: icon('people', 'people-outline') }} />
+    <Tabs.Screen name="account" options={{ title: t('More'), tabBarIcon: icon('menu', 'menu-outline') }} />
   </Tabs>;
 }

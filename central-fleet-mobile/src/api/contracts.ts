@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 export type AccountType = 'carrier' | 'customer' | 'admin';
 export type Tokens = {
   ok: true;
@@ -45,9 +46,9 @@ export type LoadDetail = {
 };
 export type EvidencePhoto = { id: number; phase: 'pickup' | 'delivery'; category: 'dash' | 'damage' | 'other'; upload_id: string; mime: string; size: number };
 export const statusLabel = (status: string) => ({
-  carrier_pending_acceptance: 'Awaiting acceptance', dispatched: 'Ready for pickup',
-  in_transit: 'In transit', delivered: 'Delivered', needs_carrier: 'Needs carrier',
-  confirmed: 'Confirmed', on_hold: 'On hold', cancelled: 'Cancelled',
+  carrier_pending_acceptance: t('Awaiting acceptance'), dispatched: t('Ready for pickup'),
+  in_transit: t('In transit'), delivered: t('Delivered'), needs_carrier: t('Needs carrier'),
+  confirmed: t('Confirmed'), on_hold: t('On hold'), cancelled: t('Cancelled'),
 }[status] ?? status.replaceAll('_', ' '));
 // Pending acceptance needs the carrier; finished loads are neutral, not warnings.
 export const statusTone = (status: string): 'success' | 'info' | 'warning' | 'danger' | 'neutral' => ({

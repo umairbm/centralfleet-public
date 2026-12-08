@@ -19,6 +19,7 @@ import {
 import { moneyCad, quoteTotal, type CustomerQuote } from '../../api/customer';
 import { localToday } from '../../lib/format';
 
+import { t, tn } from '../../i18n';
 type Section = 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates';
 type InquiryResult = { inquiry_id: string; quote_id: string | null; customer_approval_required: boolean };
 type Outcome = { quoteId: string | null; booked: boolean; priceChanged: boolean; releaseFailed: boolean; acceptError: string | null };
@@ -69,7 +70,7 @@ export default function Book() {
         const file = vehicle.release === 'attach' ? releases[vehicle.key] : undefined;
         if (!file) continue;
         const data = new FormData(); data.append('document_type', 'vehicle_release'); data.append('vehicle_vin', sanitizeVin(vehicle.vin)); appendFile(data, 'file', file);
-        try { await api.upload(`/api/portal/quotes/${encodeURIComponent(quoteId)}/documents`, data, 'The release form is already uploading.'); }
+        try { await api.upload(`/api/portal/quotes/${encodeURIComponent(quoteId)}/documents`, data, t('The release form is already uploading.')); }
         catch { releaseFailed = true; } // Never reported as a failed booking: the request exists, resubmitting would duplicate it.
       }
       if (bookAt != null && quoteId && created.customer_approval_required) {
@@ -93,7 +94,7 @@ export default function Book() {
   async function checkPrice() {
     const counts = typeCounts(form.vehicles);
     if (!form.pickup.city.trim() || !form.delivery.city.trim() || counts.size === 0 || form.vehicles.some(v => !v.type)) {
-      setPriceError('Enter both cities and every vehicle type first.'); return;
+      setPriceError(t('Enter both cities and every vehicle type first.')); return;
     }
     setPricing(true); setPriceError(null);
     const key = priceKey; const answers = new Map<string, { route_found: boolean; customer_rate?: number | null }>();
@@ -115,7 +116,7 @@ export default function Book() {
     try {
       const picked = await pickFile(RELEASE_TYPES);
       if (!picked) return;
-      if (picked.size != null && picked.size > RELEASE_MAX_BYTES) throw new Error('The release form must be 10 MB or smaller.');
+      if (picked.size != null && picked.size > RELEASE_MAX_BYTES) throw new Error(t('The release form must be 10 MB or smaller.'));
       setReleases(current => ({ ...current, [key]: picked })); setVehicle(key, { release: 'attach', releaseFileName: picked.name });
     } catch (e) { setFileError(key, errorMessage(e)); }
   }
@@ -144,74 +145,74 @@ export default function Book() {
     if (result) setOutcome(result);
   }
 
-  if (session?.accountType !== 'customer') return <View style={styles.page}><Notice tone="info" message="Requesting transport is available to customer accounts." /></View>;
+  if (session?.accountType !== 'customer') return <View style={styles.page}><Notice tone="info" message={t('Requesting transport is available to customer accounts.')} /></View>;
   if (outcome) return <Done outcome={outcome} demo={submit.demo} />;
   if (home.isPending) return <ScrollView contentContainerStyle={styles.page}><CardSkeleton /><CardSkeleton /></ScrollView>;
 
   const vehiclesFull = form.vehicles.length >= MAX_PHONE_VEHICLES;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
     <ScrollView ref={scroll} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      {!online && <Notice tone="warning" message="You are offline. You can fill in the form; reconnect before sending it." />}
-      <AppText tone="muted">Tell us what to move and where. If we already have a price for this route you can book right away; otherwise our team sends you a quote.</AppText>
+      {!online && <Notice tone="warning" message={t('You are offline. You can fill in the form; reconnect before sending it.')} />}
+      <AppText tone="muted">{t('Tell us what to move and where. If we already have a price for this route you can book right away; otherwise our team sends you a quote.')}</AppText>
 
       {orgs.length > 1 && <View {...at('dealership')} style={{ gap: 8 }}>
-        <SectionHeader title="Dealership" />
+        <SectionHeader title={t('Dealership')} />
         <FilterChips options={orgs.map(org => ({ value: org.id, label: org.company_name }))} value={organizationId}
           onChange={value => { update({ organizationId: value }); setForm(current => ({ ...current, pickup: current.pickup.savedLocationId ? emptyStop() : current.pickup, delivery: current.delivery.savedLocationId ? emptyStop() : current.delivery })); }} />
       </View>}
 
-      <View {...at('pickup')}><StopFields title="Pickup" number={1} stop={form.pickup} attempted={attempted} locations={locations.data ?? []} onChange={patch => setStop('pickup', patch)} /></View>
-      <View {...at('delivery')}><StopFields title="Delivery" number={2} stop={form.delivery} attempted={attempted} locations={locations.data ?? []} onChange={patch => setStop('delivery', patch)} /></View>
+      <View {...at('pickup')}><StopFields title={t('Pickup')} number={1} stop={form.pickup} attempted={attempted} locations={locations.data ?? []} onChange={patch => setStop('pickup', patch)} /></View>
+      <View {...at('delivery')}><StopFields title={t('Delivery')} number={2} stop={form.delivery} attempted={attempted} locations={locations.data ?? []} onChange={patch => setStop('delivery', patch)} /></View>
 
       <View {...at('vehicles')} style={{ gap: 12 }}>
-        <StepTitle number={3} title={`Vehicles (${form.vehicles.length})`} done={form.vehicles.every(v => !Object.keys(vehicleErrors(v)).length && releaseDone(v))} />
-        <AppText tone="muted">The lot may ask the driver for a release form. For each vehicle, attach it or tell us it is not needed.</AppText>
+        <StepTitle number={3} title={t('Vehicles ({0})', [form.vehicles.length])} done={form.vehicles.every(v => !Object.keys(vehicleErrors(v)).length && releaseDone(v))} />
+        <AppText tone="muted">{t('The lot may ask the driver for a release form. For each vehicle, attach it or tell us it is not needed.')}</AppText>
         {form.vehicles.map((vehicle, index) => <VehicleFields key={vehicle.key} index={index} vehicle={vehicle} attempted={attempted}
           onChange={patch => setVehicle(vehicle.key, patch)} onRemove={form.vehicles.length > 1 ? () => update({ vehicles: form.vehicles.filter(v => v.key !== vehicle.key) }) : undefined}
           release={releases[vehicle.key] ?? null} fileError={fileErrors[vehicle.key] ?? null}
           onReleaseOption={value => chooseReleaseOption(vehicle.key, value)} onChooseRelease={() => void chooseRelease(vehicle.key)}
           onReleaseForAll={form.vehicles.length > 1 && releases[vehicle.key] ? () => releaseForAll(vehicle.key) : undefined} />)}
-        <Button title="Add another vehicle" icon="add-outline" secondary disabled={vehiclesFull} onPress={() => update({ vehicles: [...form.vehicles, emptyVehicle()] })} />
-        {vehiclesFull && <AppText tone="caption">Up to {MAX_PHONE_VEHICLES} vehicles per request on the phone. For more, send a second request or use the web portal.</AppText>}
+        <Button title={t('Add another vehicle')} icon="add-outline" secondary disabled={vehiclesFull} onPress={() => update({ vehicles: [...form.vehicles, emptyVehicle()] })} />
+        {vehiclesFull && <AppText tone="caption">{t('Up to {0} vehicles per request on the phone. For more, send a second request or use the web portal.', [MAX_PHONE_VEHICLES])}</AppText>}
       </View>
 
       <View {...at('dates')} style={{ gap: 12 }}>
-        <StepTitle number={4} title="Dates (optional)" done={!dates.pickup && !dates.delivery} />
+        <StepTitle number={4} title={t('Dates (optional)')} done={!dates.pickup && !dates.delivery} />
         <Card style={{ gap: 12 }}>
-          <DateField label="Pickup from" value={form.pickupDate} minimumDate={today} onChange={value => update({ pickupDate: value, deliveryDate: form.deliveryDate && form.deliveryDate < value ? '' : form.deliveryDate })} />
-          <DateField label="Delivery by" value={form.deliveryDate} minimumDate={form.pickupDate || today} onChange={value => update({ deliveryDate: value })} />
-          {Boolean(form.pickupDate || form.deliveryDate) && <Button compact variant="ghost" title="Clear dates" onPress={() => update({ pickupDate: '', deliveryDate: '' })} />}
+          <DateField label={t('Pickup from')} value={form.pickupDate} minimumDate={today} onChange={value => update({ pickupDate: value, deliveryDate: form.deliveryDate && form.deliveryDate < value ? '' : form.deliveryDate })} />
+          <DateField label={t('Delivery by')} value={form.deliveryDate} minimumDate={form.pickupDate || today} onChange={value => update({ deliveryDate: value })} />
+          {Boolean(form.pickupDate || form.deliveryDate) && <Button compact variant="ghost" title={t('Clear dates')} onPress={() => update({ pickupDate: '', deliveryDate: '' })} />}
           {attempted && Boolean(dates.pickup || dates.delivery) && <Notice error message={(dates.pickup ?? dates.delivery)!} />}
         </Card>
       </View>
 
-      <SectionHeader title="Price" />
+      <SectionHeader title={t('Price')} />
       <Card style={{ gap: 10 }}>
         {currentPreview?.kind === 'priced' ? <>
           <AppText tone="title">{moneyCad(currentPreview.total)}</AppText>
-          <AppText tone="muted">Our price for {form.pickup.city.trim()} → {form.delivery.city.trim()}, {form.vehicles.length} vehicle{form.vehicles.length === 1 ? '' : 's'}, before tax. Booking at this price creates your order.</AppText>
+          <AppText tone="muted">{tn(form.vehicles.length, 'Our price for {1} → {2}, {0} vehicle, before tax. Booking at this price creates your order.', 'Our price for {1} → {2}, {0} vehicles, before tax. Booking at this price creates your order.', [form.pickup.city.trim(), form.delivery.city.trim()])}</AppText>
         </> : currentPreview ? <AppText tone="muted">{currentPreview.kind === 'unpriced'
-          ? 'We run this route but need to confirm the price. Send the request and our team will send you a quote, usually the same business day.'
-          : 'This is a new route for us. Send the request and our team will find a carrier and send you a quote.'}</AppText>
-          : <AppText tone="muted">Check whether we already have a price for this route. Nothing is sent to our team until you tap Send.</AppText>}
+          ? t('We run this route but need to confirm the price. Send the request and our team will send you a quote, usually the same business day.')
+          : t('This is a new route for us. Send the request and our team will find a carrier and send you a quote.')}</AppText>
+          : <AppText tone="muted">{t('Check whether we already have a price for this route. Nothing is sent to our team until you tap Send.')}</AppText>}
         {priceError && <Notice error message={priceError} />}
-        <Button title={currentPreview ? 'Check price again' : 'Check price'} secondary icon="pricetag-outline" busy={pricing} disabled={pricing || !online} onPress={() => void checkPrice()} />
+        <Button title={currentPreview ? t('Check price again') : t('Check price')} secondary icon="pricetag-outline" busy={pricing} disabled={pricing || !online} onPress={() => void checkPrice()} />
       </Card>
 
-      {attempted && problems.length > 0 && <Notice tone="warning" title="Almost there" message="Tap an item to go to it.">
+      {attempted && problems.length > 0 && <Notice tone="warning" title={t('Almost there')} message={t('Tap an item to go to it.')}>
         {problems.map((problem, index) => <Button key={index} compact variant="ghost" title={problem.message} onPress={() => goTo(problem.section)} />)}
       </Notice>}
-      {form.vehicles.length > 1 && <AppText tone="caption">Release forms: {[counts.attached && `${counts.attached} attached`, counts.notRequired && `${counts.notRequired} not required`,
-        counts.missing && `${counts.missing} still to choose`].filter(Boolean).join(' · ')}</AppText>}
-      {submit.error && <Notice error message={submit.unknown ? `${submit.error} Open Quotes and check for your request before sending it again.` : submit.error} />}
-      {submit.unknown ? <Button title="Open my quotes" secondary onPress={() => router.replace({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'active' } })} />
-        : <Button title={priced != null ? `Book for ${moneyCad(priced)}` : 'Send request'} icon="send-outline" busy={submit.pending} disabled={submit.pending || !online} onPress={review} />}
+      {form.vehicles.length > 1 && <AppText tone="caption">{t('Release forms: {0}', [[counts.attached && t('{0} attached', [counts.attached]), counts.notRequired && t('{0} not required', [counts.notRequired]),
+        counts.missing && t('{0} still to choose', [counts.missing])].filter(Boolean).join(' · ')])}</AppText>}
+      {submit.error && <Notice error message={submit.unknown ? t('{0} Open Quotes and check for your request before sending it again.', [submit.error]) : submit.error} />}
+      {submit.unknown ? <Button title={t('Open my quotes')} secondary onPress={() => router.replace({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'active' } })} />
+        : <Button title={priced != null ? t('Book for {0}', [moneyCad(priced)]) : t('Send request')} icon="send-outline" busy={submit.pending} disabled={submit.pending || !online} onPress={review} />}
 
-      <ConfirmDialog visible={confirming} busy={submit.pending} title={priced != null ? 'Book this transport?' : 'Send this request?'}
-        confirmLabel={priced != null ? 'Book now' : 'Send request'}
+      <ConfirmDialog visible={confirming} busy={submit.pending} title={priced != null ? t('Book this transport?') : t('Send this request?')}
+        confirmLabel={priced != null ? t('Book now') : t('Send request')}
         message={priced != null
-          ? `You agree to ${moneyCad(priced)} before tax for ${form.vehicles.length} vehicle${form.vehicles.length === 1 ? '' : 's'}, ${form.pickup.city.trim()} → ${form.delivery.city.trim()}. Your order is created right away.`
-          : `Our team prices ${form.vehicles.length} vehicle${form.vehicles.length === 1 ? '' : 's'}, ${form.pickup.city.trim()} → ${form.delivery.city.trim()}, and sends you a quote to accept.`}
+          ? tn(form.vehicles.length, 'You agree to {1} before tax for {0} vehicle, {2} → {3}. Your order is created right away.', 'You agree to {1} before tax for {0} vehicles, {2} → {3}. Your order is created right away.', [moneyCad(priced), form.pickup.city.trim(), form.delivery.city.trim()])
+          : tn(form.vehicles.length, 'Our team prices {0} vehicle, {1} → {2}, and sends you a quote to accept.', 'Our team prices {0} vehicles, {1} → {2}, and sends you a quote to accept.', [form.pickup.city.trim(), form.delivery.city.trim()])}
         onCancel={() => setConfirming(false)} onConfirm={() => void send()} />
     </ScrollView>
   </KeyboardAvoidingView>;
@@ -224,22 +225,22 @@ function StopFields({ title, number, stop, attempted, locations, onChange }: {
   return <View style={{ gap: 12 }}>
     <StepTitle number={number} title={title} done={!Object.keys(stopErrors(stop)).length} />
     {locations.length > 0 && <>
-      <AppText tone="caption">Saved addresses</AppText>
+      <AppText tone="caption">{t('Saved addresses')}</AppText>
       <FilterChips options={locations.slice(0, 12).map(location => ({ value: location.id, label: location.name }))} value={stop.savedLocationId ?? ''}
         onChange={id => { const location = locations.find(item => item.id === id); if (location) onChange(stopFromLocation(location)); }} />
     </>}
     <Card style={{ gap: 12 }}>
-      <TextField label="Street address" value={stop.address} onChangeText={address => onChange({ address })} error={errors.address} maxLength={300} autoComplete="street-address" />
+      <TextField label={t('Street address')} value={stop.address} onChangeText={address => onChange({ address })} error={errors.address} maxLength={300} autoComplete="street-address" />
       <View style={[styles.row, { gap: 10, alignItems: 'flex-start' }]}>
-        <View style={{ flex: 2 }}><TextField label="City" value={stop.city} onChangeText={city => onChange({ city })} error={errors.city} maxLength={100} /></View>
-        <View style={{ flex: 1 }}><TextField label="Postal code" value={stop.postalCode} autoCapitalize="characters" maxLength={7}
+        <View style={{ flex: 2 }}><TextField label={t('City')} value={stop.city} onChangeText={city => onChange({ city })} error={errors.city} maxLength={100} /></View>
+        <View style={{ flex: 1 }}><TextField label={t('Postal code')} value={stop.postalCode} autoCapitalize="characters" maxLength={7}
           onChangeText={postalCode => onChange({ postalCode })} onBlur={() => onChange({ postalCode: normalizePostalCode(stop.postalCode) })} error={errors.postalCode} /></View>
       </View>
-      <AppText tone="caption">Province</AppText>
+      <AppText tone="caption">{t('Province')}</AppText>
       <FilterChips options={PROVINCES.map(p => ({ value: p, label: p }))} value={stop.province} onChange={province => onChange({ province })} />
-      <TextField label="Contact name" value={stop.contactName} onChangeText={contactName => onChange({ contactName })} error={errors.contactName} maxLength={150} />
-      <TextField label="Contact phone" value={stop.contactPhone} keyboardType="phone-pad" onChangeText={value => onChange({ contactPhone: phoneDigits(value) })} error={errors.contactPhone} maxLength={11} />
-      <TextField label="Notes for the driver (optional)" value={stop.notes} onChangeText={notes => onChange({ notes })} maxLength={2000} multiline placeholder="Gate code, hours, who has the keys" />
+      <TextField label={t('Contact name')} value={stop.contactName} onChangeText={contactName => onChange({ contactName })} error={errors.contactName} maxLength={150} />
+      <TextField label={t('Contact phone')} value={stop.contactPhone} keyboardType="phone-pad" onChangeText={value => onChange({ contactPhone: phoneDigits(value) })} error={errors.contactPhone} maxLength={11} />
+      <TextField label={t('Notes for the driver (optional)')} value={stop.notes} onChangeText={notes => onChange({ notes })} maxLength={2000} multiline placeholder={t('Gate code, hours, who has the keys')} />
     </Card>
   </View>;
 }
@@ -252,48 +253,48 @@ function VehicleFields({ index, vehicle, attempted, onChange, onRemove, release,
   const errors = attempted ? vehicleErrors(vehicle) : {};
   const vin = sanitizeVin(vehicle.vin);
   async function decode() {
-    if (session?.demo && vin.length === 17) { setNote('Demo preview: VIN look-up works when you sign in. Enter the details below.'); return; }
+    if (session?.demo && vin.length === 17) { setNote(t('Demo preview: VIN look-up works when you sign in. Enter the details below.')); return; }
     if (!api || vin.length !== 17 || decoding) return;
     setDecoding(true); setNote(null);
     try {
       const found = await api.get<{ year: string | null; make: string | null; model: string | null; vehicle_type: string | null }>('/api/portal/vin/decode?vin=' + vin);
       const type = typeFromDecode(found.vehicle_type);
       onChange({ year: found.year || vehicle.year, make: found.make || vehicle.make, model: found.model || vehicle.model, ...(type ? { type } : {}) });
-      setNote(found.make ? 'Filled in from the VIN. Check the details.' : 'No details found for this VIN. Enter them below.');
-    } catch { setNote('Could not look up this VIN. Enter the details below.'); } finally { setDecoding(false); }
+      setNote(found.make ? t('Filled in from the VIN. Check the details.') : t('No details found for this VIN. Enter them below.'));
+    } catch { setNote(t('Could not look up this VIN. Enter the details below.')); } finally { setDecoding(false); }
   }
   return <Card style={{ gap: 12 }}>
     <View style={[styles.row, { justifyContent: 'space-between' }]}>
-      <AppText tone="label">Vehicle {index + 1}</AppText>
-      {onRemove && <IconButton icon="trash-outline" label={`Remove vehicle ${index + 1}`} onPress={onRemove} color={colors.danger} />}
+      <AppText tone="label">{t('Vehicle {0}', [index + 1])}</AppText>
+      {onRemove && <IconButton icon="trash-outline" label={t('Remove vehicle {0}', [index + 1])} onPress={onRemove} color={colors.danger} />}
     </View>
     <View style={[styles.row, { gap: 10, alignItems: 'flex-end' }]}>
-      <View style={{ flex: 1 }}><TextField label="VIN" value={vehicle.vin} autoCapitalize="characters" autoCorrect={false} maxLength={17}
+      <View style={{ flex: 1 }}><TextField label={t('VIN')} value={vehicle.vin} autoCapitalize="characters" autoCorrect={false} maxLength={17}
         onChangeText={value => onChange({ vin: sanitizeVin(value) })} error={errors.vin} hint={vin.length ? `${vin.length}/17` : undefined} /></View>
-      <Button compact secondary title="Look up" icon="search-outline" busy={decoding} disabled={vin.length !== 17 || decoding} onPress={() => void decode()} />
+      <Button compact secondary title={t('Look up')} icon="search-outline" busy={decoding} disabled={vin.length !== 17 || decoding} onPress={() => void decode()} />
     </View>
     {note && <AppText tone="caption">{note}</AppText>}
     <View style={[styles.row, { gap: 10, alignItems: 'flex-start' }]}>
-      <View style={{ flex: 1 }}><TextField label="Year" value={vehicle.year} keyboardType="number-pad" maxLength={4} onChangeText={year => onChange({ year: year.replace(/\D/g, '') })} error={errors.year} /></View>
-      <View style={{ flex: 2 }}><TextField label="Make" value={vehicle.make} maxLength={50} onChangeText={make => onChange({ make })} error={errors.make} /></View>
+      <View style={{ flex: 1 }}><TextField label={t('Year')} value={vehicle.year} keyboardType="number-pad" maxLength={4} onChangeText={year => onChange({ year: year.replace(/\D/g, '') })} error={errors.year} /></View>
+      <View style={{ flex: 2 }}><TextField label={t('Make')} value={vehicle.make} maxLength={50} onChangeText={make => onChange({ make })} error={errors.make} /></View>
     </View>
     <View style={[styles.row, { gap: 10, alignItems: 'flex-start' }]}>
-      <View style={{ flex: 2 }}><TextField label="Model" value={vehicle.model} maxLength={100} onChangeText={model => onChange({ model })} error={errors.model} /></View>
-      <View style={{ flex: 1 }}><TextField label="Colour (optional)" value={vehicle.color} maxLength={50} onChangeText={color => onChange({ color })} /></View>
+      <View style={{ flex: 2 }}><TextField label={t('Model')} value={vehicle.model} maxLength={100} onChangeText={model => onChange({ model })} error={errors.model} /></View>
+      <View style={{ flex: 1 }}><TextField label={t('Colour (optional)')} value={vehicle.color} maxLength={50} onChangeText={color => onChange({ color })} /></View>
     </View>
-    <AppText tone="caption">Vehicle type{errors.type ? ' · required' : ''}</AppText>
+    <AppText tone="caption">{errors.type ? t('Vehicle type · required') : t('Vehicle type')}</AppText>
     <FilterChips<VehicleType | ''> options={VEHICLE_TYPES.map(item => ({ value: item.value, label: item.label }))} value={vehicle.type} onChange={type => onChange({ type })} />
     {errors.type && <AppText style={{ color: colors.danger, fontSize: 13 }}>{errors.type}</AppText>}
-    <Segmented<VehicleForm['condition']> label="Does it run and drive?" value={vehicle.condition} onChange={condition => onChange({ condition })}
-      options={[{ value: 'running', label: 'Runs and drives' }, { value: 'non_running', label: 'Does not run' }]} />
-    <AppText tone="caption">Release form for this vehicle</AppText>
-    <Segmented<Exclude<ReleaseChoice, null>> label="Release form" value={vehicle.release ?? ('' as never)} onChange={onReleaseOption}
-      options={[{ value: 'attach', label: 'Attach form' }, { value: 'not_required', label: 'Not required' }]} />
-    {vehicle.release === 'attach' && <Button title={release ? `Replace: ${release.name}` : 'Choose PDF or photo'} secondary icon="attach-outline" onPress={onChooseRelease} />}
+    <Segmented<VehicleForm['condition']> label={t('Does it run and drive?')} value={vehicle.condition} onChange={condition => onChange({ condition })}
+      options={[{ value: 'running', label: t('Runs and drives') }, { value: 'non_running', label: t('Does not run') }]} />
+    <AppText tone="caption">{t('Release form for this vehicle')}</AppText>
+    <Segmented<Exclude<ReleaseChoice, null>> label={t('Release form')} value={vehicle.release ?? ('' as never)} onChange={onReleaseOption}
+      options={[{ value: 'attach', label: t('Attach form') }, { value: 'not_required', label: t('Not required') }]} />
+    {vehicle.release === 'attach' && <Button title={release ? t('Replace: {0}', [release.name]) : t('Choose PDF or photo')} secondary icon="attach-outline" onPress={onChooseRelease} />}
     {vehicle.release === 'attach' && release && <AppText tone="caption">{release.name}{release.size ? ` · ${fileSize(release.size)}` : ''}</AppText>}
-    {vehicle.release === 'attach' && onReleaseForAll && <Button compact variant="ghost" icon="copy-outline" title="Use this form for every vehicle" onPress={onReleaseForAll} />}
+    {vehicle.release === 'attach' && onReleaseForAll && <Button compact variant="ghost" icon="copy-outline" title={t('Use this form for every vehicle')} onPress={onReleaseForAll} />}
     {fileError && <Notice error message={fileError} />}
-    {attempted && !releaseDone(vehicle) && !fileError && <AppText style={{ color: colors.danger, fontSize: 13 }}>{vehicle.release === 'attach' ? 'Attach the release form, or choose "Not required".' : 'Choose one option for the release form.'}</AppText>}
+    {attempted && !releaseDone(vehicle) && !fileError && <AppText style={{ color: colors.danger, fontSize: 13 }}>{vehicle.release === 'attach' ? t('Attach the release form, or choose "Not required".') : t('Choose one option for the release form.')}</AppText>}
   </Card>;
 }
 
@@ -304,15 +305,15 @@ function Done({ outcome, demo }: { outcome: Outcome; demo: boolean }) {
   return <ScrollView contentContainerStyle={styles.page}>
     <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
       <Ionicons name="checkmark-circle" size={56} color={colors.brand} accessible={false} />
-      <AppText tone="heading" style={{ textAlign: 'center' }}>{demo ? 'Demo only' : outcome.booked ? 'Transport booked' : 'Request sent'}</AppText>
-      <AppText tone="muted" style={{ textAlign: 'center' }}>{demo ? 'Nothing was sent.' : outcome.booked
-        ? 'Your order is created. We will confirm the pickup with you.'
-        : outcome.priceChanged ? 'The price changed while you were booking, so nothing was accepted. Review the new price in the quote.'
-        : 'Our team will send you a price. You will find it under Quotes.'}{outcome.quoteId ? ` Reference ${outcome.quoteId}.` : ''}</AppText>
+      <AppText tone="heading" style={{ textAlign: 'center' }}>{demo ? t('Demo only') : outcome.booked ? t('Transport booked') : t('Request sent')}</AppText>
+      <AppText tone="muted" style={{ textAlign: 'center' }}>{demo ? t('Nothing was sent.') : outcome.booked
+        ? t('Your order is created. We will confirm the pickup with you.')
+        : outcome.priceChanged ? t('The price changed while you were booking, so nothing was accepted. Review the new price in the quote.')
+        : t('Our team will send you a price. You will find it under Quotes.')}{outcome.quoteId ? t(' Reference {0}.', [outcome.quoteId]) : ''}</AppText>
     </Card>
-    {outcome.acceptError && <Notice tone="warning" message={`Your request was sent, but booking at the price could not be confirmed (${outcome.acceptError}). Open the quote to accept it.`} />}
-    {outcome.releaseFailed && <Notice tone="warning" message="Your request was sent, but the release form did not upload. Email it to orders@centralfleet.ca with the reference, or attach it on the web portal." />}
-    <Button title={outcome.booked ? 'See my orders' : 'Open the quote'} onPress={outcome.booked ? () => router.replace({ pathname: '/(workspace)/(tabs)/orders', params: { filter: 'active' } }) : openQuote} />
-    <Button title="Back to Today" secondary onPress={() => router.replace('/(workspace)/(tabs)/overview')} />
+    {outcome.acceptError && <Notice tone="warning" message={t('Your request was sent, but booking at the price could not be confirmed ({0}). Open the quote to accept it.', [outcome.acceptError])} />}
+    {outcome.releaseFailed && <Notice tone="warning" message={t('Your request was sent, but the release form did not upload. Email it to orders@centralfleet.ca with the reference, or attach it on the web portal.')} />}
+    <Button title={outcome.booked ? t('See my orders') : t('Open the quote')} onPress={outcome.booked ? () => router.replace({ pathname: '/(workspace)/(tabs)/orders', params: { filter: 'active' } }) : openQuote} />
+    <Button title={t('Back to Today')} secondary onPress={() => router.replace('/(workspace)/(tabs)/overview')} />
   </ScrollView>;
 }

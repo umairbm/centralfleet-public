@@ -12,6 +12,7 @@ import {
 } from '../../api/staff';
 import { useStaffWrite } from './queries';
 
+import { t, tn } from '../../i18n';
 const enc = encodeURIComponent;
 
 type WriteState = { message: string | null; error: string | null; unknown: boolean; demo: boolean };
@@ -20,7 +21,7 @@ export function WriteOutcome({ write, onRefresh }: { write: WriteState; onRefres
   return <>
     {write.message && <Notice tone={write.demo ? 'info' : 'success'} message={write.message} />}
     {write.error && <Notice error message={write.error}>
-      {(write.unknown || /changed by someone else/i.test(write.error)) && <Button compact variant="ghost" title="Refresh this order" icon="refresh" onPress={onRefresh} />}
+      {(write.unknown || /changed by someone else/i.test(write.error)) && <Button compact variant="ghost" title={t('Refresh this order')} icon="refresh" onPress={onRefresh} />}
     </Notice>}
   </>;
 }
@@ -45,11 +46,11 @@ export function OrderActions({ detail, permissions, onRefresh }: { detail: Staff
 
   const status = useStaffWrite<OrderAction, { unchanged?: boolean }>({
     run: (api, action) => api.write('PATCH', `/api/admin/orders/${enc(order.id)}/status`, statusChangeBody(order, action, { reason, notifyCarrier, notifyCustomer })),
-    success: (out, action) => out?.unchanged ? 'Nothing to change: the order already had that status.' : `${ACTION_LABEL[action]}: done.`,
+    success: (out, action) => out?.unchanged ? t('Nothing to change: the order already had that status.') : t('{0}: done.', [ACTION_LABEL[action]]),
   });
   const reopen = useStaffWrite<string, { invoice_warning?: string | null }>({
     run: (api, text) => api.write('POST', `/api/admin/orders/${enc(order.id)}/reopen`, { reason: text.trim().slice(0, 500) || undefined }),
-    success: out => `Order reopened.${out?.invoice_warning ? ' ' + out.invoice_warning : ''}`,
+    success: out => out?.invoice_warning ? t('Order reopened.') + ' ' + out.invoice_warning : t('Order reopened.'),
   });
   const write = open === 'reopen' ? reopen : status;
   const last = reopen.message || reopen.error ? reopen : status;
@@ -70,8 +71,8 @@ export function OrderActions({ detail, permissions, onRefresh }: { detail: Staff
   }
 
   return <Card style={{ gap: 10 }} testID="order-actions">
-    <AppText tone="label">Manage this order</AppText>
-    {blocking > 0 && <Notice tone="warning" message={`Resolve ${blocking} blocking exception${blocking === 1 ? '' : 's'} before advancing this order (on the web admin).`} />}
+    <AppText tone="label">{t('Manage this order')}</AppText>
+    {blocking > 0 && <Notice tone="warning" message={tn(blocking, 'Resolve {0} blocking exception before advancing this order (on the web admin).', 'Resolve {0} blocking exceptions before advancing this order (on the web admin).')} />}
     <View style={{ gap: 8 }}>
       {actions.map(({ action, blocked }, index) => <Button key={action} title={ACTION_LABEL[action]} disabled={blocked || write.pending}
         variant={action === 'cancel' ? 'danger' : index === 0 ? 'primary' : 'secondary'}
@@ -80,13 +81,13 @@ export function OrderActions({ detail, permissions, onRefresh }: { detail: Staff
     </View>
     {!open && <WriteOutcome write={last} onRefresh={onRefresh} />}
 
-    {open && <ConfirmDialog visible title={DIALOG[open].title} message={DIALOG[open].message} confirmLabel={ACTION_LABEL[open]}
+    {open && <ConfirmDialog visible title={t(DIALOG[open].title)} message={t(DIALOG[open].message)} confirmLabel={ACTION_LABEL[open]}
       destructive={DIALOG[open].destructive} busy={write.pending} onConfirm={() => void confirm()} onCancel={() => setOpen(null)}>
-      {(open === 'cancel' || open === 'reopen') && <TextField label="Reason (optional)" value={reason}
-        onChangeText={setReason} maxLength={500} editable={!write.pending} placeholder={open === 'cancel' ? 'For example: customer sold the vehicle' : ''} />}
+      {(open === 'cancel' || open === 'reopen') && <TextField label={t('Reason (optional)')} value={reason}
+        onChangeText={setReason} maxLength={500} editable={!write.pending} placeholder={open === 'cancel' ? t('For example: customer sold the vehicle') : ''} />}
       {(open === 'mark_in_transit' || open === 'mark_delivered') && <View style={{ gap: 4 }}>
-        <Checkbox label="Email the carrier" checked={notifyCarrier} disabled={write.pending} onPress={() => setNotifyCarrier(v => !v)} />
-        <Checkbox label="Email the customer" checked={notifyCustomer} disabled={write.pending} onPress={() => setNotifyCustomer(v => !v)} />
+        <Checkbox label={t('Email the carrier')} checked={notifyCarrier} disabled={write.pending} onPress={() => setNotifyCarrier(v => !v)} />
+        <Checkbox label={t('Email the customer')} checked={notifyCustomer} disabled={write.pending} onPress={() => setNotifyCustomer(v => !v)} />
       </View>}
       <WriteOutcome write={{ ...write, message: null }} onRefresh={() => { setOpen(null); onRefresh(); }} />
     </ConfirmDialog>}
@@ -99,17 +100,17 @@ export function RequestUpdate({ detail, onRefresh }: { detail: StaffOrderDetail;
   const [open, setOpen] = useState(false); const [text, setText] = useState('');
   const write = useStaffWrite<string, { milestone?: string }>({
     run: (api, message) => api.write('POST', `/api/admin/orders/${enc(order.id)}/request-update`, { message: message.trim().slice(0, 500) }),
-    success: out => `Asked the carrier for a ${out?.milestone ?? 'status'} update.`,
+    success: out => out?.milestone === 'pickup' ? t('Asked the carrier for a pickup update.') : out?.milestone === 'delivery' ? t('Asked the carrier for a delivery update.') : t('Asked the carrier for a status update.'),
   });
   if (!canRequestUpdate(order)) return null;
   async function send() { if (await write.submit(text) !== undefined) { setOpen(false); setText(''); } }
   return <>
-    <Button compact variant="ghost" title="Request update" icon="time-outline" disabled={write.pending} onPress={() => { write.reset(); setOpen(true); }} />
+    <Button compact variant="ghost" title={t('Request update')} icon="time-outline" disabled={write.pending} onPress={() => { write.reset(); setOpen(true); }} />
     {!open && (write.message || write.error) && <View style={{ width: '100%' }}><WriteOutcome write={write} onRefresh={onRefresh} /></View>}
-    {open && <ConfirmDialog visible title="Ask the carrier for an update?" confirmLabel="Send request" busy={write.pending}
-      message={`${order.carrier_name ?? 'The carrier'} gets an email asking where the vehicle is and when it will be ${order.actual_pickup_date ? 'delivered' : 'picked up'}.`}
+    {open && <ConfirmDialog visible title={t('Ask the carrier for an update?')} confirmLabel={t('Send request')} busy={write.pending}
+      message={order.actual_pickup_date ? t('{0} gets an email asking where the vehicle is and when it will be delivered.', [order.carrier_name ?? t('The carrier')]) : t('{0} gets an email asking where the vehicle is and when it will be picked up.', [order.carrier_name ?? t('The carrier')])}
       onConfirm={() => void send()} onCancel={() => setOpen(false)}>
-      <TextField label="Note from dispatch (optional)" value={text} onChangeText={setText} maxLength={500} editable={!write.pending} multiline />
+      <TextField label={t('Note from dispatch (optional)')} value={text} onChangeText={setText} maxLength={500} editable={!write.pending} multiline />
       <WriteOutcome write={{ ...write, message: null }} onRefresh={() => { setOpen(false); onRefresh(); }} />
     </ConfirmDialog>}
   </>;
@@ -120,7 +121,7 @@ export function AddNote({ orderId, onRefresh }: { orderId: string; onRefresh(): 
   const [text, setText] = useState('');
   const write = useStaffWrite<string, { note: OrderNote }>({
     run: (api, content) => api.write('POST', `/api/admin/orders/${enc(orderId)}/notes`, { content }),
-    success: 'Note saved. Only staff can see it.',
+    success: t('Note saved. Only staff can see it.'),
   });
   async function save() {
     const content = text.trim();
@@ -128,10 +129,10 @@ export function AddNote({ orderId, onRefresh }: { orderId: string; onRefresh(): 
     if (await write.submit(content) !== undefined) setText('');
   }
   return <View style={{ gap: 8 }}>
-    <TextField label="Add an internal note" value={text} onChangeText={setText} maxLength={2000} multiline editable={!write.pending}
-      placeholder="Only staff see this note" style={{ minHeight: 70 }} />
+    <TextField label={t('Add an internal note')} value={text} onChangeText={setText} maxLength={2000} multiline editable={!write.pending}
+      placeholder={t('Only staff see this note')} style={{ minHeight: 70 }} />
     <View style={[styles.row, { justifyContent: 'flex-end' }]}>
-      <Button compact title="Save note" icon="create-outline" busy={write.pending} disabled={write.pending || !text.trim()} onPress={() => void save()} />
+      <Button compact title={t('Save note')} icon="create-outline" busy={write.pending} disabled={write.pending || !text.trim()} onPress={() => void save()} />
     </View>
     <WriteOutcome write={write} onRefresh={onRefresh} />
   </View>;

@@ -66,7 +66,10 @@ export const demoRateRequests = (): RateRequests => ({
     { id: 'DEMO-RSR-1', route_id: 'R-2', status: 'sent', notes: 'Regular weekly volume expected (sample).', decline_reason: null,
       requested_rates: { sedan: null, suv: null, pickup: null }, viewed_at: null, replied_at: null, created_at: ago(240),
       route_name: 'Montréal, QC → Calgary, AB', origin_city: 'Montréal', origin_province: 'QC', destination_city: 'Calgary', destination_province: 'AB',
-      closed_outcome: null, inquiry_id: 'DEMO-INQ-1', inquiry_vehicles: '2 × SUV', inquiry_preferred_date: day(7), inquiry_location: null,
+      closed_outcome: null, inquiry_id: 'DEMO-INQ-1', inquiry_vehicles: [
+        { id: 'DEMO-IV-1', vehicle_type: 'suv', year: '2024', make: 'Toyota', model: 'RAV4', vin: null, condition: 'running', transport_type: 'open', notes: null },
+        { id: 'DEMO-IV-2', vehicle_type: 'suv', year: '2023', make: 'Honda', model: 'CR-V', vin: null, condition: 'running', transport_type: 'open', notes: null },
+      ], inquiry_preferred_date: day(7), inquiry_location: null,
       reply_rates: null, reply_notes: null, reply_transit: null, contract_end_date: null },
     { id: 'DEMO-RSR-2', route_id: 'R-3', status: 'replied', notes: null, decline_reason: null, requested_rates: { sedan: null, suv: null },
       viewed_at: ago(3000), replied_at: ago(2900), created_at: ago(3100), route_name: 'Ottawa, ON → Toronto, ON', origin_city: 'Ottawa', origin_province: 'ON',

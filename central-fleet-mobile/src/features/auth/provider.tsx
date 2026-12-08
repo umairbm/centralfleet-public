@@ -9,6 +9,7 @@ import { draftStorage } from '../../storage/drafts';
 import { offlineCache } from '../../storage/offline-cache';
 import { clearDocumentCache } from '../loads/documents';
 
+import { t } from '../../i18n';
 /** offlineSince: started without signal; the carrier's saved loads (from that time) are shown until the server answers. */
 type Session = { key: string; accountType: AccountType; demo: boolean; offlineSince?: number | null };
 type Auth = {
@@ -20,19 +21,19 @@ type Auth = {
   switchOrganization(organizationId: string): Promise<void>;
 };
 const Context = createContext<Auth | null>(null);
-export function useAuth() { const value = useContext(Context); if (!value) throw new Error('AuthProvider missing'); return value; }
+export function useAuth() { const value = useContext(Context); if (!value) throw new Error(t('AuthProvider missing')); return value; }
 const loopbackApi = /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(process.env.EXPO_PUBLIC_API_BASE_URL ?? '');
 /** On a phone, 127.0.0.1 is the phone itself: a connection failure there means the app was started for the PC browser. */
 const phoneHint = (message: string) => Platform.OS !== 'web' && loopbackApi && /fetch failed|connect|network request failed/i.test(message)
-  ? 'This phone cannot reach the test server: the app was started for the PC browser (address 127.0.0.1). On the PC, close that window and run start-phone.cmd (npm run dev:phone), then scan the new QR code.'
+  ? t('This phone cannot reach the test server: the app was started for the PC browser (address 127.0.0.1). On the PC, close that window and run start-phone.cmd (npm run dev:phone), then scan the new QR code.')
   : message;
-export const errorMessage = (error: unknown) => error instanceof Error ? phoneHint(error.message) : 'Unable to connect. Please try again.';
+export const errorMessage = (error: unknown) => error instanceof Error ? phoneHint(error.message) : t('Unable to connect. Please try again.');
 const config = (() => {
   try {
     const raw = process.env.EXPO_PUBLIC_API_BASE_URL;
     if (!raw) return { url: null, error: __DEV__
-      ? 'Sign in is off: this app was started without a server address (plain npm start). Close this window and run start-local.cmd for the browser, or start-phone.cmd for Expo Go. You can still explore the demo.'
-      : 'Live sign-in is not configured yet. You can explore the demo.' };
+      ? t('Sign in is off: this app was started without a server address (plain npm start). Close this window and run start-local.cmd for the browser, or start-phone.cmd for Expo Go. You can still explore the demo.')
+      : t('Live sign-in is not configured yet. You can explore the demo.') };
     return { url: validateBaseUrl(raw, __DEV__), error: null };
   } catch (error) { return { url: null, error: errorMessage(error) }; }
 })();
@@ -48,7 +49,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
   const [cleanupPending, setCleanupPending] = useState(false);
   const [api] = useState(() => config.url ? new ApiClient({ baseUrl: config.url, storage: sessionStorage,
-    onExpired: () => { queryClient.clear(); offlineCache.clear(); setSession(null); setError('Your session has expired. Please sign in again.'); },
+    onExpired: () => { queryClient.clear(); offlineCache.clear(); setSession(null); setError(t('Your session has expired. Please sign in again.')); },
   }) : null);
 
   /** The saved sign-in, also without signal for carriers: their loads saved on this phone are shown until the server answers. */
@@ -58,7 +59,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const key = `live-${Date.now()}`;
     const cachedAt = restored.saved.accountType === 'carrier' ? await offlineCache.load(queryClient, key, 'carrier') : null;
     if (restored.offline && !cachedAt) throw new Error(restored.saved.accountType === 'carrier'
-      ? 'No connection, and no loads are saved on this phone yet. Connect and try again.' : 'No connection. Connect and try again.');
+      ? t('No connection, and no loads are saved on this phone yet. Connect and try again.') : t('No connection. Connect and try again.'));
     return { key, accountType: restored.saved.accountType, demo: false, offlineSince: restored.offline ? cachedAt : null };
   }
   async function retryRestore() {
@@ -105,15 +106,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const value: Auth = {
     session, ready, error, api, configError: config.error, cleanupPending, retryRestore,
     async login(email, password) {
-      if (!api) throw new Error(config.error ?? 'API not configured.');
-      if (cleanupPending) throw new Error('Finish sign-out cleanup before signing in again.');
+      if (!api) throw new Error(config.error ?? t('API not configured.'));
+      if (cleanupPending) throw new Error(t('Finish sign-out cleanup before signing in again.'));
       await queryClient.cancelQueries(); queryClient.clear(); offlineCache.clear();
       const saved = await api.login(email, password);
       setError(null); setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
     },
     async switchOrganization(organizationId) {
-      if (session?.demo) throw new Error('Demo preview only. Switching dealership works when you sign in.');
-      if (!api || session?.accountType !== 'customer') throw new Error('Only customer accounts can switch dealership.');
+      if (session?.demo) throw new Error(t('Demo preview only. Switching dealership works when you sign in.'));
+      if (!api || session?.accountType !== 'customer') throw new Error(t('Only customer accounts can switch dealership.'));
       // Nothing from the previous dealership may stay on screen or in the cache.
       await queryClient.cancelQueries(); queryClient.clear();
       try { await api.switchOrganization(organizationId); }
@@ -128,7 +129,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         // Session expiry does not, so a driver can sign back in and finish an unsent report.
         await draftStorage.clearAll().catch(() => {}); clearDocumentCache(); offlineCache.clear();
         try { await api?.logout(); setCleanupPending(false); }
-        catch { setCleanupPending(true); setError('Sign-out cleanup could not finish. Reconnect and retry sign-out cleanup.'); }
+        catch { setCleanupPending(true); setError(t('Sign-out cleanup could not finish. Reconnect and retry sign-out cleanup.')); }
       }
     },
   };

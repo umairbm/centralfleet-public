@@ -1,3 +1,4 @@
+import { locale, t, tn } from '../i18n';
 // Presentation helpers. Estimated stop dates are calendar days: never shift them through local time.
 
 const DAY = 86_400_000;
@@ -17,7 +18,7 @@ export function formatDay(value: string | null | undefined, today = localToday()
   const day = calendarDay(value);
   if (!day) return null;
   const date = new Date(day + 'T00:00:00.000Z');
-  return date.toLocaleDateString('en-CA', {
+  return date.toLocaleDateString(locale(), {
     weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
     ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
   });
@@ -28,9 +29,9 @@ export function relativeDay(value: string | null | undefined, today = localToday
   const day = calendarDay(value);
   if (!day) return null;
   const difference = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / DAY);
-  if (difference === 0) return 'Today';
-  if (difference === 1) return 'Tomorrow';
-  if (difference === -1) return 'Yesterday';
+  if (difference === 0) return t('Today');
+  if (difference === 1) return t('Tomorrow');
+  if (difference === -1) return t('Yesterday');
   return formatDay(day, today);
 }
 
@@ -39,27 +40,27 @@ export function timeAgo(iso: string, now = Date.now()) {
   const time = Date.parse(iso);
   if (Number.isNaN(time)) return '';
   const seconds = Math.max(0, Math.round((now - time) / 1000));
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t('just now');
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t('{0} min ago', [minutes]);
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t('{0} h ago', [hours]);
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
-  return new Date(time).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (days < 7) return tn(days, '{0} day ago', '{0} days ago');
+  return new Date(time).toLocaleDateString(locale(), { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 export function formatDateTime(iso: string) {
   const time = Date.parse(iso);
-  return Number.isNaN(time) ? '' : new Date(time).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return Number.isNaN(time) ? '' : new Date(time).toLocaleString(locale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
 export function vehicleTitle(load: { year: string | null; make: string | null; model: string | null }) {
-  return [load.year, load.make, load.model].filter(Boolean).join(' ') || 'Vehicle details pending';
+  return [load.year, load.make, load.model].filter(Boolean).join(' ') || t('Vehicle details pending');
 }
 
 export function place(city: string | null | undefined, province: string | null | undefined) {
-  return [city, province].filter(Boolean).join(', ') || 'Location pending';
+  return [city, province].filter(Boolean).join(', ') || t('Location pending');
 }
 
 export function initials(name: string | null | undefined) {
@@ -68,7 +69,7 @@ export function initials(name: string | null | undefined) {
 }
 
 export function greeting(hour = new Date().getHours()) {
-  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
 }
 
-export const photoCategoryLabel = (category: string) => ({ dash: 'Dashboard', damage: 'Damage', other: 'Other' }[category] ?? category);
+export const photoCategoryLabel = (category: string) => ({ dash: t('Dashboard'), damage: t('Damage'), other: t('Other') }[category] ?? category);

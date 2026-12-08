@@ -10,6 +10,7 @@ import { can, type BoardStage } from '../../api/staff';
 import { useBoardCounts, useBoardGlance, useStaffMe } from './queries';
 import { StaffOrderCard } from './components';
 
+import { t } from '../../i18n';
 const showBoard = (stage: BoardStage) => router.push({ pathname: '/(workspace)/(tabs)/board', params: { stage } });
 
 /** Staff "Today": the order board counts and what needs attention first (late, then unassigned). Four small requests. */
@@ -19,49 +20,49 @@ export function StaffHome() {
   const counts = useBoardCounts(); const late = useBoardGlance('late', 3); const unassigned = useBoardGlance('needs_carrier', 3);
   const c = counts.data;
   const tiles: { n?: number; label: string; stage: BoardStage; alert?: boolean }[] = [
-    { n: c?.needs_carrier, label: 'Unassigned', stage: 'needs_carrier', alert: true },
-    { n: c?.dispatched, label: 'Dispatched', stage: 'dispatched' },
-    { n: c?.awaiting_pickup, label: 'Awaiting pickup', stage: 'awaiting_pickup' },
-    { n: c?.in_transit, label: 'In transit', stage: 'in_transit' },
-    { n: c?.late, label: 'Late', stage: 'late', alert: true },
-    { n: c?.exceptions, label: 'Exceptions', stage: 'exceptions', alert: true },
+    { n: c?.needs_carrier, label: t('Unassigned'), stage: 'needs_carrier', alert: true },
+    { n: c?.dispatched, label: t('Dispatched'), stage: 'dispatched' },
+    { n: c?.awaiting_pickup, label: t('Awaiting pickup'), stage: 'awaiting_pickup' },
+    { n: c?.in_transit, label: t('In transit'), stage: 'in_transit' },
+    { n: c?.late, label: t('Late'), stage: 'late', alert: true },
+    { n: c?.exceptions, label: t('Exceptions'), stage: 'exceptions', alert: true },
   ];
   const refresh = () => { void me.refetch(); void counts.refetch(); void late.refetch(); void unassigned.refetch(); };
   const firstName = me.data?.staff.name.split(' ')[0];
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={counts.isRefetching || late.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
-      <ScreenHeader eyebrow="Central Fleet · Staff" title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} subtitle={me.data?.staff.role_label ?? ' '} />
-      {demo && <Notice tone="info" message="Demo staff workspace · Sample orders and carriers. Nothing you do here is sent." />}
-      {!online && !demo && <Notice tone="warning" message="You are offline. Showing the last loaded information." />}
-      {me.isError && <><Notice error message="Could not load your staff account. Check your connection and try again." /><Button title="Try again" secondary icon="refresh" onPress={refresh} /></>}
+      <ScreenHeader eyebrow={t('Central Fleet · Staff')} title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} subtitle={me.data?.staff.role_label ?? ' '} />
+      {demo && <Notice tone="info" message={t('Demo staff workspace · Sample orders and carriers. Nothing you do here is sent.')} />}
+      {!online && !demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}
+      {me.isError && <><Notice error message={t('Could not load your staff account. Check your connection and try again.')} /><Button title={t('Try again')} secondary icon="refresh" onPress={refresh} /></>}
       {me.isPending && <><CardSkeleton /><CardSkeleton /></>}
 
-      {me.data && !orders && <Card><EmptyState icon="briefcase-outline" title="Nothing to show on the phone yet"
-        message={`Your role (${me.data.staff.role_label}) does not include orders. Please use the web admin for your work.`} /></Card>}
+      {me.data && !orders && <Card><EmptyState icon="briefcase-outline" title={t('Nothing to show on the phone yet')}
+        message={t('Your role ({0}) does not include orders. Please use the web admin for your work.', [me.data.staff.role_label])} /></Card>}
 
       {orders && <>
         <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
-          <AppText tone="label" style={{ color: colors.onDeep }}>Order board</AppText>
+          <AppText tone="label" style={{ color: colors.onDeep }}>{t('Order board')}</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {tiles.map(tile => <Pressable key={tile.label} accessibilityRole="button" accessibilityLabel={`${tile.n ?? 'Loading'} ${tile.label}. Show orders`} onPress={() => showBoard(tile.stage)}
+            {tiles.map(tile => <Pressable key={tile.label} accessibilityRole="button" accessibilityLabel={t('{0} {1}. Show orders', [tile.n ?? t('Loading'), tile.label])} onPress={() => showBoard(tile.stage)}
               style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', padding: 12, borderRadius: radius.md, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)' })}>
               <AppText tone="title" style={{ color: tile.alert && tile.n ? '#ffb4a8' : '#fff' }}>{tile.n ?? '—'}</AppText>
               <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{tile.label}</AppText>
             </Pressable>)}
           </View>
         </Card>
-        {(counts.isError || late.isError) && <Notice error message="Could not load the board. Pull down to try again." />}
+        {(counts.isError || late.isError) && <Notice error message={t('Could not load the board. Pull down to try again.')} />}
 
-        <SectionHeader title="Late" action={(c?.late ?? 0) > 3 ? <Button compact variant="ghost" title="See all" onPress={() => showBoard('late')} /> : undefined} />
+        <SectionHeader title={t('Late')} action={(c?.late ?? 0) > 3 ? <Button compact variant="ghost" title={t('See all')} onPress={() => showBoard('late')} /> : undefined} />
         {late.isPending && <CardSkeleton />}
-        {late.data && late.data.orders.length === 0 && <Notice tone="success" message="No late orders. Nice work." />}
+        {late.data && late.data.orders.length === 0 && <Notice tone="success" message={t('No late orders. Nice work.')} />}
         {late.data?.orders.map(order => <StaffOrderCard key={order.id} order={order} />)}
 
-        <SectionHeader title="Needs a carrier" action={(c?.needs_carrier ?? 0) > 3 ? <Button compact variant="ghost" title="See all" onPress={() => showBoard('needs_carrier')} /> : undefined} />
+        <SectionHeader title={t('Needs a carrier')} action={(c?.needs_carrier ?? 0) > 3 ? <Button compact variant="ghost" title={t('See all')} onPress={() => showBoard('needs_carrier')} /> : undefined} />
         {unassigned.isPending && <CardSkeleton />}
-        {unassigned.isError && <Notice error message="Could not load unassigned orders." />}
-        {unassigned.data && unassigned.data.orders.length === 0 && <Notice tone="success" message="Every order has a carrier." />}
+        {unassigned.isError && <Notice error message={t('Could not load unassigned orders.')} />}
+        {unassigned.data && unassigned.data.orders.length === 0 && <Notice tone="success" message={t('Every order has a carrier.')} />}
         {unassigned.data?.orders.map(order => <StaffOrderCard key={order.id} order={order} />)}
       </>}
     </ScrollView>

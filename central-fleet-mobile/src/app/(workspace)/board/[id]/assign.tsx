@@ -13,6 +13,7 @@ import {
 } from '../../../../api/staff';
 import { place, vehicleTitle } from '../../../../lib/format';
 
+import { t } from '../../../../i18n';
 type Choice = { id: string; name: string; note?: string | null };
 const rateText = (value: number | null | undefined) => (value != null && value > 0 ? String(value) : '');
 
@@ -35,15 +36,15 @@ export default function AssignCarrier() {
 
   const write = useStaffWrite<AssignInput>({
     run: (api, body) => api.write('POST', `/api/admin/orders/${encodeURIComponent(id)}/assign-carrier`, body),
-    success: (_, input) => `${choice?.name ?? 'The carrier'} is on this order now${input.notify_carrier ? ' and has been asked to accept it' : ' (no email sent)'}.`,
+    success: (_, input) => input.notify_carrier ? t('{0} is on this order now and has been asked to accept it.', [choice?.name ?? t('The carrier')]) : t('{0} is on this order now (no email sent).', [choice?.name ?? t('The carrier')]),
   });
 
-  if (detail.isPending || me.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Assign carrier' }} /><CardSkeleton /></ScrollView>;
-  if (!order || !me.data) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Assign carrier' }} />
-    <EmptyState icon="alert-circle-outline" title="Order not available" message={detail.error ? errorMessage(detail.error) : me.error ? errorMessage(me.error) : 'This order could not be found.'} /></ScrollView>;
+  if (detail.isPending || me.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Assign carrier') }} /><CardSkeleton /></ScrollView>;
+  if (!order || !me.data) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Assign carrier') }} />
+    <EmptyState icon="alert-circle-outline" title={t('Order not available')} message={detail.error ? errorMessage(detail.error) : me.error ? errorMessage(me.error) : t('This order could not be found.')} /></ScrollView>;
 
   const changing = Boolean(order.carrier_id);
-  const title = changing ? 'Change carrier' : 'Assign carrier';
+  const title = changing ? t('Change carrier') : t('Assign carrier');
   const allowed = orderActions(order, me.data.permissions, detail.data!.exceptions).find(item => item.action === 'assign_carrier' || item.action === 'change_carrier');
   const problem = assignProblem({ carrierId: choice?.id ?? null, carrierRate, customerRate });
   const margin = marginOf(parseRate(carrierRate), parseRate(customerRate));
@@ -72,59 +73,59 @@ export default function AssignCarrier() {
         <AppText tone="label">{order.id}</AppText>
         <AppText tone="subheading">{vehicleTitle(order)}{order.vehicle_type ? ` (${words(order.vehicle_type)})` : ''}</AppText>
         <AppText tone="muted">{place(order.pickup_city, order.pickup_province)} → {place(order.delivery_city, order.delivery_province)}</AppText>
-        {order.carrier_name && <AppText tone="caption">Carrier now: {order.carrier_name}</AppText>}
+        {order.carrier_name && <AppText tone="caption">{t('Carrier now: {0}', [order.carrier_name])}</AppText>}
       </Card>
 
       {done ? <>
         <WriteOutcome write={write} onRefresh={() => void detail.refetch()} />
-        <Button title="Back to the order" icon="arrow-back" onPress={() => router.back()} />
-      </> : !allowed ? <Notice tone="warning" message="This order cannot take a carrier change in its current status. Go back and refresh the order." />
-        : allowed.blocked ? <Notice tone="warning" message="Resolve the blocking exceptions on the web admin before assigning a carrier." />
+        <Button title={t('Back to the order')} icon="arrow-back" onPress={() => router.back()} />
+      </> : !allowed ? <Notice tone="warning" message={t('This order cannot take a carrier change in its current status. Go back and refresh the order.')} />
+        : allowed.blocked ? <Notice tone="warning" message={t('Resolve the blocking exceptions on the web admin before assigning a carrier.')} />
         : <>
-          <SectionHeader title="Suggested for this lane" />
+          <SectionHeader title={t('Suggested for this lane')} />
           {match.isPending && match.fetchStatus !== 'idle' ? <CardSkeleton />
             : match.isError ? <Notice error message={errorMessage(match.error)} />
-            : options.length === 0 ? <AppText tone="muted">No carrier has a saved rate for this lane and vehicle type. Search below.</AppText>
+            : options.length === 0 ? <AppText tone="muted">{t('No carrier has a saved rate for this lane and vehicle type. Search below.')}</AppText>
             : <Card style={{ gap: 6, paddingVertical: 8 }}>
-              {match.data?.route_match?.route.name && <AppText tone="caption">{match.data.route_match.via_zone ? 'Zone lane ' : 'Route '}{match.data.route_match.route.name}</AppText>}
+              {match.data?.route_match?.route.name && <AppText tone="caption">{match.data.route_match.via_zone ? t('Zone lane ') : t('Route ')}{match.data.route_match.route.name}</AppText>}
               {options.map(option => <Option key={option.id} selected={choice?.id === option.carrier_id} current={option.carrier_id === order.carrier_id}
-                title={option.carrier_name} badge={option.is_default ? 'Last used' : null}
-                subtitle={`Carrier ${moneyCad(option.pricing.carrier_rate)} · Customer ${moneyCad(option.pricing.customer_rate)}`}
+                title={option.carrier_name} badge={option.is_default ? t('Last used') : null}
+                subtitle={t('Carrier {0} · Customer {1}', [moneyCad(option.pricing.carrier_rate), moneyCad(option.pricing.customer_rate)])}
                 onPress={() => pick({ id: option.carrier_id, name: option.carrier_name }, option.pricing)} />)}
             </Card>}
-          {history && <AppText tone="caption">{history.count} delivered {history.zone_lane ? `between these zones (${history.zone_lane})` : 'on this lane'}: carrier paid {moneyCad(history.avgCarrier)} and customer charged {moneyCad(history.avgCustomer)} on average.</AppText>}
+          {history && <AppText tone="caption">{t('{0} delivered {1}: carrier paid {2} and customer charged {3} on average.', [history.count, history.zone_lane ? t('between these zones ({0})', [history.zone_lane]) : t('on this lane'), moneyCad(history.avgCarrier), moneyCad(history.avgCustomer)])}</AppText>}
 
-          <SectionHeader title="Or find a carrier" />
-          <TextField label="Search active carriers" value={search} onChangeText={setSearch} placeholder="Name, DOT, MC or city" autoCorrect={false} returnKeyType="search" />
+          <SectionHeader title={t('Or find a carrier')} />
+          <TextField label={t('Search active carriers')} value={search} onChangeText={setSearch} placeholder={t('Name, DOT, MC or city')} autoCorrect={false} returnKeyType="search" />
           {q.length >= 2 && (carriers.isPending ? <CardSkeleton />
             : carriers.isError ? <Notice error message={errorMessage(carriers.error)} />
-            : (carriers.data?.carriers.length ?? 0) === 0 ? <AppText tone="muted">No active carrier matches “{q}”.</AppText>
+            : (carriers.data?.carriers.length ?? 0) === 0 ? <AppText tone="muted">{t('No active carrier matches “{0}”.', [q])}</AppText>
             : <Card style={{ gap: 6, paddingVertical: 8 }}>{carriers.data!.carriers.map((carrier: StaffCarrier) => <Option key={carrier.id}
               selected={choice?.id === carrier.id} current={carrier.id === order.carrier_id} title={carrier.company_name}
-              badge={carrier.insurance_status === 'expired' ? 'Insurance expired' : null}
+              badge={carrier.insurance_status === 'expired' ? t('Insurance expired') : null}
               subtitle={[place(carrier.city, carrier.province), carrier.dot_number ? `DOT ${carrier.dot_number}` : null, `${carrier.active_loads} active`].filter(Boolean).join(' · ')}
-              onPress={() => pick({ id: carrier.id, name: carrier.company_name, note: carrier.insurance_status === 'expired' ? 'Insurance expired: the server allows it only with both rates entered.' : null })} />)}
-              {carriers.data!.total > carriers.data!.carriers.length && <AppText tone="caption">Showing {carriers.data!.carriers.length} of {carriers.data!.total}. Type more to narrow it down.</AppText>}
+              onPress={() => pick({ id: carrier.id, name: carrier.company_name, note: carrier.insurance_status === 'expired' ? t('Insurance expired: the server allows it only with both rates entered.') : null })} />)}
+              {carriers.data!.total > carriers.data!.carriers.length && <AppText tone="caption">{t('Showing {0} of {1}. Type more to narrow it down.', [carriers.data!.carriers.length, carriers.data!.total])}</AppText>}
             </Card>)}
 
           {choice && <Card style={{ gap: 10 }} testID="assign-rates">
-            <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">Rates for {choice.name}</AppText><Pill label="Selected" tone="success" /></View>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{t('Rates for {0}', [choice.name])}</AppText><Pill label={t('Selected')} tone="success" /></View>
             {choice.note && <Notice tone="warning" message={choice.note} />}
-            <TextField label="Carrier rate (CAD)" value={carrierRate} onChangeText={setCarrierRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
-            <TextField label="Customer rate (CAD)" value={customerRate} onChangeText={setCustomerRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
+            <TextField label={t('Carrier rate (CAD)')} value={carrierRate} onChangeText={setCarrierRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
+            <TextField label={t('Customer rate (CAD)')} value={customerRate} onChangeText={setCustomerRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
             {margin && <AppText tone={margin.amount < 0 ? 'body' : 'muted'} style={margin.amount < 0 ? { color: colors.danger, fontWeight: '700' } : undefined}>
-              Margin {moneyCad(margin.amount)} ({margin.percent}%){margin.amount < 0 ? ' — below cost' : ''}</AppText>}
-            <Checkbox label="Email the carrier to accept the load" checked={notify} disabled={write.pending} onPress={() => setNotify(v => !v)} />
+              {margin.amount < 0 ? t('Margin {0} ({1}%) — below cost', [moneyCad(margin.amount), margin.percent]) : t('Margin {0} ({1}%)', [moneyCad(margin.amount), margin.percent])}</AppText>}
+            <Checkbox label={t('Email the carrier to accept the load')} checked={notify} disabled={write.pending} onPress={() => setNotify(v => !v)} />
             {problem && (carrierRate || customerRate) ? <AppText tone="caption" style={{ color: colors.danger }}>{problem}</AppText> : null}
             {!confirming && <WriteOutcome write={write} onRefresh={() => void detail.refetch()} />}
             <Button title={title} icon="checkmark" disabled={Boolean(problem) || write.pending || choice.id === order.carrier_id} onPress={() => { write.reset(); setConfirming(true); }} />
-            {choice.id === order.carrier_id && <AppText tone="caption">This carrier is already on the order.</AppText>}
+            {choice.id === order.carrier_id && <AppText tone="caption">{t('This carrier is already on the order.')}</AppText>}
           </Card>}
         </>}
     </ScrollView>
 
     {confirming && choice && <ConfirmDialog visible title={`${title}?`} confirmLabel={title} busy={write.pending}
-      message={`${choice.name}: carrier ${moneyCad(parseRate(carrierRate))}, customer ${moneyCad(parseRate(customerRate))}. The order goes to Dispatched and waits for the carrier to accept${notify ? '; the carrier is emailed' : ' (no email)'}.${changing ? ` ${order.carrier_name ?? 'The current carrier'} is taken off the order.` : ''}`}
+      message={(notify ? t('{0}: carrier {1}, customer {2}. The order goes to Dispatched and waits for the carrier to accept; the carrier is emailed.', [choice.name, moneyCad(parseRate(carrierRate)), moneyCad(parseRate(customerRate))]) : t('{0}: carrier {1}, customer {2}. The order goes to Dispatched and waits for the carrier to accept (no email).', [choice.name, moneyCad(parseRate(carrierRate)), moneyCad(parseRate(customerRate))])) + (changing ? ' ' + t('{0} is taken off the order.', [order.carrier_name ?? t('The current carrier')]) : '')}
       onConfirm={() => void send()} onCancel={() => setConfirming(false)}>
       <WriteOutcome write={{ ...write, message: null }} onRefresh={() => { setConfirming(false); void detail.refetch(); }} />
     </ConfirmDialog>}
@@ -137,7 +138,7 @@ function Option({ title, subtitle, badge, selected, current, onPress }: { title:
       selected && { backgroundColor: '#f0fdf4' }, pressed && { opacity: 0.7 }]}>
     <View style={[styles.row, { justifyContent: 'space-between', gap: 8 }]}>
       <AppText style={{ fontWeight: '600', flex: 1 }} numberOfLines={2}>{title}</AppText>
-      {current ? <Pill label="Carrier now" tone="neutral" /> : badge ? <Pill label={badge} tone={badge.startsWith('Insurance') ? 'warning' : 'info'} /> : null}
+      {current ? <Pill label={t('Carrier now')} tone="neutral" /> : badge ? <Pill label={badge} tone={badge.startsWith('Insurance') ? 'warning' : 'info'} /> : null}
     </View>
     <AppText tone="caption">{subtitle}</AppText>
   </Pressable>;

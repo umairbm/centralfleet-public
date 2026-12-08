@@ -1,7 +1,8 @@
+import { t } from '../../i18n';
 // Only follow server-provided document links that stay on this API and this load.
 export function documentPath(url: string, loadId: string) {
   const expected = `/api/carriers/loads/${encodeURIComponent(loadId)}/documents/`;
-  if (!url.startsWith(expected) || !/^\d+\/file$/.test(url.slice(expected.length))) throw new Error('This document link is not supported in the app. Use the web portal.');
+  if (!url.startsWith(expected) || !/^\d+\/file$/.test(url.slice(expected.length))) throw new Error(t('This document link is not supported in the app. Use the web portal.'));
   return url;
 }
 

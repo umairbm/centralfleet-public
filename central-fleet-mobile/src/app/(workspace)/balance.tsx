@@ -10,6 +10,7 @@ import { cardAmountProblem, cardTotals, safeCheckoutUrl, type CheckoutStart } fr
 import { moneyCad } from '../../api/customer';
 import { formatDay } from '../../lib/format';
 
+import { t, tn } from '../../i18n';
 /**
  * Pay open invoices by card (the web portal's "Pay balance"). The card is entered on Stripe's own page in the
  * phone's browser, never in the app; when the person comes back, the invoices are read again.
@@ -48,42 +49,42 @@ export default function Balance() {
     const amount = cardAmountProblem(totals.subtotal); if (amount) { setProblem(amount); return; }
     const result = await start.submit({ customerId: group.customerId, invoiceIds: [...selected] });
     if (!result || session?.demo) return;
-    if (!safeCheckoutUrl(result.url, apiOrigin)) { setProblem('The payment page address was not recognized, so it was not opened. Pay on the web portal instead.'); return; }
+    if (!safeCheckoutUrl(result.url, apiOrigin)) { setProblem(t('The payment page address was not recognized, so it was not opened. Pay on the web portal instead.')); return; }
     try { away.current = true; await Linking.openURL(result.url); setOpened(true); }
     catch (e) { away.current = false; setProblem(errorMessage(e)); }
   }
   const toggle = (id: string) => setChosen(() => { const next = new Set(selected); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
-  if (balance.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Pay by card' }} /><CardSkeleton /><CardSkeleton /></ScrollView>;
-  if (balance.isError || !balance.data) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Pay by card' }} />
-    <Notice error message={errorMessage(balance.error)}><Button compact variant="ghost" title="Try again" onPress={() => void balance.refetch()} /></Notice></ScrollView>;
-  if (!balance.data.ready) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Pay by card' }} />
-    <Card><EmptyState icon="card-outline" title="Card payment is not available yet" message="Pay by bank transfer or cheque as shown on the invoice. Questions: billing@centralfleet.ca." /></Card></ScrollView>;
+  if (balance.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Pay by card') }} /><CardSkeleton /><CardSkeleton /></ScrollView>;
+  if (balance.isError || !balance.data) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Pay by card') }} />
+    <Notice error message={errorMessage(balance.error)}><Button compact variant="ghost" title={t('Try again')} onPress={() => void balance.refetch()} /></Notice></ScrollView>;
+  if (!balance.data.ready) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Pay by card') }} />
+    <Card><EmptyState icon="card-outline" title={t('Card payment is not available yet')} message={t('Pay by bank transfer or cheque as shown on the invoice. Questions: billing@centralfleet.ca.')} /></Card></ScrollView>;
 
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={balance.isRefetching} onRefresh={() => void balance.refetch()} tintColor={colors.brand} />}>
-    <Stack.Screen options={{ title: 'Pay by card' }} />
-    {!group ? <Card><EmptyState icon="checkmark-circle-outline" title="Nothing to pay" message="You have no open invoices." /></Card> : <>
+    <Stack.Screen options={{ title: t('Pay by card') }} />
+    {!group ? <Card><EmptyState icon="checkmark-circle-outline" title={t('Nothing to pay')} message={t('You have no open invoices.')} /></Card> : <>
       {groups.length > 1 && <Card style={{ gap: 0, paddingVertical: 4 }}>
-        {groups.map(g => <Checkbox key={g.customerId} label={g.company} description={`${g.invoices.length} open invoice${g.invoices.length === 1 ? '' : 's'}`}
+        {groups.map(g => <Checkbox key={g.customerId} label={g.company} description={tn(g.invoices.length, '{0} open invoice', '{0} open invoices')}
           checked={g.customerId === group.customerId} onPress={() => { setGroupId(g.customerId); setChosen(new Set(g.invoices.map(i => i.id))); }} />)}
       </Card>}
-      <AppText tone="muted">Choose the invoices to pay for {group.company}.</AppText>
+      <AppText tone="muted">{t('Choose the invoices to pay for {0}.', [group.company])}</AppText>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
         {group.invoices.map(invoice => <Checkbox key={invoice.id} label={`${invoice.id} · ${moneyCad(invoice.total)}`} checked={selected.has(invoice.id)} onPress={() => toggle(invoice.id)}
-          description={[invoice.vehicle, invoice.route, invoice.status === 'overdue' ? 'Overdue' : invoice.dueDate && `Due ${formatDay(invoice.dueDate)}`].filter(Boolean).join(' · ')} />)}
+          description={[invoice.vehicle, invoice.route, invoice.status === 'overdue' ? t('Overdue') : invoice.dueDate && t('Due {0}', [formatDay(invoice.dueDate)])].filter(Boolean).join(' · ')} />)}
       </Card>
       <Card style={{ gap: 6 }}>
-        <Line label="Invoices" value={moneyCad(totals.subtotal)} />
-        <Line label={`Card fee ${balance.data.feePercent}%`} value={moneyCad(totals.fee)} />
+        <Line label={t('Invoices')} value={moneyCad(totals.subtotal)} />
+        <Line label={t('Card fee {0}%', [balance.data.feePercent])} value={moneyCad(totals.fee)} />
         <View style={{ height: 1, backgroundColor: colors.border }} />
-        <Line label="You pay" value={moneyCad(totals.total)} strong />
+        <Line label={t('You pay')} value={moneyCad(totals.total)} strong />
       </Card>
-      <AppText tone="caption">You enter your card on Stripe’s secure page in your browser. Bank transfer has no fee.</AppText>
+      <AppText tone="caption">{t('You enter your card on Stripe’s secure page in your browser. Bank transfer has no fee.')}</AppText>
       {problem && <Notice error message={problem} />}
       {start.error && <Notice error message={start.error} />}
       {start.message && <Notice tone="info" message={start.message} />}
-      {opened && <Notice tone="info" message="Finish the payment in your browser, then come back here. The invoices update when Stripe confirms, which can take a minute." />}
-      <Button title={`Pay ${moneyCad(totals.total)} by card`} icon="card-outline" busy={start.pending} disabled={start.pending || selected.size === 0} onPress={() => void pay()} />
+      {opened && <Notice tone="info" message={t('Finish the payment in your browser, then come back here. The invoices update when Stripe confirms, which can take a minute.')} />}
+      <Button title={t('Pay {0} by card', [moneyCad(totals.total)])} icon="card-outline" busy={start.pending} disabled={start.pending || selected.size === 0} onPress={() => void pay()} />
     </>}
   </ScrollView>;
 }

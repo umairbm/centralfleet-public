@@ -6,6 +6,7 @@ import { colors } from '../design/theme';
 import { calendarMonth } from './calendar-dates';
 import { formatDay, localToday } from '../lib/format';
 
+import { t } from '../i18n';
 export function DateField({ label, value, onChange, disabled = false, minimumDate }: {
   label: string; value: string; onChange(value: string): void; disabled?: boolean; minimumDate?: string;
 }) {
@@ -31,10 +32,10 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
   }
   return <View style={{ gap: 8 }}>
     <AppText tone="muted">{label}</AppText>
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value || 'Choose date'}. Open calendar`}
+    <Pressable accessibilityRole="button" accessibilityLabel={t('{0}: {1}. Open calendar', [label, value || t('Choose date')])}
       aria-disabled={disabled} aria-expanded={visible && !disabled} disabled={disabled} onPress={open}
       style={[styles.input, fieldStyles.field, disabled && { opacity: 0.6 }]}>
-      <AppText style={{ flex: 1, color: value ? colors.ink : colors.subtle }}>{value ? formatDay(value, '') : 'Choose date'}</AppText>
+      <AppText style={{ flex: 1, color: value ? colors.ink : colors.subtle }}>{value ? formatDay(value, '') : t('Choose date')}</AppText>
       <Ionicons name="calendar-outline" size={22} color={colors.muted} accessible={false} />
     </Pressable>
     <Modal visible={visible && !disabled} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
@@ -43,12 +44,12 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
           <View accessibilityViewIsModal style={{ gap: 12 }}>
             <AppText tone="heading">{label}</AppText>
             <View style={fieldStyles.navigation}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Previous month" style={fieldStyles.arrow} onPress={() => move(-1)}><Ionicons name="chevron-back" size={22} color={colors.deep} accessible={false} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Previous month')} style={fieldStyles.arrow} onPress={() => move(-1)}><Ionicons name="chevron-back" size={22} color={colors.deep} accessible={false} /></Pressable>
               <AppText testID="calendar-month" accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{calendar.title}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel="Next month" style={fieldStyles.arrow} onPress={() => move(1)}><Ionicons name="chevron-forward" size={22} color={colors.deep} accessible={false} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Next month')} style={fieldStyles.arrow} onPress={() => move(1)}><Ionicons name="chevron-forward" size={22} color={colors.deep} accessible={false} /></Pressable>
             </View>
             <View style={fieldStyles.grid}>
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => <View key={day} style={fieldStyles.cell}><AppText style={{ fontSize: 12 }} tone="muted">{day}</AppText></View>)}
+              {[t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')].map(day => <View key={day} style={fieldStyles.cell}><AppText style={{ fontSize: 12 }} tone="muted">{day}</AppText></View>)}
               {calendar.days.map((date, index) => {
                 const blocked = Boolean(date && minimumDate && date < minimumDate);
                 const selected = date === value; const isToday = date === today;
@@ -60,8 +61,8 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
                 </Pressable> : <View key={`empty-${index}`} style={fieldStyles.cell} />;
               })}
             </View>
-            {minimumDate && <AppText tone="caption">Earliest date: {formatDay(minimumDate, '')}</AppText>}
-            <Button title="Cancel" secondary onPress={() => setVisible(false)} />
+            {minimumDate && <AppText tone="caption">{t('Earliest date: {0}', [formatDay(minimumDate, '')])}</AppText>}
+            <Button title={t('Cancel')} secondary onPress={() => setVisible(false)} />
           </View>
         </ScrollView>
       </View>
