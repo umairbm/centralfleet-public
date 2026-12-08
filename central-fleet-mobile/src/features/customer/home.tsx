@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
 import { useAuth } from '../auth/provider';
+import { BrandBar } from '../../components/brand-logo';
 import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
@@ -31,7 +32,8 @@ export function CustomerHome() {
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={home.isRefetching} onRefresh={() => void home.refetch()} tintColor={colors.brand} />}>
-      <ScreenHeader eyebrow={t('Central Fleet')} title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+      <BrandBar account="Customer" />
+      <ScreenHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
         subtitle={companies.length > 1 ? activeCompany ? t('{0} · {1} dealerships', [activeCompany, companies.length]) : t('{0} dealerships', [companies.length]) : activeCompany ?? ' '} />
       {demo && <Notice tone="info" message={t('Demo dealership · Sample orders, quotes and invoices. Nothing you do here is sent.')} />}
       {!online && !demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}

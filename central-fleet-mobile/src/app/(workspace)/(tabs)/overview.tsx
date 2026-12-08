@@ -2,6 +2,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../../components/ui';
+import { BrandBar } from '../../../components/brand-logo';
 import { colors, radius } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 import { useCarrier, useIsOnline, useLoads, type LoadFilter } from '../../../features/loads/queries';
@@ -34,7 +35,8 @@ function CarrierOverview() {
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={loads.isRefetching} onRefresh={() => { void loads.refetch(); void carrier.refetch(); void requests.refetch(); }} tintColor={colors.brand} enabled={session?.accountType === 'carrier'} />}>
-      <ScreenHeader eyebrow={t('Central Fleet · {0}', [session?.accountType === 'carrier' ? t('Carrier') : session?.accountType === 'customer' ? t('Customer') : t('Admin')])} title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
+      <BrandBar account={session?.accountType === 'carrier' ? 'Carrier' : session?.accountType === 'customer' ? 'Customer' : 'Admin'} />
+      <ScreenHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
         subtitle={carrier.data?.company_name ?? (carrier.isPending && session?.accountType === 'carrier' ? ' ' : t('Your Central Fleet workspace'))} />
       {session?.demo && <Notice tone="info" message={t('Demo workspace · Sample loads only. Nothing you do here is sent.')} />}
       {!online && !session?.demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}

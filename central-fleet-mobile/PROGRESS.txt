@@ -1113,3 +1113,48 @@ test:staff:browser 11/11, test:customer:browser 8/8, test:browser:local passed
 walkthrough of the demo (login, carrier, customer, staff screens) found no
 untranslated text on screen. Not checked by a native French speaker yet; not
 tested on a physical device.
+
+2026-12-08 README run instructions rewritten (mobile-app-plan/README.md "How to run the app")
+- Step-by-step: start Docker Desktop and wait for "Engine running", close old
+  Expo windows, exact cd + command for PowerShell and cmd, expected output,
+  and a table of the stop messages with what to do.
+- Cause of "nothing works" reports: Docker Desktop closed (database on 55432
+  down) and an old plain `expo start` holding port 8081.
+Validation: with Docker started, `node scripts/dev-local.mjs --port 8084`
+reached "Waiting on http://localhost:8084"; app returned 200, local test
+server 401 unauthenticated, carrier test login on 127.0.0.1:3040 succeeded.
+Local test database only.
+
+2026-12-09 Central Fleet logos in the app
+- Client logos moved to assets/brand/: central-fleet-logo-dark.png (for light
+  backgrounds) and central-fleet-logo-white.png (for the deep green cards), 350x132.
+- src/components/brand-logo.tsx: <BrandLogo variant="dark"|"white" width />, keeps
+  the logo's proportions, read out as "Central Fleet" by screen readers.
+- Used on: login screen (replaces the old icon + "CENTRAL FLEET" text), the
+  "signing you in" screen, the green summary card on the carrier, customer and
+  staff home screens (white logo), and the bottom of More.
+- App icon, splash screen and favicon NOT changed: these logos are wide
+  wordmarks; a square icon version of the logo is needed for those.
+Validation: typecheck OK, lint OK, unit 88/88, export:check (web, iOS, Android)
+OK with both logos bundled, test:demo:browser 20/20; login and home
+screenshots checked. Not tested on a physical device.
+
+2026-12-09 Logo placement redone after client feedback ("looks not good")
+- The first placement (logo inside the green data cards, at the bottom of More,
+  and next to a second headline on login) was removed.
+- Login: deep green brand header with the white logo centred and the tagline;
+  one sign-in card overlapping it (title, one line of help, notices, fields,
+  button). The large "Every journey. One place." headline and the carrier-only
+  sentence were dropped (the app serves carriers, customers and staff). The
+  demo stays below as the quieter, secondary path. Status bar light on green.
+- Start-up ("Signing you in…"): same green screen with the white logo, so
+  launch reads as one splash.
+- Home tab (carrier, customer, staff): BrandBar = small dark logo top-left and
+  the account type as a pill (Carrier / Customer / Staff), replacing the
+  "CENTRAL FLEET · ..." text line. Green summary cards are data only again.
+- Other tabs keep plain titles (the logo appears once per area, not on every screen).
+- New French: "Staff" (Employé), "Use your Central Fleet carrier, customer or
+  staff account." App icon, splash image and favicon still need a square logo.
+Validation: typecheck OK, lint OK, unit 88/88, export:check (web, iOS, Android)
+OK, test:demo:browser 20/20; login (phone and desktop width), carrier home and
+staff home screenshots reviewed. Not tested on a physical device.

@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
 import { useAuth } from '../auth/provider';
+import { BrandBar } from '../../components/brand-logo';
 import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
@@ -32,7 +33,8 @@ export function StaffHome() {
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={counts.isRefetching || late.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
-      <ScreenHeader eyebrow={t('Central Fleet · Staff')} title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} subtitle={me.data?.staff.role_label ?? ' '} />
+      <BrandBar account="Staff" />
+      <ScreenHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} subtitle={me.data?.staff.role_label ?? ' '} />
       {demo && <Notice tone="info" message={t('Demo staff workspace · Sample orders and carriers. Nothing you do here is sent.')} />}
       {!online && !demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}
       {me.isError && <><Notice error message={t('Could not load your staff account. Check your connection and try again.')} /><Button title={t('Try again')} secondary icon="refresh" onPress={refresh} /></>}

@@ -5,9 +5,74 @@ The iPhone and Android app is in `central-fleet-mobile/`. See its
 
 ## How to run the app
 
-**Before you start:** Docker Desktop must be running (it holds the local test
-database). Run the commands from this folder (`mobile-app-plan`), in PowerShell
-or Windows cmd, or double-click the `.cmd` file in File Explorer.
+Do these four steps in order, every time.
+
+**Step 1. Start Docker Desktop and wait.**
+Open Docker Desktop from the Start menu and wait until it shows **Engine running**
+(about 30 seconds). The local test database (container
+`central-fleet-local-postgres-1`) starts by itself with Docker. If Docker is
+closed, nothing else works.
+
+**Step 2. Close any old app window.**
+If a terminal still runs `npm start`, `npx expo start` or an earlier
+`start-*.cmd`, click into it and press Ctrl+C, or close it. Otherwise the new
+start stops with "Port 8081 is already in use".
+
+**Step 3. Run the command.**
+Easiest: in File Explorer, open `D:\indego clients\Central-fleet\mobile-app-plan`
+and double-click `start-local.cmd`. Or in a terminal:
+
+PowerShell (the VS Code terminal is PowerShell):
+
+```
+cd "D:\indego clients\Central-fleet\mobile-app-plan"
+.\start-local.cmd
+```
+
+Windows cmd:
+
+```
+cd /d "D:\indego clients\Central-fleet\mobile-app-plan"
+start-local.cmd
+```
+
+In PowerShell the `.\` in front is required; without it you get "not recognized".
+
+**Step 4. Wait for the box, then open the browser.**
+The first start takes 1 to 2 minutes. The window shows, in this order:
+
+```
+> Checking the local Docker database (port 55432)
+> Preparing the local test database and test logins
+Test logins ready ...
+> Checking the test server on http://127.0.0.1:3040
+  Starting (the first start can take a minute)..... ready.
+  ==============================================================
+   Central Fleet - local test (this PC only, never the live site)
+   App:      http://localhost:8081   (opens in your browser)
+  ...
+Waiting on http://localhost:8081
+```
+
+Then open http://localhost:8081 and sign in, for example with
+`mobile.carrier@example.invalid` and password `CfTest-2026!` (all accounts are
+listed under "Test logins" below). The first page load takes about 30 seconds
+more while the app is built. Keep the window open: closing it or Ctrl+C stops
+the app and the test server.
+
+**If it stops with a message**
+
+| Message in the window | What to do |
+|---|---|
+| `Docker database is not running` | Docker Desktop is closed or still starting. Do step 1, wait for "Engine running", run again. |
+| `Port 8081 is already in use` | An old app window is still open. Do step 2. Or, from `central-fleet-mobile`, run `npm run dev:local -- --port 8084` and open http://localhost:8084. |
+| `Something else is using port 3040` | Another program holds the test server's port. Close it (or restart the PC) and run again. |
+| `Packages are missing: run "npm ci" first` | `cd central-fleet-mobile`, run `npm ci`, then run the command again. |
+| `'start-local.cmd' is not recognized` | Wrong folder, or `.\` missing in PowerShell. See step 3. |
+| An error naming `central-fleet-backend-mobile` or `D:/xamp/htdocs/Central-fleet-final` | This setup only works on the development PC, which has the web checkout and its Docker database in those folders. |
+| App opens but says "Sign in is off" | That is an old plain `npm start` window, not this one. See below. |
+
+**Other ways to run it** (same four steps, different command):
 
 | What you want | Command | Where it opens |
 |---|---|---|
@@ -220,20 +285,22 @@ migrations, login tests, uploads or deployments are authorized.
 
 ## 2. Features still remaining
 
+## 1. Mobile App Update
+
 **Push notifications**
 - Why pending: iPhone and Android notifications can only be sent through Apple's and Google's notification services, and the server has no place yet to keep each phone's notification address.
 - Required: Apple and Google (Firebase) notification accounts, and a table on the server for phone notification addresses.
 
-**Some staff features** (handling exceptions, accepting a load on behalf of a carrier, the price and finance screens)
+**Some staff features** (handling exceptions, accepting a load on behalf of a carrier, changing prices and addresses on an order, pricing quotes, and the finance screens)
 - Why pending: not built in the app yet; staff do these on the web admin for now.
 - Required: development time only.
 
 **Card payment and statement PDF (if required)**
-- Why pending: they could not be tested end to end. The statement comes from Zoho and card payment goes through Stripe, and the only Zoho and Stripe settings available are the live ones. Testing with those would create real invoices and real charges.
-- Required: Zoho and Stripe test (sandbox) accounts.
+- Why pending: both are built in the app but could not be tested end to end. The statement comes from Zoho Books, and the only Zoho settings we have are the live ones; using them from a test server would touch the client's real accounting data. Card payment goes through Stripe, and no Stripe settings were provided (the website settings file we received has none).
+- Required: a Zoho test (sandbox) account and Stripe test keys.
 
 **Google Maps key (Android map)**
-- Why pending: the website's Google key cannot be used in the app. It is a server key with no restriction or an IP restriction. Anyone can take a key out of an app file and use it on the client's Google bill, and an IP-restricted key would not work from phones anyway.
+- Why pending: the website's Google key cannot be used in the app. It is meant for the server (the website's code expects it to have no restriction or an IP restriction). Anyone can take a key out of an app file and use it on the client's Google bill, and an IP-restricted key would not work from phones anyway.
 - Required: a separate Google key restricted to the Android app, with only "Maps SDK for Android" turned on. iPhone maps need no key.
 
 **French wording check**
