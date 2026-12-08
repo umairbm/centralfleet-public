@@ -10,7 +10,7 @@ import { useCustomerHome, useCustomerOrders } from '../../../features/customer/q
 import { FilterChips, OrderCard } from '../../../features/customer/components';
 import type { OrderFilter } from '../../../api/customer';
 
-const filters: { value: OrderFilter; label: string }[] = [{ value: 'active', label: 'Active' }, { value: 'delivered', label: 'Delivered' }, { value: 'all', label: 'All' }];
+const filters: { value: OrderFilter; label: string }[] = [{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'delivered', label: 'Delivered' }];
 const isFilter = (value: unknown): value is OrderFilter => filters.some(item => item.value === value);
 
 /** Customer orders: 25 per page from the server, newest first, across every dealership the person can see. */

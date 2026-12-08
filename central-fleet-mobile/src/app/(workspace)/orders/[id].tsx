@@ -12,7 +12,7 @@ import {
 } from '../../../api/customer';
 import { formatDay, place, vehicleTitle } from '../../../lib/format';
 
-const words = (value: string | null) => value ? value.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : null;
+const words = (value: string | null) => value ? value.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).replace(/\bSuv\b/g, 'SUV') : null;
 
 /** One order as the customer sees it on the web portal: status, vehicle, both stops, price and documents. */
 export default function OrderDetail() {
@@ -47,6 +47,10 @@ export default function OrderDetail() {
       <OrderSteps status={order.status} />
     </Card>
 
+    {order.live_tracking_enabled && ['dispatched', 'in_transit', 'delivered'].includes(order.status) && <Card style={{ gap: 0, paddingVertical: 6 }}>
+      <ListRow icon="navigate-outline" title={order.status === 'delivered' ? 'Route taken' : 'Where is my vehicle'} subtitle="Live position on a map"
+        onPress={() => router.push({ pathname: '/(workspace)/orders/[id]/tracking', params: { id: order.id } })} />
+    </Card>}
     <Stop title="Pickup" order={order} kind="pickup" onCall={call} />
     <Stop title="Delivery" order={order} kind="delivery" onCall={call} />
 

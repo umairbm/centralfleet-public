@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -76,25 +76,41 @@ try {
   assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/respond', { method: 'POST', token: auth.access_token, body: { decision: 'accept', note: 23 } })).status, 400);
   assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/respond', { method: 'POST', token: auth.access_token,
     headers: { 'x-load-version': version }, body: { decision: 'accept', estimated_pickup_date: '2026-02-30', estimated_delivery_date: delivery } })).status, 400);
+  assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/respond', { method: 'POST', token: auth.access_token,
+    headers: { 'x-load-version': version }, body: { decision: 'accept', estimated_pickup_date: pickup, estimated_delivery_date: delivery, operation_id: 'not-an-id' } })).status, 400);
+  const acceptOp = randomUUID();
+  const acceptBody = { decision: 'accept', estimated_pickup_date: pickup, estimated_delivery_date: delivery, operation_id: acceptOp };
   const decisions = await Promise.all(Array.from({ length: 2 }, () => request('/api/carriers/loads/MOB-LOAD-001/respond', {
-    method: 'POST', token: auth.access_token, headers: { 'x-load-version': version }, body: { decision: 'accept', estimated_pickup_date: pickup, estimated_delivery_date: delivery },
+    method: 'POST', token: auth.access_token, headers: { 'x-load-version': version }, body: acceptBody,
   })));
   assert.equal(decisions.filter(result => result.status === 200).length, 1, 'One carrier acceptance succeeds');
   assert.equal(decisions.filter(result => result.status === 409).length, 1, 'Duplicate acceptance conflicts');
   assert.equal(await db.activityEvent.count({ where: { parentId: 'MOB-LOAD-001', metadata: { path: ['kind'], equals: 'carrier_accepted' } } }), 1);
   pass('Concurrent acceptance commits one carrier event; duplicate returns 409');
-  assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/eta', { method: 'PATCH', token: auth.access_token, headers: { 'x-load-version': version }, body: { estimated_delivery_date: delivery } })).status, 409);
+  const resent = await request('/api/carriers/loads/MOB-LOAD-001/respond', { method: 'POST', token: auth.access_token, headers: { 'x-load-version': version }, body: acceptBody });
+  assert.equal(resent.status, 200); assert.equal(resent.data.replayed, true); assert.equal(resent.data.order.id, 'MOB-LOAD-001');
+  assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/respond', { method: 'POST', token: auth.access_token, headers: { 'x-load-version': version },
+    body: { decision: 'decline', operation_id: acceptOp } })).status, 409);
+  assert.equal(await db.activityEvent.count({ where: { parentId: 'MOB-LOAD-001', metadata: { path: ['kind'], equals: 'carrier_accepted' } } }), 1);
+  pass('The same acceptance sent again (lost answer) is recognised, not applied twice; reusing its id for a decline is refused');
   const accepted = await request('/api/carriers/loads/MOB-LOAD-001', { token: auth.access_token });
   future.setUTCDate(future.getUTCDate() + 1); const revised = future.toISOString().slice(0, 10);
+  assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/eta', { method: 'PATCH', token: auth.access_token, headers: { 'x-load-version': version }, body: { estimated_delivery_date: revised } })).status, 409);
+  const sameDate = await request('/api/carriers/loads/MOB-LOAD-001/eta', { method: 'PATCH', token: auth.access_token, headers: { 'x-load-version': version }, body: { estimated_delivery_date: delivery } });
+  assert.equal(sameDate.status, 200); assert.equal(sameDate.data.replayed, true);
   const eta = await request('/api/carriers/loads/MOB-LOAD-001/eta', { method: 'PATCH', token: auth.access_token, headers: { 'x-load-version': accepted.data.order.updated_at }, body: { estimated_delivery_date: revised } });
   assert.equal(eta.status, 200); assert.equal(eta.data.order.estimated_delivery_date.slice(0, 10), revised);
-  pass('Stale ETA is rejected; fresh ETA updates the delivery promise');
+  pass('Stale ETA is rejected unless it repeats the date already saved; fresh ETA updates the delivery promise');
   assert.equal((await request('/api/carriers/loads/MOB-LOAD-001/eta', { method: 'PATCH', token: auth.access_token, body: { estimated_delivery_date: revised + 'T00:00:00.000Z' } })).status, 200);
   pass('Legacy UTC ISO ETA values remain supported without the mobile version header');
   assert.equal((await request('/api/carriers/loads/MOB-OTHER-LOAD/eta', { method: 'PATCH', token: auth.access_token, body: { estimated_delivery_date: revised } })).status, 404);
   const declineLoad = await request('/api/carriers/loads/MOB-LOAD-002', { token: auth.access_token });
-  const declined = await request('/api/carriers/loads/MOB-LOAD-002/respond', { method: 'POST', token: auth.access_token, headers: { 'x-load-version': declineLoad.data.order.updated_at }, body: { decision: 'decline', note: 'Synthetic local test only' } });
+  const declineBody = { decision: 'decline', note: 'Synthetic local test only', operation_id: randomUUID() };
+  const declined = await request('/api/carriers/loads/MOB-LOAD-002/respond', { method: 'POST', token: auth.access_token, headers: { 'x-load-version': declineLoad.data.order.updated_at }, body: declineBody });
   assert.equal(declined.status, 200); assert.deepEqual(declined.data, { ok: true, declined: true });
+  const declinedAgain = await request('/api/carriers/loads/MOB-LOAD-002/respond', { method: 'POST', token: auth.access_token, headers: { 'x-load-version': declineLoad.data.order.updated_at }, body: declineBody });
+  assert.deepEqual([declinedAgain.status, declinedAgain.data], [200, { ok: true, declined: true, replayed: true }]);
+  assert.equal(await db.activityEvent.count({ where: { parentId: 'MOB-LOAD-002', metadata: { path: ['kind'], equals: 'carrier_declined' } } }), 1);
   assert.equal((await request('/api/carriers/loads/MOB-LOAD-002', { token: auth.access_token })).status, 404);
   pass('Decline removes access and returns no reassignment/customer data');
   const raced = await Promise.all(Array.from({ length: 4 }, () => request('/api/mobile/auth/refresh', { method: 'POST', body: { refresh_token: auth.refresh_token } })));
@@ -119,6 +135,14 @@ try {
     assert.equal((await request('/api/carriers/me', { token: auth.access_token })).status, 401);
     assert.equal((await request('/api/mobile/auth/refresh', { method: 'POST', body: { refresh_token: auth.refresh_token } })).status, 401);
     pass('Suspended carrier denies access and refresh');
+    const signIn = () => request('/api/mobile/auth/login', { method: 'POST', body: { email: state.email, password: state.password } });
+    const suspendedLogin = await signIn();
+    assert.deepEqual([suspendedLogin.status, suspendedLogin.data.code, suspendedLogin.data.access_token], [403, 'CARRIER_NOT_ACTIVE', undefined]);
+    await db.carrier.update({ where: { id: 'MOB-CARRIER' }, data: { status: 'pending' } });
+    const pendingLogin = await signIn();
+    assert.deepEqual([pendingLogin.status, pendingLogin.data.code, pendingLogin.data.access_token], [403, 'CARRIER_SETUP_PENDING', undefined]);
+    assert.match(pendingLogin.data.error, /invitation email/);
+    pass('Sign-in of a carrier still in setup points to the invitation link; inactive says contact us; no tokens either way');
   } finally { await db.carrier.update({ where: { id: 'MOB-CARRIER' }, data: { status: 'active' } }); }
   await request('/api/mobile/auth/logout', { method: 'POST', body: { refresh_token: auth.refresh_token } });
   writeFileSync(resolve(mobile, 'docs/local-backend-verification.json'), JSON.stringify({ environment: 'isolated local Docker database with synthetic records', live_requests: 0, restored_database_writes: 0, checks }, null, 2) + '\n');

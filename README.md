@@ -16,7 +16,7 @@ npm run dev:local
 
 Aage se har update par
 PC par:
-cd "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
 npm run cloudways:branch
 git push origin cloudways-demo
 
@@ -194,3 +194,17 @@ backend checkout, runtime storage, database and credentials are excluded here.
 
 Production database access is strictly read-only. No production writes,
 migrations, login tests, uploads or deployments are authorized.
+
+
+
+
+
+
+
+
+2. Features still remaining
+
+Push notifications: these need Apple and Google notification accounts.
+Some staff features: handling exceptions, accepting a load on behalf of a carrier, and the price and finance screens.
+Card payment and statement PDF (if required): these haven't been tested end to end yet, which needs a Zoho/Stripe test server.
+Google Maps key: needed for the map to work on Android.

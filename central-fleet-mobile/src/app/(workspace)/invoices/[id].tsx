@@ -58,7 +58,9 @@ export default function InvoiceDetail() {
         onPress={() => router.push({ pathname: '/(workspace)/orders/[id]', params: { id: order.id } })} />
     </Card>}
     {customer && <AppText tone="caption">Billed to {[customer.company_name, customer.billing_address, place(customer.billing_city, customer.billing_province), customer.billing_postal_code].filter(Boolean).join(', ')}</AppText>}
-    {invoice.status !== 'paid' && owing > 0 && <AppText tone="caption">Card payment is on the web portal for now. Questions about this invoice: billing@centralfleet.ca.</AppText>}
+    {['sent', 'overdue'].includes(invoice.status) && owing > 0 && <Button title="Pay this invoice by card" icon="card-outline"
+      onPress={() => router.push({ pathname: '/(workspace)/balance', params: { invoice: invoice.id } })} />}
+    {invoice.status !== 'paid' && owing > 0 && <AppText tone="caption">Questions about this invoice: billing@centralfleet.ca.</AppText>}
   </ScrollView>;
 }
 

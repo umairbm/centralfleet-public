@@ -103,7 +103,7 @@ export const demoProfile = (): Profile => ({
   ok: true, carrier: { ...demoCarrier, contact_phone: null, dot_number: null, mc_number: null, status: 'active' },
   primary_contact: { id: 'demo', name: 'Alex Demo', email: 'alex@example.com', phone: null },
   notification_prefs: { rate_requests: true, load_updates: true, payment_notifications: true },
-  fleet_profile: { equipment: ['open_trailer'], vehicle_types: ['sedan', 'suv'], services: [], preferred_routes: 'Ontario ↔ Québec', blackout_notes: '' },
+  fleet_profile: { equipment: ['Open'], vehicle_types: ['Sedan', 'SUV'], services: [], preferred_routes: 'Ontario ↔ Québec', blackout_notes: '' },
 });
 
 export const demoCatalogue: CoverageCatalogue = { regions: {

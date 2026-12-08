@@ -8,16 +8,30 @@ export const VEHICLE_TYPES = [
   { value: 'inoperable', label: 'Inoperable' },
 ] as const;
 export type VehicleType = (typeof VEHICLE_TYPES)[number]['value'];
+/**
+ * Types the customer list does not offer are booked as the type they are priced as (the web's
+ * src/lib/vehicle-types.ts): a VIN that decodes to a hatchback becomes an SUV, a small car a sedan.
+ */
+const PRICE_FALLBACK: Readonly<Record<string, VehicleType>> = { hatchback: 'suv', small_car: 'sedan' };
+/** The booking type for a VIN look-up answer, or null to keep what the customer picked. */
+export function typeFromDecode(decoded: string | null | undefined): VehicleType | null {
+  if (!decoded) return null;
+  return VEHICLE_TYPES.find(item => item.value === decoded)?.value ?? PRICE_FALLBACK[decoded] ?? null;
+}
 export const PROVINCES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'NL', 'PE', 'YT', 'NT', 'NU'] as const;
 /** The server accepts up to 50 per request; on a phone, longer lists belong in a few requests or the web. */
 export const MAX_PHONE_VEHICLES = 10;
 
 export type StopForm = { savedLocationId: string | null; address: string; city: string; province: string; postalCode: string; contactName: string; contactPhone: string; notes: string };
-export type VehicleForm = { key: string; vin: string; year: string; make: string; model: string; color: string; type: VehicleType | ''; condition: 'running' | 'non_running' };
+/** Each car has its own release form (the web's "release per vehicle"): a file, or the customer's word that none is needed. */
 export type ReleaseChoice = 'attach' | 'not_required' | null;
+export type VehicleForm = {
+  key: string; vin: string; year: string; make: string; model: string; color: string; type: VehicleType | ''; condition: 'running' | 'non_running';
+  release: ReleaseChoice; releaseFileName: string | null;
+};
 export type BookingForm = {
   organizationId: string; pickup: StopForm; delivery: StopForm; vehicles: VehicleForm[];
-  pickupDate: string; deliveryDate: string; release: ReleaseChoice; releaseFileName: string | null;
+  pickupDate: string; deliveryDate: string;
 };
 export type SavedLocation = {
   id: string; organization_id: string; company_name?: string; name: string; address: string; city: string; province: string; postal_code: string;
@@ -26,7 +40,7 @@ export type SavedLocation = {
 
 export const emptyStop = (): StopForm => ({ savedLocationId: null, address: '', city: '', province: 'ON', postalCode: '', contactName: '', contactPhone: '', notes: '' });
 let vehicleSeq = 0;
-export const emptyVehicle = (): VehicleForm => ({ key: `v${++vehicleSeq}`, vin: '', year: '', make: '', model: '', color: '', type: '', condition: 'running' });
+export const emptyVehicle = (): VehicleForm => ({ key: `v${++vehicleSeq}`, vin: '', year: '', make: '', model: '', color: '', type: '', condition: 'running', release: null, releaseFileName: null });
 
 const CA_POSTAL = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] \d[ABCEGHJ-NPRSTV-Z]\d$/;
 const PERSON_NAME = /^[\p{L}][\p{L}\s.'-]{0,149}$/u;
@@ -70,6 +84,18 @@ export function vehicleErrors(vehicle: VehicleForm): VehicleErrors {
   if (!vehicle.type) errors.type = 'Choose the vehicle type.';
   return errors;
 }
+export const releaseDone = (vehicle: Pick<VehicleForm, 'release' | 'releaseFileName'>) =>
+  vehicle.release === 'not_required' || (vehicle.release === 'attach' && Boolean(vehicle.releaseFileName));
+/** The release summary the web shows under the send button when a booking has several cars. */
+export function releaseCounts(vehicles: Pick<VehicleForm, 'release' | 'releaseFileName'>[]) {
+  const counts = { attached: 0, notRequired: 0, missing: 0 };
+  for (const v of vehicles) {
+    if (v.release === 'not_required') counts.notRequired++;
+    else if (releaseDone(v)) counts.attached++;
+    else counts.missing++;
+  }
+  return counts;
+}
 /** Dates are optional; when given they follow the server's rules (Toronto "today"). */
 export function dateErrors(pickupDate: string, deliveryDate: string, today: string): { pickup?: string; delivery?: string } {
   const errors: { pickup?: string; delivery?: string } = {};
@@ -80,7 +106,7 @@ export function dateErrors(pickupDate: string, deliveryDate: string, today: stri
 }
 
 /** Every unfinished item, in screen order, so the review step can list (and jump to) them. */
-export function bookingProblems(form: BookingForm, today: string): { section: 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates' | 'release'; message: string }[] {
+export function bookingProblems(form: BookingForm, today: string): { section: 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates'; message: string }[] {
   const problems: ReturnType<typeof bookingProblems> = [];
   if (!form.organizationId) problems.push({ section: 'dealership', message: 'Choose the dealership.' });
   if (Object.keys(stopErrors(form.pickup)).length) problems.push({ section: 'pickup', message: 'Finish the pickup details.' });
@@ -88,14 +114,14 @@ export function bookingProblems(form: BookingForm, today: string): { section: 'd
   if (form.vehicles.length === 0) problems.push({ section: 'vehicles', message: 'Add a vehicle.' });
   form.vehicles.forEach((vehicle, index) => {
     if (Object.keys(vehicleErrors(vehicle)).length) problems.push({ section: 'vehicles', message: `Finish vehicle ${index + 1}.` });
+    if (vehicle.release === null) problems.push({ section: 'vehicles', message: `Vehicle ${index + 1}: tell us about the release form.` });
+    else if (!releaseDone(vehicle)) problems.push({ section: 'vehicles', message: `Vehicle ${index + 1}: attach the release form, or choose "Not required".` });
   });
   if (new Set(form.vehicles.map(v => sanitizeVin(v.vin)).filter(v => v.length === 17)).size < form.vehicles.filter(v => sanitizeVin(v.vin).length === 17).length) {
     problems.push({ section: 'vehicles', message: 'The same VIN is entered twice.' });
   }
   const dates = dateErrors(form.pickupDate, form.deliveryDate, today);
   if (dates.pickup || dates.delivery) problems.push({ section: 'dates', message: dates.pickup ?? dates.delivery! });
-  if (form.release === null) problems.push({ section: 'release', message: 'Tell us about the vehicle release form.' });
-  else if (form.release === 'attach' && !form.releaseFileName) problems.push({ section: 'release', message: 'Attach the release form, or choose "Not required".' });
   return problems;
 }
 
@@ -114,6 +140,7 @@ export function inquiryPayload(form: BookingForm) {
     vehicles: form.vehicles.map(v => ({
       vehicle_type: v.type, year: v.year.trim(), make: v.make.trim(), model: v.model.trim(), vin: sanitizeVin(v.vin),
       color: v.color.trim() || null, condition: v.condition, transport_type: 'open' as const,
+      release_not_required: v.release === 'not_required',
     })),
   };
 }

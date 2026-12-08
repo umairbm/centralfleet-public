@@ -1,6 +1,6 @@
 // Synthetic sample data for the staff (admin) demo. No real customer, carrier, person, address or VIN.
 // The board rules follow the web admin board (admin-order-board.ts). Nothing here is ever sent anywhere.
-import type { BoardCounts, BoardPage, BoardStage, CarrierPage, StaffCarrier, StaffMe, StaffOrder, StaffOrderDetail } from '../../api/staff';
+import type { BoardCounts, BoardPage, BoardStage, CarrierPage, RouteMatch, StaffCarrier, StaffMe, StaffMessages, StaffOrder, StaffOrderDetail } from '../../api/staff';
 import { localToday } from '../../lib/format';
 
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return localToday(date); };
@@ -9,7 +9,7 @@ const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOStr
 export const demoStaffMe: StaffMe = {
   ok: true,
   staff: { id: 1, name: 'Taylor Demo', email: 'taylor.demo@example.invalid', role: 'admin', role_label: 'Administrator' },
-  permissions: ['orders.view', 'carriers.view'],
+  permissions: ['orders.view', 'orders.manage', 'carriers.view'],
 };
 
 export const demoStaffCarriers: StaffCarrier[] = [
@@ -98,8 +98,23 @@ export function demoStaffOrder(id: string): StaffOrderDetail {
       : [],
   };
 }
-export function demoCarrierPage(q = ''): CarrierPage {
+export function demoCarrierPage(q = '', activeOnly = false): CarrierPage {
   const text = q.trim().toLowerCase();
-  const carriers = demoStaffCarriers.filter(c => !text || [c.company_name, c.contact_name, c.city, c.dot_number, c.mc_number].some(value => value?.toLowerCase().includes(text)));
+  const carriers = demoStaffCarriers.filter(c => (!activeOnly || c.status === 'active') && !text || [c.company_name, c.contact_name, c.city, c.dot_number, c.mc_number].some(value => value?.toLowerCase().includes(text)));
   return { ok: true, carriers, page: 1, limit: 25, total: carriers.length };
+}
+
+/** Sample lane suggestions: two carriers with lane rates, the first one marked as last used. */
+export function demoRouteMatch(order: StaffOrder): RouteMatch {
+  const options = demoStaffCarriers.slice(0, 2).map((c, index) => ({
+    id: `DEMO-RCO-${index + 1}`, carrier_id: c.id, carrier_name: c.company_name, is_default: index === 0, rank: index + 1,
+    pricing: { carrier_rate: 360 + index * 25, customer_rate: order.customer_price ?? 465 },
+  }));
+  return { ok: true, route_match: { route: { id: 'DEMO-ROUTE', name: `${order.pickup_city} → ${order.delivery_city} (sample)` }, route_options: options },
+    historical_lane: { count: 12, avgCarrier: 370, avgCustomer: 470 } };
+}
+export function demoStaffMessages(id: string): StaffMessages {
+  return { ok: true, pending_update_requests: 1, messages: [
+    { id: 'DEMO-M1', author_type: 'customer', author_name: 'Jordan Demo', content: `Sample question about ${id}: when will the vehicle be picked up?`, is_update_request: true, created_at: ago(5) },
+  ] };
 }

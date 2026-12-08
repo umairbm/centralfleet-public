@@ -12,12 +12,14 @@
     "Server search and list bounds",
     "Real detail contract and cross-carrier denial",
     "Concurrent acceptance commits one carrier event; duplicate returns 409",
-    "Stale ETA is rejected; fresh ETA updates the delivery promise",
+    "The same acceptance sent again (lost answer) is recognised, not applied twice; reusing its id for a decline is refused",
+    "Stale ETA is rejected unless it repeats the date already saved; fresh ETA updates the delivery promise",
     "Legacy UTC ISO ETA values remain supported without the mobile version header",
     "Decline removes access and returns no reassignment/customer data",
     "Concurrent refresh: exactly one replacement session",
     "Logout revokes the refresh credential",
     "Removed membership denies access and refresh",
-    "Suspended carrier denies access and refresh"
+    "Suspended carrier denies access and refresh",
+    "Sign-in of a carrier still in setup points to the invitation link; inactive says contact us; no tokens either way"
   ]
 }

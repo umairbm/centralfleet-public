@@ -25,7 +25,7 @@ try {
   page.on('request', request => assert.ok(!new URL(request.url()).hostname.endsWith('centralfleet.ca'), 'No live requests'));
   async function loginAndOpen() {
     await page.waitForSelector('input[aria-label="Email address"]'); await page.type('input[aria-label="Email address"]', state.email); await page.type('input[aria-label="Password"]', state.password); await page.locator('[role="button"][aria-label="Sign in"]').click();
-    await page.waitForFunction(() => document.body.innerText.includes('Synthetic MOB-CARRIER')); await page.locator('::-p-text(View all loads)').click(); await page.waitForSelector('[data-testid="loads-list"] input'); await page.type('[data-testid="loads-list"] input', id);
+    await page.waitForFunction(() => document.body.innerText.includes('Synthetic MOB-CARRIER')); await page.waitForNetworkIdle(); await page.locator('::-p-text(View all loads)').click(); await page.waitForSelector('[data-testid="loads-list"] input'); await page.type('[data-testid="loads-list"] input', id);
     await page.waitForSelector('[data-testid="loads-list"] [aria-label^="Open load MOB-EVIDENCE-UI,"]'); await page.locator('[data-testid="loads-list"] [aria-label^="Open load MOB-EVIDENCE-UI,"]').click(); await page.waitForFunction(() => document.body.innerText.includes('Start pickup report'));
     await page.locator('::-p-text(Start pickup report)').click(); await page.waitForFunction(() => document.body.innerText.includes('Record pickup')); await page.waitForNetworkIdle();
   }

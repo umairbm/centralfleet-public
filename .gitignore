@@ -9,3 +9,6 @@
 !**/.env.example
 **/*.pem
 **/*.key
+/client-screenshots
+# Live website environment (production secrets). Never commit, copy or print values.
+webApp-env/

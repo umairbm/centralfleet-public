@@ -6,9 +6,11 @@ import { ApiClient, validateBaseUrl } from '../../api/client';
 import type { AccountType } from '../../api/contracts';
 import { sessionStorage } from '../../storage/session';
 import { draftStorage } from '../../storage/drafts';
+import { offlineCache } from '../../storage/offline-cache';
 import { clearDocumentCache } from '../loads/documents';
 
-type Session = { key: string; accountType: AccountType; demo: boolean };
+/** offlineSince: started without signal; the carrier's saved loads (from that time) are shown until the server answers. */
+type Session = { key: string; accountType: AccountType; demo: boolean; offlineSince?: number | null };
 type Auth = {
   session: Session | null; ready: boolean; error: string | null; api: ApiClient | null;
   configError: string | null; cleanupPending: boolean; login(email: string, password: string): Promise<void>;
@@ -46,28 +48,53 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null);
   const [cleanupPending, setCleanupPending] = useState(false);
   const [api] = useState(() => config.url ? new ApiClient({ baseUrl: config.url, storage: sessionStorage,
-    onExpired: () => { queryClient.clear(); setSession(null); setError('Your session has expired. Please sign in again.'); },
+    onExpired: () => { queryClient.clear(); offlineCache.clear(); setSession(null); setError('Your session has expired. Please sign in again.'); },
   }) : null);
 
+  /** The saved sign-in, also without signal for carriers: their loads saved on this phone are shown until the server answers. */
+  async function restoreSession(): Promise<Session | null> {
+    const restored = await api?.restoreAllowingOffline();
+    if (!restored) return null;
+    const key = `live-${Date.now()}`;
+    const cachedAt = restored.saved.accountType === 'carrier' ? await offlineCache.load(queryClient, key, 'carrier') : null;
+    if (restored.offline && !cachedAt) throw new Error(restored.saved.accountType === 'carrier'
+      ? 'No connection, and no loads are saved on this phone yet. Connect and try again.' : 'No connection. Connect and try again.');
+    return { key, accountType: restored.saved.accountType, demo: false, offlineSince: restored.offline ? cachedAt : null };
+  }
   async function retryRestore() {
     setReady(false); setError(null);
-    try {
-      const saved = await api?.restore();
-      if (saved) setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
-    } catch (error) { setError(errorMessage(error)); }
+    try { const restored = await restoreSession(); if (restored) setSession(restored); }
+    catch (error) { setError(errorMessage(error)); }
     finally { setReady(true); }
   }
   useEffect(() => {
     let mounted = true;
     void (async () => {
-      try {
-        const saved = await api?.restore();
-        if (mounted && saved) setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
-      } catch (error) { if (mounted) setError(errorMessage(error)); }
+      try { const restored = await restoreSession(); if (mounted && restored) setSession(restored); }
+      catch (error) { if (mounted) setError(errorMessage(error)); }
       finally { if (mounted) setReady(true); }
     })();
     return () => { mounted = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per app start
   }, [api]);
+  // Carrier reads are saved for offline reading (throttled), and once more when the app goes to the background.
+  useEffect(() => {
+    if (!session || session.demo || session.accountType !== 'carrier') return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const save = () => { timer = null; offlineCache.save(queryClient, session.key, 'carrier'); };
+    const unsubscribe = queryClient.getQueryCache().subscribe(event => {
+      if (event.type === 'updated' && event.action.type === 'success' && !timer) timer = setTimeout(save, 3000);
+    });
+    const app = AppState.addEventListener('change', state => { if (state === 'background') save(); });
+    return () => { unsubscribe(); app.remove(); if (timer) clearTimeout(timer); };
+  }, [queryClient, session]);
+  // Back online after an offline start: get a fresh token, then the screens refresh themselves.
+  useEffect(() => {
+    if (!session?.offlineSince || !api) return;
+    const tryNow = () => { if (onlineManager.isOnline()) void api.ensureFresh().then(() => setSession(current => current && current.key === session.key ? { ...current, offlineSince: null } : current)).catch(() => {}); };
+    tryNow();
+    return onlineManager.subscribe(tryNow);
+  }, [api, session]);
   useEffect(() => {
     const app = AppState.addEventListener('change', state => { if (Platform.OS !== 'web') focusManager.setFocused(state === 'active'); });
     const update = (state: Network.NetworkState) => onlineManager.setOnline(state.isConnected !== false && state.isInternetReachable !== false);
@@ -80,7 +107,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     async login(email, password) {
       if (!api) throw new Error(config.error ?? 'API not configured.');
       if (cleanupPending) throw new Error('Finish sign-out cleanup before signing in again.');
-      await queryClient.cancelQueries(); queryClient.clear();
+      await queryClient.cancelQueries(); queryClient.clear(); offlineCache.clear();
       const saved = await api.login(email, password);
       setError(null); setSession({ key: `live-${Date.now()}`, accountType: saved.accountType, demo: false });
     },
@@ -99,7 +126,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!wasDemo) {
         // Explicit sign-out removes on-device report drafts and downloaded documents (shared-phone privacy).
         // Session expiry does not, so a driver can sign back in and finish an unsent report.
-        await draftStorage.clearAll().catch(() => {}); clearDocumentCache();
+        await draftStorage.clearAll().catch(() => {}); clearDocumentCache(); offlineCache.clear();
         try { await api?.logout(); setCleanupPending(false); }
         catch { setCleanupPending(true); setError('Sign-out cleanup could not finish. Reconnect and retry sign-out cleanup.'); }
       }

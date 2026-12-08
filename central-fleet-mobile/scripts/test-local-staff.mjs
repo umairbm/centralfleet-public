@@ -1,5 +1,6 @@
 // Real HTTP checks for staff (admin / dispatcher) sign-in on the mobile app: the staff API accepts the
-// mobile token with the same permission checks as the web, and nobody else can use it.
+// mobile token with the same permission checks as the web, and nobody else can use it. Phase 5: staff
+// changes from the phone (assign, status, request update, notes, replies, dates) with stale-screen guards.
 // Isolated local backend and synthetic database only. Usage: npm run test:staff:local
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -28,6 +29,8 @@ async function request(path, { method = 'GET', body, token, headers = {} } = {})
 }
 const login = email => request('/api/mobile/auth/login', { method: 'POST', body: { email, password: state.password } });
 const sessions = [];
+const staffOrders = [];
+let roleSwapped = false;
 const ORDERS = '/api/admin/orders?page=1&limit=2&map_coords=0&include_carriers=0';
 
 try {
@@ -80,10 +83,107 @@ try {
   assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:8081');
   pass('Browser preview on 8081 may call the staff API (local development only)');
 
+  // ---- Phase 5: staff changes from the phone (same endpoints as the web admin) ----
+  const tok = dispatcher.data.access_token;
+  const dispUser = await db.user.findUnique({ where: { email: DISPATCHER }, select: { id: true, name: true } });
+  const runId = Date.now().toString(36).toUpperCase();
+  const ymd = offset => { const d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); };
+  const fixture = { organizationId: 'MOB-CUSTOMER', carrierId: null, vehicleType: 'sedan', year: '2024', make: 'Honda', model: 'Civic', condition: 'running',
+    transportType: 'open', pickupAddress: '1 Synthetic Lot', pickupCity: 'Toronto', pickupProvince: 'ON', deliveryAddress: '2 Synthetic Lot', deliveryCity: 'Ottawa',
+    deliveryProvince: 'ON', customerPrice: 500, carrierCost: null, estimatedPickupDate: new Date(ymd(3) + 'T00:00:00Z'), estimatedDeliveryDate: new Date(ymd(5) + 'T00:00:00Z'),
+    status: 'needs_carrier' };
+  const orderA = `MOB-STAFF-${runId}-A`, orderB = `MOB-STAFF-${runId}-B`;
+  staffOrders.push(orderA, orderB);
+  await db.order.create({ data: { ...fixture, id: orderA } });
+  await db.order.create({ data: { ...fixture, id: orderB, carrierId: 'MOB-CARRIER', carrierCost: 400, status: 'dispatched' } });
+  const orderOf = id => db.order.findUnique({ where: { id }, select: { status: true, carrierId: true, carrierCost: true, customerPrice: true, estimatedDeliveryDate: true, deliveryInstructions: true } });
+  const at = id => `/api/admin/orders/${encodeURIComponent(id)}`;
+
+  const zero = await request(at(orderA) + '/assign-carrier', { method: 'POST', token: tok, body: { carrier_id: 'MOB-CARRIER', carrier_rate: 0, customer_rate: 500, expected_status: 'needs_carrier', expected_carrier_id: null } });
+  assert.equal(zero.status, 400); assert.equal((await orderOf(orderA)).carrierId, null);
+  const assign = await request(at(orderA) + '/assign-carrier', { method: 'POST', token: tok,
+    body: { carrier_id: 'MOB-CARRIER', carrier_rate: 410, customer_rate: 520, notify_carrier: false, expected_status: 'needs_carrier', expected_carrier_id: null } });
+  assert.equal(assign.status, 200, JSON.stringify(assign.data));
+  const assigned = await orderOf(orderA);
+  assert.equal(assigned.carrierId, 'MOB-CARRIER'); assert.equal(assigned.status, 'carrier_pending_acceptance');
+  assert.equal(Number(assigned.carrierCost), 410); assert.equal(Number(assigned.customerPrice), 520);
+  const assignAudit = await db.auditLog.findFirst({ where: { entityId: orderA, action: 'order.carrier_assigned' }, orderBy: { id: 'desc' } });
+  assert.equal(assignAudit?.actorUserId, dispUser.id, 'the audit log names the staff member who used the phone');
+  pass('Assign carrier from the phone: zero rate refused; carrier and both rates saved; audit log names the dispatcher');
+
+  const stale = await request(at(orderA) + '/assign-carrier', { method: 'POST', token: tok,
+    body: { carrier_id: 'MOB-OTHER', carrier_rate: 300, customer_rate: 520, notify_carrier: false, expected_status: 'needs_carrier', expected_carrier_id: null } });
+  assert.equal(stale.status, 409); assert.equal(stale.data.code, 'ORDER_CHANGED');
+  assert.equal((await orderOf(orderA)).carrierId, 'MOB-CARRIER');
+  const staleStatus = await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'on_hold', expected_status: 'needs_carrier' } });
+  assert.equal(staleStatus.status, 409); assert.equal((await orderOf(orderA)).status, 'carrier_pending_acceptance');
+  pass('Stale screen: carrier change and status change based on an old status are refused (409 ORDER_CHANGED), nothing written');
+
+  const race = await Promise.all(['on_hold', 'in_transit'].map(status =>
+    request(at(orderB) + '/status', { method: 'PATCH', token: tok, body: { status, expected_status: 'dispatched', notify_carrier: false, notify_customer: false } })));
+  assert.deepEqual(race.map(r => r.status).sort(), [200, 409], JSON.stringify(race.map(r => r.data)));
+  const winner = race.find(r => r.status === 200).data.order.status;
+  assert.equal((await orderOf(orderB)).status, winner);
+  pass(`Two staff changes at the same moment: exactly one applies (${winner}), the other gets 409`);
+
+  assert.equal((await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'delivered', expected_status: 'carrier_pending_acceptance' } })).status, 400);
+  await db.order.update({ where: { id: orderB }, data: { status: 'dispatched' } });
+  const legacy = await request(at(orderB) + '/status', { method: 'PATCH', token: tok, body: { status: 'in_transit', notify_carrier: false, notify_customer: false } });
+  assert.equal(legacy.status, 200); assert.equal((await orderOf(orderB)).status, 'in_transit');
+  pass('Server status rules still apply (pending acceptance -> delivered refused); a change without expected_status (web) works as before');
+
+  const update = await request(at(orderB) + '/request-update', { method: 'POST', token: tok, body: { message: 'Synthetic check' } });
+  assert.equal(update.status, 200, JSON.stringify(update.data)); assert.equal(update.data.milestone, 'delivery');
+  assert.equal((await db.note.findUnique({ where: { id: update.data.note.id } })).author, dispUser.name);
+  assert.equal((await request(at(orderA) + '/request-update', { method: 'POST', token: tok, body: {} })).status, 200);
+  pass('Request update: saved with the dispatcher’s name (was "Central Fleet" for phone sign-ins); email only to the local Mailpit');
+
+  assert.equal((await request(at(orderA) + '/notes', { method: 'POST', token: tok, body: { content: '   ' } })).status, 400);
+  const note = await request(at(orderA) + '/notes', { method: 'POST', token: tok, body: { content: 'Synthetic internal note' } });
+  assert.equal(note.status, 201, JSON.stringify(note.data)); assert.equal(note.data.note.author, dispUser.name);
+  const detailAfter = await request(at(orderA) + '?carriers=0', { token: tok });
+  assert.ok(detailAfter.data.notes.some(n => n.id === note.data.note.id && n.content === 'Synthetic internal note'));
+  assert.ok(await db.auditLog.findFirst({ where: { entityId: orderA, action: 'order.note_added', actorUserId: dispUser.id } }));
+  pass('Internal note: empty refused; saved (the web box only showed it on screen), signed, in the order detail and the audit log');
+
+  const reply = await request(at(orderA) + '/messages', { method: 'POST', token: tok, body: { content: 'Synthetic reply to the customer' } });
+  assert.equal(reply.status, 201); assert.equal(reply.data.message.author_name, dispUser.name);
+  const thread = await request(at(orderA) + '/messages', { token: tok });
+  assert.ok(thread.data.messages.some(m => m.id === reply.data.message.id && m.author_type === 'admin'));
+  pass('Customer reply from the phone is saved under the dispatcher’s name and appears in the conversation');
+
+  assert.equal((await request(at(orderA), { method: 'PATCH', token: tok, body: { estimated_delivery_date: ymd(-2) } })).status, 400);
+  const edit = await request(at(orderA), { method: 'PATCH', token: tok, body: { estimated_delivery_date: ymd(7), delivery_date_intent: 'reschedule', delivery_instructions: 'Synthetic: call first' } });
+  assert.equal(edit.status, 200, JSON.stringify(edit.data));
+  const edited = await orderOf(orderA);
+  assert.equal(edited.estimatedDeliveryDate.toISOString().slice(0, 10), ymd(7)); assert.equal(edited.deliveryInstructions, 'Synthetic: call first');
+  pass('Dates and carrier notes: a past date refused; the new delivery date (reschedule) and the delivery note saved');
+
+  const cancel = await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'cancelled', reason: 'Synthetic test', expected_status: 'carrier_pending_acceptance' } });
+  assert.equal(cancel.status, 200); assert.equal((await orderOf(orderA)).status, 'cancelled');
+  const reopen = await request(at(orderA) + '/reopen', { method: 'POST', token: tok, body: { reason: 'Synthetic test' } });
+  assert.equal(reopen.status, 200, JSON.stringify(reopen.data)); assert.equal((await orderOf(orderA)).status, 'needs_carrier');
+  pass('Cancel with a reason, then reopen: back to Unassigned');
+
+  await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
+  roleSwapped = true;
+  const viewOnly = await request(at(orderA) + '/notes', { method: 'POST', token: tok, body: { content: 'must not be saved' } });
+  assert.equal(viewOnly.status, 403);
+  assert.equal((await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'on_hold', expected_status: 'needs_carrier' } })).status, 403);
+  assert.equal((await request(at(orderA) + '?carriers=0', { token: tok })).status, 200);
+  assert.equal(await db.note.count({ where: { parentId: orderA, content: 'must not be saved' } }), 0);
+  assert.equal((await orderOf(orderA)).status, 'needs_carrier');
+  await db.user.update({ where: { email: DISPATCHER }, data: { role: 'dispatcher' } });
+  roleSwapped = false;
+  pass('Without "Manage orders" (accounting role) every change is refused (403) and nothing is written; reading still works');
+
   writeFileSync(resolve(mobile, 'docs/local-staff-verification.json'), JSON.stringify({ environment: 'isolated local Docker database with synthetic records', live_requests: 0, checks }, null, 2) + '\n');
   console.log(`\n${checks.length} staff HTTP checks passed.`);
 } finally {
   await db.user.update({ where: { email: DISPATCHER }, data: { isActive: true } }).catch(() => {});
+  if (roleSwapped) await db.user.update({ where: { email: DISPATCHER }, data: { role: 'dispatcher' } }).catch(() => {});
+  // Test orders are closed so they do not fill the board's open columns on later runs.
+  if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   for (const token of sessions) if (token) await request('/api/mobile/auth/logout', { method: 'POST', body: { refresh_token: token } }).catch(() => {});
   await db.$disconnect();
 }

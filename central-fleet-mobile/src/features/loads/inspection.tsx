@@ -164,6 +164,23 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore only when the account scope becomes available.
   }, [scope, id, phase]);
 
+  // Back online (or reopened with signal): send the photo kept on this phone, once per reconnection. Safe to
+  // repeat: the server recognises the same upload id and keeps one photo. An uncertain confirmation is only
+  // looked up (read-only); sending it again stays the driver's tap.
+  const autoTried = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!online) { autoTried.current.clear(); return; }
+    if (session?.demo || draftState !== 'ready' || done || busy || needsRefresh) return;
+    if (pendingPhoto && !autoTried.current.has('photo:' + pendingPhoto.uploadId)) {
+      autoTried.current.add('photo:' + pendingPhoto.uploadId);
+      void run('Sending the saved photo…', () => upload(pendingPhoto), 'photos');
+    } else if (uncertain && pendingCompletion && !autoTried.current.has('receipt:' + pendingCompletion.operationId)) {
+      autoTried.current.add('receipt:' + pendingCompletion.operationId);
+      void checkReceipt(pendingCompletion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to connectivity and to what is waiting, not to handlers.
+  }, [online, draftState, done, busy, needsRefresh, pendingPhoto, uncertain, pendingCompletion]);
+
   // Autosave (debounced) after restore has finished, so an empty form never overwrites a saved draft.
   useEffect(() => {
     if (!scope || draftState !== 'ready' || done) return;

@@ -1,18 +1,24 @@
 import { useState } from 'react';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, SectionHeader, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, ListRow, Notice, Pill, SectionHeader, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
-import { useStaffOrder } from '../../../features/staff/queries';
+import { useStaffMe, useStaffOrder } from '../../../features/staff/queries';
+import { AddNote, OrderActions, RequestUpdate } from '../../../features/staff/order-actions';
 import { moneyCad } from '../../../api/customer';
-import { staffStatusLabel, staffStatusTone, telHref, words, type Party, type StaffOrder } from '../../../api/staff';
+import { can, isClosed, MANAGE, staffStatusLabel, staffStatusTone, telHref, words, type Party, type StaffOrder } from '../../../api/staff';
 import { formatDateTime, formatDay, place, timeAgo, vehicleTitle } from '../../../lib/format';
 
-/** One order for staff: status, both parties with one-tap call/email, both stops, money, exceptions, notes and activity. Read-only. */
+/**
+ * One order for staff: status, both parties with one-tap call/email, both stops, money, exceptions, notes and activity.
+ * With orders.manage: the web's status buttons, assign/change carrier, request update, dates and carrier notes,
+ * customer messages and internal notes. The server re-checks every change.
+ */
 export default function StaffOrderDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const detail = useStaffOrder(id); const [error, setError] = useState<string | null>(null);
+  const detail = useStaffOrder(id); const me = useStaffMe(); const [error, setError] = useState<string | null>(null);
+  const manage = can(me.data, MANAGE); const refresh = () => void detail.refetch();
   const open = (url: string) => { setError(null); void Linking.openURL(url).catch(e => setError(errorMessage(e))); };
 
   if (detail.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: 'Order' }} /><CardSkeleton /><CardSkeleton /></ScrollView>;
@@ -40,9 +46,14 @@ export default function StaffOrderDetail() {
     </Card>
 
     <PartyCard title="Customer" party={customer} empty="No customer on this order" onOpen={open} />
+    {me.data && <OrderActions detail={detail.data} permissions={me.data.permissions} onRefresh={refresh} />}
+
     <PartyCard title="Carrier" party={carrier} empty="No carrier assigned yet" onOpen={open}
-      extra={carrier ? <Button compact variant="ghost" title="Carrier's orders" icon="list-outline"
-        onPress={() => router.push({ pathname: '/(workspace)/staff-carriers/[id]', params: { id: carrier.id, name: carrier.company_name } })} /> : undefined} />
+      extra={carrier ? <>
+        <Button compact variant="ghost" title="Carrier's orders" icon="list-outline"
+          onPress={() => router.push({ pathname: '/(workspace)/staff-carriers/[id]', params: { id: carrier.id, name: carrier.company_name } })} />
+        {manage && <RequestUpdate detail={detail.data} onRefresh={refresh} />}
+      </> : undefined} />
 
     <Stop title="Pickup" order={order} kind="pickup" onOpen={open} />
     <Stop title="Delivery" order={order} kind="delivery" onOpen={open} />
@@ -54,11 +65,26 @@ export default function StaffOrderDetail() {
       {margin != null && <Row label="Margin" value={moneyCad(margin)} strong />}
     </Card>}
 
-    {sortedNotes.length > 0 && <><SectionHeader title="Notes" />
+    {(order.pickup_instructions || order.delivery_instructions) && <Card style={{ gap: 8 }}>
+      <AppText tone="label">Notes for the carrier</AppText>
+      {order.pickup_instructions && <AppText selectable><AppText style={{ fontWeight: '700' }}>Pickup: </AppText>{order.pickup_instructions}</AppText>}
+      {order.delivery_instructions && <AppText selectable><AppText style={{ fontWeight: '700' }}>Delivery: </AppText>{order.delivery_instructions}</AppText>}
+    </Card>}
+
+    <Card style={{ gap: 4, paddingVertical: 6 }}>
+      {manage && !isClosed(order.status) && <ListRow icon="calendar-outline" title="Dates and carrier notes" subtitle="Change planned pickup/delivery dates or the notes the carrier gets"
+        onPress={() => router.push({ pathname: '/(workspace)/board/[id]/edit', params: { id: order.id } })} />}
+      <ListRow icon="chatbubbles-outline" title="Customer messages" subtitle={manage ? 'Read and reply to the customer' : 'Read the conversation with the customer'}
+        onPress={() => router.push({ pathname: '/(workspace)/board/[id]/messages', params: { id: order.id } })} />
+    </Card>
+
+    {(sortedNotes.length > 0 || manage) && <><SectionHeader title="Internal notes" />
       <Card style={{ gap: 12 }}>{sortedNotes.map(note => <View key={note.id} style={{ gap: 2 }}>
         <AppText>{note.pinned ? '📌 ' : ''}{note.content}</AppText>
         <AppText tone="caption">{[note.author, timeAgo(note.created_at)].filter(Boolean).join(' · ')}</AppText>
-      </View>)}</Card></>}
+      </View>)}
+      {notes.length > sortedNotes.length && <AppText tone="caption">{notes.length - sortedNotes.length} older notes are on the web admin.</AppText>}
+      {manage && <AddNote orderId={order.id} onRefresh={refresh} />}</Card></>}
 
     {activity.length > 0 && <><SectionHeader title="Activity" />
       <Card style={{ gap: 12 }}>{activity.slice(0, 10).map(event => <View key={event.id} style={{ gap: 2 }}>
@@ -68,7 +94,7 @@ export default function StaffOrderDetail() {
       {activity.length > 10 && <AppText tone="caption">{activity.length - 10} older events are on the web admin.</AppText>}</Card></>}
 
     {error && <Notice error message={error} />}
-    <AppText tone="caption" style={{ textAlign: 'center' }}>Changes to this order (carrier, status, dates) are made on the web admin for now.</AppText>
+    <AppText tone="caption" style={{ textAlign: 'center' }}>{manage ? 'Prices, addresses, documents and exceptions are changed on the web admin.' : 'You can view this order. Changes need the "Manage orders" permission.'}</AppText>
   </ScrollView>;
 }
 

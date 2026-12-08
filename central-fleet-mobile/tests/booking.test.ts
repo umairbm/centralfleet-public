@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  bookingProblems, combinePreviews, dateErrors, emptyStop, emptyVehicle, inquiryPayload, normalizePostalCode, stopErrors, stopFromLocation, typeCounts, vehicleErrors, vinError,
+  bookingProblems, combinePreviews, dateErrors, emptyStop, emptyVehicle, inquiryPayload, normalizePostalCode, releaseCounts, stopErrors, stopFromLocation, typeCounts,
+  typeFromDecode, vehicleErrors, vinError,
   type BookingForm,
 } from '../src/features/customer/booking';
 import { canRequestChange, customerRequestLabel, invoiceTaxLines, type InvoiceDetail } from '../src/api/customer';
@@ -9,9 +10,9 @@ import { ApiClient, ApiError, MutationOutcomeUnknown } from '../src/api/client';
 import type { SavedSession } from '../src/api/contracts';
 
 const stop = { savedLocationId: null, address: '1 Synthetic St', city: 'Toronto', province: 'ON', postalCode: 'm5v2t6', contactName: "Jo O'Neil", contactPhone: '(416) 555-0100', notes: '' };
-const vehicle = { ...emptyVehicle(), vin: '1HGCM82633A004352', year: '2021', make: 'Honda', model: 'Accord', type: 'sedan' as const };
+const vehicle = { ...emptyVehicle(), vin: '1HGCM82633A004352', year: '2021', make: 'Honda', model: 'Accord', type: 'sedan' as const, release: 'not_required' as const };
 const form = (patch: Partial<BookingForm> = {}): BookingForm => ({ organizationId: 'ORG-1', pickup: stop, delivery: { ...stop, city: 'Ottawa' }, vehicles: [vehicle],
-  pickupDate: '', deliveryDate: '', release: 'not_required', releaseFileName: null, ...patch });
+  pickupDate: '', deliveryDate: '', ...patch });
 
 test('booking stop and vehicle rules match the web booking form', () => {
   assert.deepEqual(stopErrors(stop), {});
@@ -34,12 +35,28 @@ test('dates: optional, not in the past, delivery not before pickup', () => {
   assert.deepEqual(dateErrors('2026-12-10', '2026-12-10', '2026-12-04'), {});
 });
 
-test('booking problems list what is missing in screen order, including duplicate VINs and the release form', () => {
+test('booking problems list what is missing in screen order, including duplicate VINs and the release form of each car', () => {
   assert.deepEqual(bookingProblems(form(), '2026-12-04'), []);
-  const problems = bookingProblems(form({ organizationId: '', vehicles: [vehicle, { ...vehicle, key: 'b' }], release: null }), '2026-12-04');
-  assert.deepEqual(problems.map(p => p.section), ['dealership', 'vehicles', 'release']);
-  assert.match(problems[1].message, /same VIN/);
-  assert.equal(bookingProblems(form({ release: 'attach' }), '2026-12-04')[0].section, 'release');
+  const problems = bookingProblems(form({ organizationId: '', vehicles: [vehicle, { ...vehicle, key: 'b', release: null }] }), '2026-12-04');
+  assert.deepEqual(problems.map(p => p.section), ['dealership', 'vehicles', 'vehicles']);
+  assert.match(problems[1].message, /^Vehicle 2: tell us about the release form/);
+  assert.match(problems[2].message, /same VIN/);
+  assert.match(bookingProblems(form({ vehicles: [{ ...vehicle, release: 'attach' }] }), '2026-12-04')[0].message, /^Vehicle 1: attach the release form/);
+  assert.deepEqual(bookingProblems(form({ vehicles: [{ ...vehicle, release: 'attach', releaseFileName: 'release.pdf' }] }), '2026-12-04'), []);
+});
+
+test('release forms are per car: summary counts, and no-release answers go to the server per vehicle', () => {
+  const vehicles = [vehicle, { ...vehicle, key: 'b', release: 'attach' as const, releaseFileName: 'r.pdf' }, { ...vehicle, key: 'c', release: 'attach' as const }, { ...vehicle, key: 'd', release: null }];
+  assert.deepEqual(releaseCounts(vehicles), { attached: 1, notRequired: 1, missing: 2 });
+  const body = inquiryPayload(form({ vehicles: vehicles.slice(0, 2) }));
+  assert.deepEqual(body.vehicles.map(v => v.release_not_required), [true, false]);
+});
+
+test('VIN look-up type: offered types kept, hatchback booked as SUV and small car as sedan (web pricing fallback)', () => {
+  assert.equal(typeFromDecode('pickup'), 'pickup');
+  assert.equal(typeFromDecode('hatchback'), 'suv');
+  assert.equal(typeFromDecode('small_car'), 'sedan');
+  assert.equal(typeFromDecode('other'), null); assert.equal(typeFromDecode(null), null);
 });
 
 test('inquiry payload has the web booking fields, cleaned', () => {
@@ -47,7 +64,7 @@ test('inquiry payload has the web booking fields, cleaned', () => {
   assert.equal(body.organization_id, 'ORG-1');
   assert.equal(body.pickup_postal_code, 'M5V 2T6'); assert.equal(body.pickup_contact_phone, '4165550100');
   assert.equal(body.pickup_notes, null); assert.equal(body.preferred_date, '2026-12-10'); assert.equal(body.delivery_date, null);
-  assert.deepEqual(body.vehicles[0], { vehicle_type: 'sedan', year: '2021', make: 'Honda', model: 'Accord', vin: '1HGCM82633A004352', color: 'Red', condition: 'running', transport_type: 'open' });
+  assert.deepEqual(body.vehicles[0], { vehicle_type: 'sedan', year: '2021', make: 'Honda', model: 'Accord', vin: '1HGCM82633A004352', color: 'Red', condition: 'running', transport_type: 'open', release_not_required: true });
 });
 
 test('a saved address fills the whole stop', () => {

@@ -125,6 +125,16 @@ try {
   await request('/api/carriers/preferences', { method: 'PATCH', body: { language: 'en' } });
   pass('Profile: notification switches and language save; a wrong current password is refused');
 
+  // Fleet profile from the app: the whole profile is saved, admin notes on the carrier are kept, then put back.
+  const notesBefore = (await db.carrier.findUniqueOrThrow({ where: { id: 'MOB-CARRIER' }, select: { notes: true } })).notes;
+  const fleet = { action: 'fleet', equipment: ['Open', 'Enclosed'], vehicle_types: ['Sedan', 'SUV'], services: ['EV'], preferred_routes: 'Toronto ↔ Montréal ' + run, blackout_notes: '' };
+  try {
+    assert.equal((await request('/api/carriers/profile', { method: 'PATCH', body: fleet })).status, 200);
+    const saved = (await request('/api/carriers/profile')).data.fleet_profile;
+    assert.deepEqual(saved, { equipment: ['Open', 'Enclosed'], vehicle_types: ['Sedan', 'SUV'], services: ['EV'], preferred_routes: 'Toronto ↔ Montréal ' + run, blackout_notes: '' });
+  } finally { await db.carrier.update({ where: { id: 'MOB-CARRIER' }, data: { notes: notesBefore } }); }
+  pass('Fleet profile: equipment, vehicle types, services and notes save and read back');
+
   const before = (await request('/api/carriers/coverage')).data.coverage;
   assert.equal((await request('/api/carriers/coverage', { method: 'PUT', body: { ...before, areas: [] } })).status, 400);
   const saved = await request('/api/carriers/coverage', { method: 'PUT', body: { areas: [{ zone_id: null, country: 'CA', province: 'AB', excluded_city_keys: [] }, { zone_id: null, country: 'US', province: 'NY', excluded_city_keys: [] }], load_size: 'both', trailer_capacity: 8, truck_count: 2, transport_preference: 'open_only' } });

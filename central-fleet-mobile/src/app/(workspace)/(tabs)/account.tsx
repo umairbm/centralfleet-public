@@ -45,6 +45,7 @@ export default function More() {
   ];
   const customerItems: Item[] = [
     { icon: 'receipt-outline', title: 'Invoices', subtitle: 'What is owed, overdue and paid', href: '/(workspace)/invoices' },
+    { icon: 'location-outline', title: 'Saved addresses', subtitle: 'Your lots, for quicker transport requests', href: '/(workspace)/addresses' },
     { icon: 'person-circle-outline', title: 'My profile', subtitle: 'Name, phone, dealerships and password', href: '/(workspace)/my-profile' },
   ];
   const rows = (items: Item[]) => <Card style={{ gap: 0, paddingVertical: 6 }}>

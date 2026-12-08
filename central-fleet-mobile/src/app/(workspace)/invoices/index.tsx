@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { StatementButton } from '../../../features/customer/statement';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
 import { CUSTOMER_LIST_LIMIT, useInvoices } from '../../../features/customer/queries';
@@ -26,7 +27,11 @@ export default function Invoices() {
       <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{[overdue ? `${overdue} invoice${overdue === 1 ? ' is' : 's are'} overdue.` : 'From invoices not yet paid, including tax.',
         all.length >= CUSTOMER_LIST_LIMIT ? `Counts the newest ${CUSTOMER_LIST_LIMIT} invoices only.` : ''].filter(Boolean).join(' ')}</AppText>
     </Card>
-    <Segmented<Filter> label="Show invoices" value={filter} onChange={setFilter} options={[{ value: 'open', label: 'To pay' }, { value: 'paid', label: 'Paid' }, { value: 'all', label: 'All' }]} />
+    <View style={[styles.row, { gap: 10 }]}>
+      {owed > 0 && <View style={{ flex: 1 }}><Button title="Pay by card" icon="card-outline" onPress={() => router.push('/(workspace)/balance')} /></View>}
+      <View style={{ flex: 1 }}><StatementButton /></View>
+    </View>
+    <Segmented<Filter> label="Show invoices" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'To pay' }, { value: 'paid', label: 'Paid' }]} />
     {invoices.isPending ? <><CardSkeleton /><CardSkeleton /></> : invoices.isError ? <Notice error message={errorMessage(invoices.error)} />
       : list.length === 0 ? <Card><EmptyState icon="receipt-outline" title={filter === 'open' ? 'Nothing to pay' : 'No invoices'} message="Invoices appear here after your vehicles are delivered." /></Card>
       : list.map(invoice => <Pressable key={invoice.id} accessibilityRole="button"

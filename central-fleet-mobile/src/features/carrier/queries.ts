@@ -101,8 +101,8 @@ export const useVinSearch = (vin: string) => useCarrierQuery<VinMatch[]>(['vin',
  */
 export function useCarrierWrite<I, O = unknown>({ run, invalidate, demoMessage = 'Demo preview only. Nothing was sent or saved.', success, account = 'carrier' }: {
   run(api: ApiClient, input: I): Promise<O>; invalidate?: QueryKey[]; demoMessage?: string; success?: string | ((output: O, input: I) => string | null);
-  /** Which signed-in account may send it (customer screens reuse the same rules). */
-  account?: 'carrier' | 'customer';
+  /** Which signed-in account may send it (customer and staff screens reuse the same rules). */
+  account?: 'carrier' | 'customer' | 'admin';
 }) {
   const { session, api } = useAuth(); const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function useCarrierWrite<I, O = unknown>({ run, invalidate, demoMessage =
     mutationFn: async (input: I) => {
       if (!onlineManager.isOnline()) throw new Error('You are offline. Reconnect before saving.');
       if (session?.demo) return { demo: true } as O & { demo?: boolean };
-      if (!api || session?.accountType !== account) throw new Error(`Sign in with a ${account} account.`);
+      if (!api || session?.accountType !== account) throw new Error(`Sign in with a ${account === 'admin' ? 'staff' : account} account.`);
       return run(api, input);
     },
     onSuccess: (output, input) => {

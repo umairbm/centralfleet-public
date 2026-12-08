@@ -19,7 +19,7 @@ export default function TrackingTags() {
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={tags.isRefetching} onRefresh={() => { void tags.refetch(); void alerts.refetch(); }} tintColor={colors.brand} />}>
     {session?.demo && <Notice tone="info" message="Demo tags · Sample devices only." />}
     <View style={[styles.row, { gap: 10 }]}>
-      {([['Available', counts?.available], ['On a load', counts?.on_order], ['All', counts?.all]] as const).map(([label, n]) =>
+      {([['All', counts?.all], ['Available', counts?.available], ['On a load', counts?.on_order]] as const).map(([label, n]) =>
         <Card key={label} style={{ flex: 1, gap: 2, padding: 14 }}><AppText tone="title">{n ?? '—'}</AppText><AppText tone="caption">{label}</AppText></Card>)}
     </View>
     {ack.message && <Notice tone={ack.demo ? 'info' : 'success'} message={ack.message} />}

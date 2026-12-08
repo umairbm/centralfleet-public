@@ -13,13 +13,13 @@ import { FilterChips } from '../../features/customer/components';
 import { appendFile, fileSize, pickFile, type PickedFile } from '../../features/carrier/pick-file';
 import {
   MAX_PHONE_VEHICLES, PROVINCES, VEHICLE_TYPES, bookingProblems, combinePreviews, dateErrors, emptyStop, emptyVehicle, inquiryPayload,
-  normalizePostalCode, phoneDigits, sanitizeVin, stopErrors, stopFromLocation, typeCounts, vehicleErrors,
+  normalizePostalCode, phoneDigits, releaseCounts, releaseDone, sanitizeVin, stopErrors, stopFromLocation, typeCounts, typeFromDecode, vehicleErrors,
   type BookingForm, type PricePreview, type ReleaseChoice, type StopForm, type VehicleForm, type VehicleType,
 } from '../../features/customer/booking';
 import { moneyCad, quoteTotal, type CustomerQuote } from '../../api/customer';
 import { localToday } from '../../lib/format';
 
-type Section = 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates' | 'release';
+type Section = 'dealership' | 'pickup' | 'delivery' | 'vehicles' | 'dates';
 type InquiryResult = { inquiry_id: string; quote_id: string | null; customer_approval_required: boolean };
 type Outcome = { quoteId: string | null; booked: boolean; priceChanged: boolean; releaseFailed: boolean; acceptError: string | null };
 const RELEASE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
@@ -35,11 +35,12 @@ export default function Book() {
   const { session, api } = useAuth(); const online = useIsOnline(); const home = useCustomerHome();
   const orgs = home.data?.organizations ?? [];
   const [form, setForm] = useState<BookingForm>(() => ({ organizationId: '', pickup: emptyStop(), delivery: emptyStop(), vehicles: [emptyVehicle()],
-    pickupDate: '', deliveryDate: '', release: null, releaseFileName: null }));
+    pickupDate: '', deliveryDate: '' }));
   const organizationId = form.organizationId || home.data?.active_organization_id || '';
   const locations = useSavedLocations(organizationId);
-  const [release, setRelease] = useState<PickedFile | null>(null);
-  const [attempted, setAttempted] = useState(false); const [fileError, setFileError] = useState<string | null>(null);
+  // Release form files by vehicle key (the form state keeps only the choice and the file name).
+  const [releases, setReleases] = useState<Record<string, PickedFile>>({});
+  const [attempted, setAttempted] = useState(false); const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ key: string; result: PricePreview } | null>(null); const [pricing, setPricing] = useState(false);
   const [priceError, setPriceError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false); const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -62,8 +63,12 @@ export default function Book() {
       const created = await api.write<InquiryResult>('POST', '/api/portal/inquiries', inquiryPayload(full));
       const quoteId = created.quote_id;
       let releaseFailed = false; let booked = false; let priceChanged = false; let acceptError: string | null = null;
-      if (release && quoteId) {
-        const data = new FormData(); data.append('document_type', 'vehicle_release'); appendFile(data, 'file', release);
+      // One release form per car, sent with its VIN, before the price is accepted so each order made from
+      // the quote gets its own car's release (the web's submitPortalBooking).
+      if (quoteId) for (const vehicle of full.vehicles) {
+        const file = vehicle.release === 'attach' ? releases[vehicle.key] : undefined;
+        if (!file) continue;
+        const data = new FormData(); data.append('document_type', 'vehicle_release'); data.append('vehicle_vin', sanitizeVin(vehicle.vin)); appendFile(data, 'file', file);
         try { await api.upload(`/api/portal/quotes/${encodeURIComponent(quoteId)}/documents`, data, 'The release form is already uploading.'); }
         catch { releaseFailed = true; } // Never reported as a failed booking: the request exists, resubmitting would duplicate it.
       }
@@ -102,15 +107,32 @@ export default function Book() {
       setPreview({ key, result: combinePreviews(counts, answers) });
     } catch (e) { setPriceError(errorMessage(e)); } finally { setPricing(false); }
   }
-  async function chooseRelease() {
-    setFileError(null);
+  const setFileError = (key: string, message: string | null) => setFileErrors(current => {
+    const next = { ...current }; if (message) next[key] = message; else delete next[key]; return next;
+  });
+  async function chooseRelease(key: string) {
+    setFileError(key, null);
     try {
       const picked = await pickFile(RELEASE_TYPES);
       if (!picked) return;
       if (picked.size != null && picked.size > RELEASE_MAX_BYTES) throw new Error('The release form must be 10 MB or smaller.');
-      setRelease(picked); update({ release: 'attach', releaseFileName: picked.name });
-    } catch (e) { setFileError(errorMessage(e)); }
+      setReleases(current => ({ ...current, [key]: picked })); setVehicle(key, { release: 'attach', releaseFileName: picked.name });
+    } catch (e) { setFileError(key, errorMessage(e)); }
   }
+  /** One release that lists every VIN: give the same file to each car. */
+  function releaseForAll(key: string) {
+    const file = releases[key]; if (!file) return;
+    setReleases(Object.fromEntries(form.vehicles.map(v => [v.key, file]))); setFileErrors({});
+    setForm(current => ({ ...current, vehicles: current.vehicles.map(v => ({ ...v, release: 'attach', releaseFileName: file.name })) }));
+  }
+  function chooseReleaseOption(key: string, value: Exclude<ReleaseChoice, null>) {
+    setFileError(key, null);
+    if (value === 'not_required') {
+      setReleases(current => { const next = { ...current }; delete next[key]; return next; });
+      setVehicle(key, { release: value, releaseFileName: null });
+    } else setVehicle(key, { release: value, releaseFileName: releases[key]?.name ?? null });
+  }
+  const counts = releaseCounts(form.vehicles);
   function review() {
     setAttempted(true);
     if (problems.length) { goTo(problems[0].section); return; }
@@ -142,9 +164,13 @@ export default function Book() {
       <View {...at('delivery')}><StopFields title="Delivery" number={2} stop={form.delivery} attempted={attempted} locations={locations.data ?? []} onChange={patch => setStop('delivery', patch)} /></View>
 
       <View {...at('vehicles')} style={{ gap: 12 }}>
-        <StepTitle number={3} title={`Vehicles (${form.vehicles.length})`} done={form.vehicles.every(v => !Object.keys(vehicleErrors(v)).length)} />
+        <StepTitle number={3} title={`Vehicles (${form.vehicles.length})`} done={form.vehicles.every(v => !Object.keys(vehicleErrors(v)).length && releaseDone(v))} />
+        <AppText tone="muted">The lot may ask the driver for a release form. For each vehicle, attach it or tell us it is not needed.</AppText>
         {form.vehicles.map((vehicle, index) => <VehicleFields key={vehicle.key} index={index} vehicle={vehicle} attempted={attempted}
-          onChange={patch => setVehicle(vehicle.key, patch)} onRemove={form.vehicles.length > 1 ? () => update({ vehicles: form.vehicles.filter(v => v.key !== vehicle.key) }) : undefined} />)}
+          onChange={patch => setVehicle(vehicle.key, patch)} onRemove={form.vehicles.length > 1 ? () => update({ vehicles: form.vehicles.filter(v => v.key !== vehicle.key) }) : undefined}
+          release={releases[vehicle.key] ?? null} fileError={fileErrors[vehicle.key] ?? null}
+          onReleaseOption={value => chooseReleaseOption(vehicle.key, value)} onChooseRelease={() => void chooseRelease(vehicle.key)}
+          onReleaseForAll={form.vehicles.length > 1 && releases[vehicle.key] ? () => releaseForAll(vehicle.key) : undefined} />)}
         <Button title="Add another vehicle" icon="add-outline" secondary disabled={vehiclesFull} onPress={() => update({ vehicles: [...form.vehicles, emptyVehicle()] })} />
         {vehiclesFull && <AppText tone="caption">Up to {MAX_PHONE_VEHICLES} vehicles per request on the phone. For more, send a second request or use the web portal.</AppText>}
       </View>
@@ -156,20 +182,6 @@ export default function Book() {
           <DateField label="Delivery by" value={form.deliveryDate} minimumDate={form.pickupDate || today} onChange={value => update({ deliveryDate: value })} />
           {Boolean(form.pickupDate || form.deliveryDate) && <Button compact variant="ghost" title="Clear dates" onPress={() => update({ pickupDate: '', deliveryDate: '' })} />}
           {attempted && Boolean(dates.pickup || dates.delivery) && <Notice error message={(dates.pickup ?? dates.delivery)!} />}
-        </Card>
-      </View>
-
-      <View {...at('release')} style={{ gap: 12 }}>
-        <StepTitle number={5} title="Vehicle release form" done={form.release === 'not_required' || (form.release === 'attach' && Boolean(release))} />
-        <Card style={{ gap: 12 }}>
-          <AppText tone="muted">The lot may ask the driver for a release form. Attach it now, or tell us it is not needed.</AppText>
-          <Segmented<Exclude<ReleaseChoice, null>> label="Release form" value={form.release ?? ('' as never)}
-            onChange={value => { setFileError(null); if (value === 'not_required') { setRelease(null); update({ release: value, releaseFileName: null }); } else update({ release: value }); }}
-            options={[{ value: 'attach', label: 'Attach form' }, { value: 'not_required', label: 'Not required' }]} />
-          {form.release === 'attach' && <Button title={release ? `Replace: ${release.name}` : 'Choose PDF or photo'} secondary icon="attach-outline" onPress={() => void chooseRelease()} />}
-          {release && <AppText tone="caption">{release.name}{release.size ? ` · ${fileSize(release.size)}` : ''}</AppText>}
-          {fileError && <Notice error message={fileError} />}
-          {attempted && form.release === null && <Notice error message="Choose one option." />}
         </Card>
       </View>
 
@@ -189,6 +201,8 @@ export default function Book() {
       {attempted && problems.length > 0 && <Notice tone="warning" title="Almost there" message="Tap an item to go to it.">
         {problems.map((problem, index) => <Button key={index} compact variant="ghost" title={problem.message} onPress={() => goTo(problem.section)} />)}
       </Notice>}
+      {form.vehicles.length > 1 && <AppText tone="caption">Release forms: {[counts.attached && `${counts.attached} attached`, counts.notRequired && `${counts.notRequired} not required`,
+        counts.missing && `${counts.missing} still to choose`].filter(Boolean).join(' · ')}</AppText>}
       {submit.error && <Notice error message={submit.unknown ? `${submit.error} Open Quotes and check for your request before sending it again.` : submit.error} />}
       {submit.unknown ? <Button title="Open my quotes" secondary onPress={() => router.replace({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'active' } })} />
         : <Button title={priced != null ? `Book for ${moneyCad(priced)}` : 'Send request'} icon="send-outline" busy={submit.pending} disabled={submit.pending || !online} onPress={review} />}
@@ -230,7 +244,10 @@ function StopFields({ title, number, stop, attempted, locations, onChange }: {
   </View>;
 }
 
-function VehicleFields({ index, vehicle, attempted, onChange, onRemove }: { index: number; vehicle: VehicleForm; attempted: boolean; onChange(patch: Partial<VehicleForm>): void; onRemove?: () => void }) {
+function VehicleFields({ index, vehicle, attempted, onChange, onRemove, release, fileError, onReleaseOption, onChooseRelease, onReleaseForAll }: {
+  index: number; vehicle: VehicleForm; attempted: boolean; onChange(patch: Partial<VehicleForm>): void; onRemove?: () => void;
+  release: PickedFile | null; fileError: string | null; onReleaseOption(value: Exclude<ReleaseChoice, null>): void; onChooseRelease(): void; onReleaseForAll?: () => void;
+}) {
   const { api, session } = useAuth(); const [decoding, setDecoding] = useState(false); const [note, setNote] = useState<string | null>(null);
   const errors = attempted ? vehicleErrors(vehicle) : {};
   const vin = sanitizeVin(vehicle.vin);
@@ -240,7 +257,7 @@ function VehicleFields({ index, vehicle, attempted, onChange, onRemove }: { inde
     setDecoding(true); setNote(null);
     try {
       const found = await api.get<{ year: string | null; make: string | null; model: string | null; vehicle_type: string | null }>('/api/portal/vin/decode?vin=' + vin);
-      const type = VEHICLE_TYPES.find(item => item.value === found.vehicle_type)?.value;
+      const type = typeFromDecode(found.vehicle_type);
       onChange({ year: found.year || vehicle.year, make: found.make || vehicle.make, model: found.model || vehicle.model, ...(type ? { type } : {}) });
       setNote(found.make ? 'Filled in from the VIN. Check the details.' : 'No details found for this VIN. Enter them below.');
     } catch { setNote('Could not look up this VIN. Enter the details below.'); } finally { setDecoding(false); }
@@ -269,6 +286,14 @@ function VehicleFields({ index, vehicle, attempted, onChange, onRemove }: { inde
     {errors.type && <AppText style={{ color: colors.danger, fontSize: 13 }}>{errors.type}</AppText>}
     <Segmented<VehicleForm['condition']> label="Does it run and drive?" value={vehicle.condition} onChange={condition => onChange({ condition })}
       options={[{ value: 'running', label: 'Runs and drives' }, { value: 'non_running', label: 'Does not run' }]} />
+    <AppText tone="caption">Release form for this vehicle</AppText>
+    <Segmented<Exclude<ReleaseChoice, null>> label="Release form" value={vehicle.release ?? ('' as never)} onChange={onReleaseOption}
+      options={[{ value: 'attach', label: 'Attach form' }, { value: 'not_required', label: 'Not required' }]} />
+    {vehicle.release === 'attach' && <Button title={release ? `Replace: ${release.name}` : 'Choose PDF or photo'} secondary icon="attach-outline" onPress={onChooseRelease} />}
+    {vehicle.release === 'attach' && release && <AppText tone="caption">{release.name}{release.size ? ` · ${fileSize(release.size)}` : ''}</AppText>}
+    {vehicle.release === 'attach' && onReleaseForAll && <Button compact variant="ghost" icon="copy-outline" title="Use this form for every vehicle" onPress={onReleaseForAll} />}
+    {fileError && <Notice error message={fileError} />}
+    {attempted && !releaseDone(vehicle) && !fileError && <AppText style={{ color: colors.danger, fontSize: 13 }}>{vehicle.release === 'attach' ? 'Attach the release form, or choose "Not required".' : 'Choose one option for the release form.'}</AppText>}
   </Card>;
 }
 

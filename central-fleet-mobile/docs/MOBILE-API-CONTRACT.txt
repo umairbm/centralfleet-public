@@ -236,7 +236,26 @@ Used by the app (all reads):
   GET /api/admin/orders/:id?carriers=0   (new optional switch: skips the
       assignable-carrier list and its compliance lookup; web unchanged)
   GET /api/admin/carriers?page&limit=25[&search=]
-Not yet on mobile: any staff write (assign carrier, status, dates, notes).
+Staff writes (8 December 2026). All need orders.manage (write on /api/admin/orders,
+checked per request by the existing rule) and are audit-logged. Sent once by the app.
+  POST  /api/admin/orders/:id/assign-carrier  { carrier_id, carrier_rate>0, customer_rate>0,
+        notify_carrier, expected_status, expected_carrier_id }   (web route + new optional guards)
+  PATCH /api/admin/orders/:id/status   { status, expected_status, reason?, notify_carrier?,
+        notify_customer?, create_invoice? }   server transition rules unchanged
+  POST  /api/admin/orders/:id/reopen   { reason? }            cancelled -> needs_carrier
+  PATCH /api/admin/orders/:id   only changed fields of estimated_pickup_date,
+        estimated_delivery_date (+ delivery_date_intent carrier_late|reschedule when a
+        carrier is on the order), pickup_instructions, delivery_instructions
+  POST  /api/admin/orders/:id/request-update  { message? }    note + email to the carrier
+  POST  /api/admin/orders/:id/notes  { content 1-2000 }  NEW: internal note, 201 { note }
+  GET/POST /api/admin/orders/:id/messages  { content }        customer conversation
+  GET   /api/admin/orders/route-match?pickup_city&pickup_province&delivery_city&
+        delivery_province&vehicle_type    lane suggestions with rates (assign screen only)
+  GET   /api/admin/carriers?page=1&limit=20&status=active&search=   carriers to assign
+expected_status / expected_carrier_id: when the order no longer matches, 409
+{ code: "ORDER_CHANGED", status } and nothing is written. The web does not send them.
+Still web-only: accept on behalf of carrier, prices/addresses/VIN, documents, exceptions
+(report/resolve), invoices and POs, quotes/inquiries pricing.
 
 
 CUSTOMER PHASE 2 - 4 DECEMBER 2026

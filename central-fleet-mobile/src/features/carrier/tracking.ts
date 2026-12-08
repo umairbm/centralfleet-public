@@ -35,3 +35,16 @@ export function trackingHealth(data: Pick<LiveTracking, 'active' | 'configured' 
 
 export const batteryTone = (percent: number | null, standards = DEFAULT_STANDARDS): Tone =>
   percent === null ? 'neutral' : percent < standards.min_battery_percent ? 'danger' : percent < standards.min_battery_percent + 20 ? 'warning' : 'success';
+
+/** The same facts for the dealership (no tag or battery advice; that is the carrier's job). Web: PortalOrderTrackingSection. */
+export function customerTrackingHealth(data: Pick<LiveTracking, 'live_tracking_enabled' | 'active' | 'configured' | 'device'> & { order: { status: string } },
+  standards = DEFAULT_STANDARDS, now = Date.now()): Health {
+  if (data.order.status === 'delivered') return { tone: 'success', title: 'Trip complete', message: 'The vehicle was delivered. The route it took is shown below when it was tracked.' };
+  if (!data.live_tracking_enabled) return { tone: 'neutral', title: 'Live tracking is not on for this order', message: 'You will see the pickup and delivery updates on the order.' };
+  if (!data.configured) return { tone: 'neutral', title: 'Position not available right now', message: 'The tracking service is not connected. The order itself is not affected.' };
+  if (!data.active || !data.device) return { tone: 'info', title: 'Tracking starts soon', message: 'The position appears once the driver attaches the tracker at pickup.' };
+  const age = minutesSince(data.device.loc_time_iso, now);
+  if (age === null) return { tone: 'info', title: 'Waiting for the first position', message: 'The tracker can take a few minutes to report.' };
+  if (age > standards.max_ping_age_minutes) return { tone: 'warning', title: 'Position delayed', message: `Last position ${ageLabel(age)}. The vehicle may be out of coverage; we are following up.` };
+  return { tone: 'success', title: 'On the way', message: `Last position ${ageLabel(age)}.` };
+}

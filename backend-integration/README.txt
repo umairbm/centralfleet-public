@@ -1,6 +1,6 @@
 Central Fleet mobile backend integration
 
-Base backend commit: d5f22509 (web umair HEAD, 4 December 2026; was e7625098)
+Base backend commit: e2d8c1f3 (web umair HEAD, 7 December 2026; was d5f22509)
 Source repository: https://github.com/central-fleet/central_fleet.git
 
 mobile-backend.patch contains the current local mobile backend changes, including
@@ -28,7 +28,33 @@ existing Azure database as it is.
 Earlier: /api/mobile/v1/me, /map, /staff, race-safe offer accept/decline and tag
 claim, route-quote rate validation, tracking-switch rule, staff Bearer support.
 Verified with git apply --check against D:\xamp\htdocs\Central-fleet-final at
-d5f22509 (check only; nothing was applied there).
+e2d8c1f3 (check only; nothing was applied there). 7 December: worktree
+fast-forwarded to e2d8c1f3 (release form per vehicle, hatchback/small car);
+the patch content did not change and no file overlaps the web changes.
+Regenerated 7 December (still 44 files, git apply --check OK on e2d8c1f3):
+- POST /api/carriers/loads/:id/respond takes an optional operation_id (UUID).
+  The same id sent again answers as the first time (replayed: true) instead of
+  409; an id reused for the other decision gets 409. Stored in the activity
+  event metadata; no schema change.
+- PATCH /api/carriers/loads/:id/eta: a stale request that repeats the date
+  already saved answers OK (replayed: true); other stale requests still 409.
+- Mobile login: a carrier still in setup (status pending/invited) gets 403
+  code CARRIER_SETUP_PENDING pointing to the invitation link; inactive or
+  suspended gets CARRIER_NOT_ACTIVE. Web sign-in unchanged.
+Regenerated 8 December (50 files, git apply --check OK on e2d8c1f3) for staff
+changes from the phone. No schema change, no migration; the web sends none of
+the new optional fields, so its behaviour is unchanged:
+- POST /api/admin/orders/:id/notes (new): saves an internal staff note (Note
+  table, activity event, audit log). The web order page's "Add a note" box only
+  adds the note on screen and never saves it; it can call this route too.
+- PATCH /api/admin/orders/:id/status and POST .../assign-carrier accept optional
+  expected_status (assign also expected_carrier_id). If the order changed since
+  the person opened it, nothing is written and 409 code ORDER_CHANGED is
+  returned. The status update is conditional on the checked status; assign
+  locks the order row. Two simultaneous changes: one applies, one gets 409.
+- Messages reply and request-update took the author name from the web cookie
+  only, so a phone sign-in was signed "Central Fleet". New src/lib/admin-actor.ts
+  uses the signed-in admin user id (cookie or mobile token); same result on web.
 The backend remains a separate local worktree; its Git
 metadata, credentials, dependencies, private storage and database are excluded.
 

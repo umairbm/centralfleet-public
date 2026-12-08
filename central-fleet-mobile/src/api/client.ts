@@ -128,6 +128,33 @@ export class ApiClient {
     if (this.saved) await this.refresh();
     return this.saved;
   }
+  /**
+   * Like restore(), but when the server cannot be reached (no signal at the lot) the saved session is kept so
+   * the person can read what this phone already has. Nothing is sent until a fresh token is obtained; a
+   * sign-in the server has ended (401/403 on refresh) still signs out at once.
+   */
+  async restoreAllowingOffline(): Promise<{ saved: SavedSession; offline: boolean } | null> {
+    this.saved = await this.withStorage(() => this.options.storage.read());
+    if (!this.saved) return null;
+    try { await this.refresh(); return { saved: this.saved!, offline: false }; }
+    catch (error) {
+      if (this.saved && (!(error instanceof ApiError) || error.status === 0)) return { saved: this.saved, offline: true };
+      throw error;
+    }
+  }
+  /** After an offline start: get a token before the first write (reads refresh on their own 401). */
+  async ensureFresh() {
+    if (!this.accessToken && this.saved) await this.refresh();
+  }
+  /** ensureFresh for a write that already holds its pendingWrites key: on failure the key is released and nothing was sent. */
+  private async freshForWrite(key: string) {
+    try { await this.ensureFresh(); }
+    catch (error) {
+      this.pendingWrites.delete(key);
+      if (error instanceof ApiError && error.status !== 0) throw error;
+      throw new ApiError('Could not reach the server, so nothing was sent. Try again when you have signal.', 0);
+    }
+  }
   private refresh(): Promise<void> {
     if (this.refreshFlight) return this.refreshFlight;
     const saved = this.saved;
@@ -209,6 +236,7 @@ export class ApiClient {
     if (this.pendingWrites.has(key)) throw new ApiError('This action is already being submitted.', 409);
     if (!version) throw new ApiError('Refresh this load before submitting an action.', 409);
     this.pendingWrites.add(key);
+    await this.freshForWrite(key);
     try {
       // Exactly one submission. A timeout can follow a committed change; never replay it automatically.
       return await this.send<T>(path, { method, body: JSON.stringify(body), headers: {
@@ -228,6 +256,7 @@ export class ApiClient {
     const key = method + ' ' + path;
     if (this.pendingWrites.has(key)) throw new ApiError('This action is already being submitted.', 409);
     this.pendingWrites.add(key);
+    await this.freshForWrite(key);
     const token = this.accessToken;
     try {
       return await this.send<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }), headers: { Authorization: `Bearer ${token ?? ''}` } });
@@ -252,6 +281,7 @@ export class ApiClient {
   async upload<T>(path: string, form: FormData, busyMessage = 'A photo is already uploading.'): Promise<T> {
     if (this.pendingWrites.has(path)) throw new ApiError(busyMessage, 409);
     this.pendingWrites.add(path);
+    await this.freshForWrite(path);
     try { return await this.send<T>(path, { method: 'POST', body: form, headers: { Authorization: `Bearer ${this.accessToken ?? ''}` } }, 90000); }
     catch (error) {
       if (error instanceof TypeError || (error instanceof ApiError && (error.status === 0 || error.status >= 500))) throw new MutationOutcomeUnknown();

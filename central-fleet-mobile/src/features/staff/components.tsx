@@ -35,9 +35,10 @@ export function StaffOrderCard({ order }: { order: StaffOrder }) {
 /** A carrier in the directory: status, where they are, how busy, and one-tap call. */
 export function CarrierCard({ carrier, onError }: { carrier: StaffCarrier; onError(message: string): void }) {
   const home = carrier.city || carrier.province ? place(carrier.city, carrier.province) : null;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Open carrier ${carrier.company_name}`}
-    onPress={() => router.push({ pathname: '/(workspace)/staff-carriers/[id]', params: { id: carrier.id, name: carrier.company_name } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
-    <Card style={{ gap: 8 }}>
+  // The card opens the carrier; the Call button sits beside that button, not inside it (no nested buttons).
+  return <Card style={{ gap: 8 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open carrier ${carrier.company_name}`} style={({ pressed }) => [{ gap: 8 }, pressed && { opacity: 0.85 }]}
+      onPress={() => router.push({ pathname: '/(workspace)/staff-carriers/[id]', params: { id: carrier.id, name: carrier.company_name } })}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <AppText tone="subheading" numberOfLines={1} style={{ flex: 1 }}>{carrier.company_name}</AppText>
         <Pill label={words(carrier.status)} tone={carrierStatusTone(carrier.status)} />
@@ -46,11 +47,11 @@ export function CarrierCard({ carrier, onError }: { carrier: StaffCarrier; onErr
         {[home, `${carrier.active_loads} active load${carrier.active_loads === 1 ? '' : 's'}`, carrier.star_rating != null ? `${carrier.star_rating.toFixed(1)} ★` : null,
           carrier.insurance_status === 'expired' ? 'Insurance expired' : null].filter(Boolean).join(' · ')}
       </AppText>
-      {(carrier.contact_name || carrier.contact_phone) && <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <AppText style={{ flex: 1 }} numberOfLines={1}>{[carrier.contact_name, carrier.contact_phone].filter(Boolean).join(' · ')}</AppText>
-        {carrier.contact_phone && <Button compact title="Call" icon="call-outline" variant="ghost"
-          onPress={() => void Linking.openURL(telHref(carrier.contact_phone!)).catch(() => onError('This device cannot place calls.'))} />}
-      </View>}
-    </Card>
-  </Pressable>;
+    </Pressable>
+    {(carrier.contact_name || carrier.contact_phone) && <View style={[styles.row, { justifyContent: 'space-between' }]}>
+      <AppText style={{ flex: 1 }} numberOfLines={1}>{[carrier.contact_name, carrier.contact_phone].filter(Boolean).join(' · ')}</AppText>
+      {carrier.contact_phone && <Button compact title="Call" icon="call-outline" variant="ghost"
+        onPress={() => void Linking.openURL(telHref(carrier.contact_phone!)).catch(() => onError('This device cannot place calls.'))} />}
+    </View>}
+  </Card>;
 }

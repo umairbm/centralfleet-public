@@ -24,7 +24,7 @@ export default function Payments() {
       <AppText tone="title" style={{ color: '#fff' }}>{payments.data ? money(due) : '—'}</AppText>
       <AppText style={{ color: colors.onDeep, fontSize: 13 }}>Including tax, from purchase orders that are not paid yet.</AppText>
     </Card>
-    <Segmented<Filter> label="Show payments" value={filter} onChange={setFilter} options={[{ value: 'open', label: 'Open' }, { value: 'paid', label: 'Paid' }, { value: 'all', label: 'All' }]} />
+    <Segmented<Filter> label="Show payments" value={filter} onChange={setFilter} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'Open' }, { value: 'paid', label: 'Paid' }]} />
     {payments.isPending ? <><CardSkeleton /><CardSkeleton /></> : payments.isError ? <Notice error message={errorMessage(payments.error)} />
       : list.length === 0 ? <Card><EmptyState icon="cash-outline" title={filter === 'open' ? 'Nothing waiting' : 'No payments yet'} message="Purchase orders appear here after delivery." /></Card>
       : list.map(payment => <Pressable key={payment.id} accessibilityRole="button" accessibilityLabel={`Open ${payment.po_number ?? 'payment ' + payment.id}`}

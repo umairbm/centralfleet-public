@@ -19,6 +19,178 @@ index bcbd2484..4fed8dcd 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/orders/[id]/messages/route.ts b/src/app/api/admin/orders/[id]/messages/route.ts
+index a4618ff3..95938835 100644
+--- a/src/app/api/admin/orders/[id]/messages/route.ts
++++ b/src/app/api/admin/orders/[id]/messages/route.ts
+@@ -1,7 +1,7 @@
+ import { NextResponse } from 'next/server';
+ 
+ import { requireAdminAuthOrResponse } from '@/lib/admin-auth';
+-import { getSessionFromCookie } from '@/lib/auth';
++import { adminActorName } from '@/lib/admin-actor';
+ import { mapOrderMessage, toOrderMessageActivityId, toOrderMessageId } from '@/lib/order-messages';
+ import { prisma } from '@/lib/prisma';
+ 
+@@ -11,26 +11,6 @@ type CreateMessageBody = {
+   content?: string;
+ };
+ 
+-async function getAdminActorName() {
+-  const session = await getSessionFromCookie();
+-  if (!session) return 'Central Fleet';
+-  if (session.adminUserId) {
+-    const user = await prisma.user.findUnique({
+-      where: { id: session.adminUserId },
+-      select: { name: true },
+-    });
+-    return user?.name?.trim() || 'Central Fleet';
+-  }
+-  if (session.contactId) {
+-    const contact = await prisma.contact.findUnique({
+-      where: { id: session.contactId },
+-      select: { name: true },
+-    });
+-    return contact?.name?.trim() || 'Central Fleet';
+-  }
+-  return 'Central Fleet';
+-}
+-
+ export async function GET(_: Request, context: Params) {
+   const auth = await requireAdminAuthOrResponse();
+   if (auth.error) return auth.error;
+@@ -80,7 +60,8 @@ export async function POST(request: Request, context: Params) {
+   });
+   if (!order) return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+ 
+-  const authorName = await getAdminActorName();
++  // The signed-in staff member (web cookie or mobile staff sign-in).
++  const authorName = await adminActorName(auth.session.adminUserId);
+ 
+   const message = await prisma.$transaction(async (tx) => {
+     const created = await tx.orderMessage.create({
+diff --git a/src/app/api/admin/orders/[id]/notes/route.ts b/src/app/api/admin/orders/[id]/notes/route.ts
+new file mode 100644
+index 00000000..f9cd4559
+--- /dev/null
++++ b/src/app/api/admin/orders/[id]/notes/route.ts
+@@ -0,0 +1,77 @@
++import { randomInt } from "node:crypto";
++import { NextResponse } from "next/server";
++
++import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
++import { auditDone } from "@/lib/audit-log";
++import { adminActorName } from "@/lib/admin-actor";
++import { mapOrderNote } from "@/lib/orders-api";
++import { prisma } from "@/lib/prisma";
++
++type Params = { params: Promise<{ id: string }> };
++
++const MAX_NOTE = 2000;
++
++/** NOTE- + 13-digit time + 2 random digits = 20 characters (the column's limit). */
++function toNoteId() {
++  return `NOTE-${Date.now()}${randomInt(100).toString().padStart(2, "0")}`.slice(0, 20);
++}
++
++function toActivityId() {
++  return `ACT-${Date.now()}${randomInt(100).toString().padStart(2, "0")}`.slice(0, 20);
++}
++
++/**
++ * POST /api/admin/orders/:id/notes  Body: { content: string }
++ * Saves an internal staff note on the order (never shown to the customer or carrier),
++ * signed with the staff member's name, and records it in the activity feed and audit log.
++ * Permission: orders.manage (write on /api/admin/orders).
++ */
++export async function POST(request: Request, { params }: Params) {
++  const auth = await requireAdminAuthOrResponse();
++  if (auth.error) return auth.error;
++
++  const { id } = await params;
++  const body = (await request.json().catch(() => ({}))) as { content?: unknown };
++  const content = typeof body.content === "string" ? body.content.replace(/\r\n/g, "\n").trim() : "";
++  if (!content) {
++    return NextResponse.json({ ok: false, error: "Write the note first." }, { status: 400 });
++  }
++  if (content.length > MAX_NOTE) {
++    return NextResponse.json({ ok: false, error: `Keep the note under ${MAX_NOTE} characters.` }, { status: 400 });
++  }
++
++  const order = await prisma.order.findUnique({ where: { id }, select: { id: true } });
++  if (!order) return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
++
++  const author = (await adminActorName(auth.session.adminUserId)).slice(0, 100);
++  const note = await prisma.$transaction(async (tx) => {
++    const created = await tx.note.create({
++      data: { id: toNoteId(), parentType: "order", parentId: id, content, author, pinned: false },
++    });
++    await tx.activityEvent.create({
++      data: {
++        id: toActivityId(),
++        parentType: "order",
++        parentId: id,
++        eventType: "note_added",
++        actorType: "admin",
++        actorName: author,
++        description: `Internal note: ${content.length > 200 ? `${content.slice(0, 200)}…` : content}`,
++        metadata: { kind: "internal_note", note_id: created.id },
++        isNote: true,
++      },
++    });
++    return created;
++  });
++
++  await auditDone({
++    adminUserId: auth.session.adminUserId,
++    action: "order.note_added",
++    category: "orders",
++    summary: `Added a note on order ${id}`,
++    entityType: "order",
++    entityId: id,
++  });
++
++  return NextResponse.json({ ok: true, note: mapOrderNote(note) }, { status: 201 });
++}
+diff --git a/src/app/api/admin/orders/[id]/request-update/route.ts b/src/app/api/admin/orders/[id]/request-update/route.ts
+index 829c5877..217c4023 100644
+--- a/src/app/api/admin/orders/[id]/request-update/route.ts
++++ b/src/app/api/admin/orders/[id]/request-update/route.ts
+@@ -2,7 +2,7 @@ import { brandedEmailHtml } from '@/lib/email-brand';
+ import { NextResponse } from 'next/server';
+ 
+ import { requireAdminAuthOrResponse } from '@/lib/admin-auth';
+-import { getSessionFromCookie } from '@/lib/auth';
++import { adminActorName } from '@/lib/admin-actor';
+ import { sendEmailWithLog } from '@/lib/email-service';
+ import { carrierLoadLink } from '@/lib/email-template-vars-helpers';
+ import { prisma } from '@/lib/prisma';
+@@ -24,16 +24,6 @@ function toActivityId() {
+     .padStart(2, '0')}`.slice(0, 20);
+ }
+ 
+-async function getAdminActorName() {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return 'Central Fleet';
+-  const user = await prisma.user.findUnique({
+-    where: { id: session.adminUserId },
+-    select: { name: true },
+-  });
+-  return user?.name?.trim() || 'Central Fleet';
+-}
+-
+ export async function POST(request: Request, context: Params) {
+   const auth = await requireAdminAuthOrResponse();
+   if (auth.error) return auth.error;
+@@ -66,7 +56,7 @@ export async function POST(request: Request, context: Params) {
+     return NextResponse.json({ ok: false, error: 'Cannot request an update on a closed order.' }, { status: 400 });
+   }
+ 
+-  const actorName = await getAdminActorName();
++  const actorName = await adminActorName(auth.session.adminUserId);
+   const vehicle = [order.year, order.make, order.model].filter(Boolean).join(' ');
+   const content = `Update requested on ${order.id} (${vehicle || 'vehicle'}): where is the vehicle and when will it be delivered?${
+     extra ? ` ${extra}` : ''
 diff --git a/src/app/api/admin/orders/[id]/route.ts b/src/app/api/admin/orders/[id]/route.ts
 index 40fbfd54..6312d2c7 100644
 --- a/src/app/api/admin/orders/[id]/route.ts
@@ -92,8 +264,102 @@ index 40fbfd54..6312d2c7 100644
        prisma.carrierPayment.findMany({
          where: { orderId: id },
          orderBy: { createdAt: "desc" },
+diff --git a/src/app/api/admin/orders/[id]/status/route.ts b/src/app/api/admin/orders/[id]/status/route.ts
+index 2627b057..2c560660 100644
+--- a/src/app/api/admin/orders/[id]/status/route.ts
++++ b/src/app/api/admin/orders/[id]/status/route.ts
+@@ -1,4 +1,4 @@
+-import { ActivityEventType, OrderStatus } from "@prisma/client";
++import { ActivityEventType, OrderStatus, Prisma } from "@prisma/client";
+ import { NextResponse } from "next/server";
+ 
+ import { mapOrderListItem } from "@/lib/orders-api";
+@@ -22,8 +22,25 @@ type UpdateOrderStatusBody = {
+   include_customer_details?: boolean;
+   customer_name?: string | null;
+   customer_phone?: string | null;
++  /**
++   * Optional (mobile app): the status the person saw. When the order has moved on since,
++   * nothing is changed and 409 ORDER_CHANGED is returned. The web does not send it.
++   */
++  expected_status?: string | null;
+ };
+ 
++function orderChangedResponse(current: OrderStatus) {
++  return NextResponse.json(
++    {
++      ok: false,
++      code: "ORDER_CHANGED",
++      status: current,
++      error: "This order was changed by someone else since you opened it. Refresh it and check before trying again.",
++    },
++    { status: 409 },
++  );
++}
++
+ function toActivityId() {
+   return `ACT-${Date.now()}`;
+ }
+@@ -85,6 +102,9 @@ export async function PATCH(request: Request, { params }: Params) {
+     });
+   }
+ 
++  const expected = typeof body.expected_status === "string" && body.expected_status ? body.expected_status : null;
++  if (expected && expected !== existing.status) return orderChangedResponse(existing.status);
++
+   const now = new Date();
+   const shouldSyncFinance =
+     normalizedNextStatus === "dispatched" ||
+@@ -93,21 +113,32 @@ export async function PATCH(request: Request, { params }: Params) {
+ 
+   // Avoid interactive $transaction here: row-lock waits count against Prisma's 5s
+   // transaction timeout on Azure and cause P2028 even for a simple status update.
+-  const order = await prisma.order.update({
+-    where: { id },
+-    data: {
+-      status: normalizedNextStatus,
+-      actualPickupDate:
+-        normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
+-      actualDeliveryDate:
+-        normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
+-    },
+-    include: {
+-      organization: { select: { companyName: true } },
+-      carrier: { select: { companyName: true } },
+-      route: { select: { name: true } },
+-    },
+-  });
++  // With expected_status the update only applies while the order still has the status that
++  // was checked, so a concurrent change cannot be overwritten (P2025 -> 409).
++  let order;
++  try {
++    order = await prisma.order.update({
++      where: expected ? { id, status: existing.status } : { id },
++      data: {
++        status: normalizedNextStatus,
++        actualPickupDate:
++          normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
++        actualDeliveryDate:
++          normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
++      },
++      include: {
++        organization: { select: { companyName: true } },
++        carrier: { select: { companyName: true } },
++        route: { select: { name: true } },
++      },
++    });
++  } catch (error) {
++    if (expected && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
++      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } });
++      return orderChangedResponse(current?.status ?? existing.status);
++    }
++    throw error;
++  }
+ 
+   const reason = body.reason?.trim() || null;
+   await auditDone({
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
-index 44a1d9ca..408d9cb8 100644
+index 44a1d9ca..a8724608 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
 +++ b/src/app/api/carriers/loads/[id]/eta/route.ts
 @@ -4,6 +4,7 @@ import { requireCarrierAuth } from "@/lib/carrier-auth";
@@ -146,14 +412,21 @@ index 44a1d9ca..408d9cb8 100644
      const updated = await tx.order.update({
        where: { id },
        data: { estimatedDeliveryDate: parsed },
-@@ -55,7 +66,11 @@ export async function PATCH(request: Request, context: Params) {
+@@ -55,7 +66,18 @@ export async function PATCH(request: Request, context: Params) {
      );
      if (deferred) gradeDeferred = deferred;
      return updated;
 -  });
 +    });
 +  } catch (error) {
-+    if (error instanceof CarrierLoadConflict) return NextResponse.json({ ok: false, error: error.message, code: 'LOAD_CONFLICT' }, { status: 409 });
++    if (error instanceof CarrierLoadConflict) {
++      // The same date sent again after its answer was lost: the load already says what was asked.
++      const now = await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId } });
++      if (now?.estimatedDeliveryDate?.toISOString().slice(0, 10) === deliveryYmd) {
++        return NextResponse.json({ ok: true, order: mapCarrierOrder(now), replayed: true });
++      }
++      return NextResponse.json({ ok: false, error: error.message, code: 'LOAD_CONFLICT' }, { status: 409 });
++    }
 +    throw error;
 +  }
    if (gradeDeferred) {
@@ -215,18 +488,24 @@ index c6e8018f..b237007b 100644
    const trackingTag = await prisma.trackingTag.findFirst({
      where: { orderId: id },
 diff --git a/src/app/api/carriers/loads/[id]/respond/route.ts b/src/app/api/carriers/loads/[id]/respond/route.ts
-index bc124404..e3a6fba0 100644
+index bc124404..98f56c30 100644
 --- a/src/app/api/carriers/loads/[id]/respond/route.ts
 +++ b/src/app/api/carriers/loads/[id]/respond/route.ts
-@@ -11,6 +11,7 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
+@@ -11,6 +11,8 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
  import { pickNextRouteCarrierOptionAfterDeclines, type RouteCarrierOptionForPick } from "@/lib/pick-route-carrier-option";
  import { prisma } from "@/lib/prisma";
  import { createZohoPurchaseOrderForOrder } from "@/lib/services/zoho-sync-flow";
 +import { calendarDate, lockCarrierLoad, CarrierLoadConflict } from '@/lib/carrier-load-write';
++import { isOperationId } from '@/lib/mobile-evidence';
  
  type Params = { params: Promise<{ id: string }> };
  
-@@ -22,9 +23,7 @@ type Body = {
+@@ -19,12 +21,12 @@ type Body = {
+   note?: string | null;
+   estimated_pickup_date?: string | null;
+   estimated_delivery_date?: string | null;
++  /** Mobile app: one id per response, so a retry after a lost answer is recognised instead of applied twice. */
++  operation_id?: string | null;
  };
  
  function toActivityId() {
@@ -237,7 +516,7 @@ index bc124404..e3a6fba0 100644
  }
  
  function makeExceptionId(): string {
-@@ -39,6 +38,12 @@ export async function POST(request: Request, context: Params) {
+@@ -39,10 +41,37 @@ export async function POST(request: Request, context: Params) {
  
    const { id } = await context.params;
    const body = (await request.json().catch(() => ({}))) as Body;
@@ -250,7 +529,32 @@ index bc124404..e3a6fba0 100644
    const decision = body.decision;
    if (decision !== "accept" && decision !== "decline") {
      return NextResponse.json({ ok: false, error: "Decision must be accept or decline." }, { status: 400 });
-@@ -90,6 +95,9 @@ export async function POST(request: Request, context: Params) {
+   }
++  if (body.operation_id != null && !isOperationId(body.operation_id)) {
++    return NextResponse.json({ ok: false, error: 'Invalid operation id.' }, { status: 400 });
++  }
++  const operationId = body.operation_id ?? null;
++  // The same response sent again (its answer was lost on a weak connection): report what was recorded.
++  if (operationId) {
++    const prior = await prisma.activityEvent.findFirst({
++      where: { parentType: 'order', parentId: id, AND: [{ metadata: { path: ['operation_id'], equals: operationId } }, { metadata: { path: ['carrier_id'], equals: auth.carrierId } }] },
++      select: { metadata: true },
++    });
++    if (prior) {
++      const kind = (prior.metadata as { kind?: string } | null)?.kind;
++      if (kind !== (decision === 'accept' ? 'carrier_accepted' : 'carrier_declined')) {
++        return NextResponse.json({ ok: false, error: 'This response was already recorded differently. Refresh the load.', code: 'LOAD_CONFLICT' }, { status: 409 });
++      }
++      if (decision === 'decline') return NextResponse.json({ ok: true, declined: true, replayed: true });
++      const current = await prisma.order.findFirst({ where: { id, carrierId: auth.carrierId } });
++      if (!current) return NextResponse.json({ ok: false, error: 'This load has changed since you accepted it. Refresh its details.', code: 'LOAD_CONFLICT' }, { status: 409 });
++      return NextResponse.json({ ok: true, order: mapCarrierOrder(current), replayed: true });
++    }
++  }
+ 
+   const existing = await prisma.order.findFirst({
+     where: { id, carrierId: auth.carrierId },
+@@ -90,6 +119,9 @@ export async function POST(request: Request, context: Params) {
      return NextResponse.json({ ok: false, error: "Invalid estimated pickup or delivery date." }, { status: 400 });
    }
    if (decision === "accept") {
@@ -260,7 +564,7 @@ index bc124404..e3a6fba0 100644
      const pickupError = pickupDateValidationError(estimatedPickupDateRaw);
      const deliveryError = deliveryDateValidationError(estimatedDeliveryDateRaw, estimatedPickupDateRaw);
      if (pickupError || deliveryError) {
-@@ -114,6 +122,8 @@ export async function POST(request: Request, context: Params) {
+@@ -114,6 +146,8 @@ export async function POST(request: Request, context: Params) {
    try {
      let gradeDeferred: import("@/lib/delivery-promises").DeliveryPromiseDeferredRecompute | undefined;
      const updated = await prisma.$transaction(async (tx) => {
@@ -269,7 +573,7 @@ index bc124404..e3a6fba0 100644
        if (decision === "accept") {
          const order = await tx.order.update({
            where: { id: existing.id },
-@@ -125,7 +135,7 @@ export async function POST(request: Request, context: Params) {
+@@ -125,7 +159,7 @@ export async function POST(request: Request, context: Params) {
              carrierAckStatus: "acknowledged",
              carrierAcknowledgedAt: now,
              carrierAcceptedAt: now,
@@ -278,7 +582,31 @@ index bc124404..e3a6fba0 100644
            },
          });
  
-@@ -305,7 +315,8 @@ export async function POST(request: Request, context: Params) {
+@@ -141,6 +175,7 @@ export async function POST(request: Request, context: Params) {
+             metadata: {
+               kind: "carrier_accepted",
+               carrier_id: auth.carrierId,
++              ...(operationId ? { operation_id: operationId } : {}),
+               note,
+               estimated_pickup_date: estimatedPickupDateRaw || null,
+               estimated_delivery_date: estimatedDeliveryDateRaw || null,
+@@ -207,6 +242,7 @@ export async function POST(request: Request, context: Params) {
+             metadata: {
+               kind: "carrier_declined",
+               carrier_id: auth.carrierId,
++              ...(operationId ? { operation_id: operationId } : {}),
+               note,
+               estimated_pickup_date: null,
+               estimated_delivery_date: null,
+@@ -280,6 +316,7 @@ export async function POST(request: Request, context: Params) {
+           metadata: {
+             kind: "carrier_declined",
+             carrier_id: auth.carrierId,
++            ...(operationId ? { operation_id: operationId } : {}),
+             note,
+             estimated_pickup_date: null,
+             estimated_delivery_date: null,
+@@ -305,7 +342,8 @@ export async function POST(request: Request, context: Params) {
      if (decision !== "accept") return NextResponse.json({ ok: true, declined: true });
      return NextResponse.json({ ok: true, order: mapCarrierOrder(updated) });
    } catch (error) {
@@ -712,7 +1040,7 @@ index 0a3f10f1..b1d219f1 100644
  
      await logDeveloperAccess({
 diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
-index 26e4d673..f7031242 100644
+index 26e4d673..82686b3d 100644
 --- a/src/app/api/mobile/auth/login/route.ts
 +++ b/src/app/api/mobile/auth/login/route.ts
 @@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
@@ -733,15 +1061,22 @@ index 26e4d673..f7031242 100644
    const auth = await authenticateCredentials(body.email, body.password, { ip: requestIp(request) });
    // Developers cannot use the mobile app, so their attempt is not a sign-in.
    if (!(auth.ok && auth.role === "developer")) {
-@@ -58,6 +62,14 @@ export async function POST(request: Request) {
+@@ -58,6 +62,21 @@ export async function POST(request: Request) {
  
    const role = auth.role as MobileAccountRole;
    if (auth.role === "carrier") {
 +    // Same rule as every carrier screen: tokens for a pending or inactive carrier company would only
 +    // fail with 401 afterwards, so say why here instead.
 +    if (!auth.activeCarrierId || !(await assertCarrierAccessAllowed(auth.contactId, auth.activeCarrierId))) {
++      // Setup (documents, insurance, banking) stays on the web, through the link in the invitation email.
++      const company = auth.activeCarrierId
++        ? await prisma.carrier.findUnique({ where: { id: auth.activeCarrierId }, select: { status: true } })
++        : null;
++      const settingUp = company?.status === "pending" || company?.status === "invited";
 +      return NextResponse.json(
-+        { ok: false, error: "This carrier account is not active yet, so the app cannot open it. Please contact Central Fleet." },
++        settingUp
++          ? { ok: false, code: "CARRIER_SETUP_PENDING", error: "Your carrier account is not approved yet. Finish the setup from the link in your Central Fleet invitation email; once our team approves it, sign in here." }
++          : { ok: false, code: "CARRIER_NOT_ACTIVE", error: "This carrier account is not active, so the app cannot open it. Please contact Central Fleet." },
 +        { status: 403 }
 +      );
 +    }
@@ -1401,6 +1736,24 @@ index 0b76f05d..6c2d1b88 100644
    });
  
    const mapped = quotes.map((quote) => ({
+diff --git a/src/lib/admin-actor.ts b/src/lib/admin-actor.ts
+new file mode 100644
+index 00000000..49f12817
+--- /dev/null
++++ b/src/lib/admin-actor.ts
+@@ -0,0 +1,12 @@
++import { prisma } from "@/lib/prisma";
++
++/**
++ * The staff member's name for notes, messages and activity, from the signed-in admin user id.
++ * Works for the web cookie session and the mobile staff bearer alike (both resolve to an
++ * adminUserId in requireAdminAuth). Falls back to "Central Fleet" as the web always did.
++ */
++export async function adminActorName(adminUserId: number | null | undefined): Promise<string> {
++  if (!adminUserId) return "Central Fleet";
++  const user = await prisma.user.findUnique({ where: { id: adminUserId }, select: { name: true } });
++  return user?.name?.trim() || "Central Fleet";
++}
 diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
 index f9a7b4c7..c76f38f2 100644
 --- a/src/lib/admin-auth.ts
@@ -1457,6 +1810,80 @@ index f9a7b4c7..c76f38f2 100644
  }
  
  /**
+diff --git a/src/lib/admin-order-assign-carrier.ts b/src/lib/admin-order-assign-carrier.ts
+index b4392eaa..ced6d01c 100644
+--- a/src/lib/admin-order-assign-carrier.ts
++++ b/src/lib/admin-order-assign-carrier.ts
+@@ -17,8 +17,23 @@ export type AssignCarrierBody = {
+   notify_carrier?: boolean;
+   /** Required audit reason when staff picks a not-trusted carrier. */
+   not_trusted_reason?: string | null;
++  /**
++   * Optional (mobile app): the order status and carrier the person saw. If either has
++   * changed since, nothing is written and 409 ORDER_CHANGED is returned. Web and Book Now
++   * do not send them, so their behaviour is unchanged.
++   */
++  expected_status?: string | null;
++  expected_carrier_id?: string | null;
+ };
+ 
++const ORDER_CHANGED_BODY = {
++  ok: false,
++  code: "ORDER_CHANGED",
++  error: "This order was changed by someone else since you opened it. Refresh it and check before trying again.",
++};
++
++class OrderChangedError extends Error {}
++
+ function toActivityId() {
+   return `ACT-${Date.now()}${Math.floor(Math.random() * 100)
+     .toString()
+@@ -108,7 +123,30 @@ export async function assignCarrierToOrder(
+   }
+   const carrier = check.carrier;
+ 
+-  const updated = await prisma.$transaction(async (tx) => {
++  const expectedStatus = typeof body.expected_status === "string" && body.expected_status ? body.expected_status : null;
++  const expectCarrier = body.expected_carrier_id !== undefined;
++  const expectedCarrierId = typeof body.expected_carrier_id === "string" && body.expected_carrier_id ? body.expected_carrier_id : null;
++  const guarded = Boolean(expectedStatus) || expectCarrier;
++  if (guarded) {
++    const current = await prisma.order.findUnique({ where: { id }, select: { status: true, carrierId: true } });
++    if (!current) return { status: 404, body: { ok: false, error: "Order not found." } };
++    if ((expectedStatus && current.status !== expectedStatus) || (expectCarrier && current.carrierId !== expectedCarrierId)) {
++      return { status: 409, body: { ...ORDER_CHANGED_BODY, status: current.status } };
++    }
++  }
++
++  let updated;
++  try {
++  updated = await prisma.$transaction(async (tx) => {
++    if (guarded) {
++      // Row lock: a concurrent assignment or status change waits, then sees the new values.
++      const locked = await tx.$queryRaw<Array<{ status: string; carrier_id: string | null }>>`
++        SELECT status::text AS status, carrier_id FROM orders WHERE id = ${id} FOR UPDATE`;
++      const row = locked[0];
++      if (!row || (expectedStatus && row.status !== expectedStatus) || (expectCarrier && row.carrier_id !== expectedCarrierId)) {
++        throw new OrderChangedError();
++      }
++    }
+     const customerPrice = customerRate;
+     const rawCarrierCost = carrierRate;
+     const carrierCost = (await normalizeCarrierCostForOrder(tx, id, rawCarrierCost)) ?? 0;
+@@ -269,6 +307,13 @@ export async function assignCarrierToOrder(
+ 
+     return { order, financeSync, inquirySync };
+   }, { timeout: 20_000 });
++  } catch (error) {
++    if (error instanceof OrderChangedError) {
++      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } });
++      return { status: 409, body: { ...ORDER_CHANGED_BODY, status: current?.status ?? null } };
++    }
++    throw error;
++  }
+ 
+   await syncZohoInvoiceForOrder(id);
+   // A new carrier: the previous carrier's Zoho PO is cancelled now (their app
 diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
 index 76b3a6ed..61015ce1 100644
 --- a/src/lib/carrier-auth.ts

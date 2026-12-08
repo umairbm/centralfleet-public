@@ -1,22 +1,27 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 4 December 2026 (Asia/Karachi)
+Updated: 8 December 2026 (Asia/Karachi), phase 5 staff writes
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
 Code status by account type (local isolated backend; no physical-device testing):
-- Carrier: code complete for the planned carrier scope. Remaining: push
-  notifications (needs APNs/FCM), onboarding/invite links, fleet equipment
-  editing (web), device checks, offline outbox.
-- Customer: phase 2 done 4 December - booking/quote request, messages,
-  change/cancel requests, invoice detail + PDF, dealership switching, one-request
-  home. Remaining: card payments, statement PDF, saved-address management,
-  live tracking map (server switch off), device checks.
-- Staff: phase 1 (read-only board, order detail, carriers). Staff writes next.
+- Carrier: code complete for the planned carrier scope, including (7 December)
+  fleet equipment editing, read-only offline start with saved loads, photo
+  re-upload on reconnect and safe resend of accept/decline/ETA. Remaining:
+  push notifications (blocked: APNs/FCM accounts + device-token storage),
+  device checks. Onboarding stays on the web (invitation link); the app says so.
+- Customer: phase 2 done 4 December; release form per vehicle (web 3-6
+  December) and, 7 December, card payments, statement PDF, saved addresses,
+  quote documents (release per car) and the live tracking map. Remaining:
+  device checks; card checkout and statement not run end to end locally.
+- Staff: phase 1 (read-only board, order detail, carriers) and, 8 December,
+  phase 5 staff writes: assign/change carrier, status buttons, reopen, dates
+  and carrier notes, request update, internal notes, customer replies.
+  Remaining: accept on behalf of carrier, exceptions, prices/addresses,
+  quotes/inquiries pricing, finance screens, device checks.
 - Local copy of the real database for sign-in testing: start-real.cmd (see
   REAL DATA COPY below). Only carriers whose company is active can open the app.
-Next milestone: staff writes (assign carrier, status/dates, notes, request
-update) with the same permission/audit checks as the web; then the
-development-client build and physical-device verification.
+Next milestone: development-client build and physical-device verification
+(phase 6; needs an EAS account and the owner's phones), then release preparation.
 
 PERMANENT USER INSTRUCTION
 "Dont push anything in database on live. yes just you can pull."
@@ -144,7 +149,8 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
 7. MOSTLY DONE locally (3-4 December): customer orders, quotes, booking, messages,
    change/cancel, invoices + PDF and server-authorized dealership switching.
    Remaining: card payments, statement PDF, saved-address management.
-8. Staff bearer permissions/audit support, then staff operations and expenses.
+8. DONE locally (4 and 8 December): staff bearer permissions/audit, read-only
+   board and staff order changes. Expenses and finance screens not started.
 9. Push/deep links, accessibility, French localization and release profiling.
 10. Physical iPhone/Android testing, signing/build accounts, store assets,
     installable development builds and staged store release.
@@ -828,3 +834,229 @@ the Cloudways demo has no server or database).
 - Not done: app screens in a browser on the heavy data (HTTP timings only);
   production-build timings (dev server is slower); inquiry creation was not
   timed. Web team: GET /api/portal/quotes still performs an expiry write.
+
+WEB SYNC - RELEASE FORM PER VEHICLE, NEW VEHICLE TYPES - 7 DECEMBER 2026
+- Web checkout D:\xamp\htdocs\Central-fleet-final moved from d5f22509 to
+  e2d8c1f3 (18 commits). Reviewed every change for mobile impact. Mobile-
+  relevant: release form per vehicle (customer booking and quote documents),
+  vehicle types hatchback / small_car (priced as SUV / sedan when a route has
+  no own price), VIN look-up now answers hatchback, two new migrations
+  (documents.vehicle_vin, inquiry_vehicles.release_not_required; enum values).
+  Not mobile: admin add-vehicle / type picker, call desk, agreement-form
+  settings, portal-access reset link, deploy agent, permission call_desk.call
+  (no staff app screen uses it).
+- Backend worktree fast-forwarded to e2d8c1f3 (local only, nothing pushed);
+  the 44 mobile files are unchanged and do not overlap the web changes.
+  Prisma client regenerated in the worktree. backend-integration patch is
+  byte-identical and git apply --check passes on e2d8c1f3.
+- Local databases (Docker 55432 only) updated: synthetic and heavy by
+  prisma db push (now on every npm run backend:accounts / dev:local /
+  heavy-init), real copy by the two idempotent migration SQL files
+  (REAL_COPY_MIGRATIONS in scripts/local-backend.mjs; Azure's migration
+  history in the dump has one failed and 33 unrecorded entries, so migrate
+  deploy is not used there). Live was not contacted.
+- App booking (book.tsx, features/customer/booking.ts): the release form
+  moved from one step for the whole booking into each vehicle card: attach a
+  PDF/photo or "Not required" per car, "Use this form for every vehicle",
+  release summary under the send button when there are several cars. Sent as
+  the web does: release_not_required per vehicle in POST /api/portal/inquiries,
+  then one upload per car with vehicle_vin, before the price is accepted.
+  VIN look-up maps hatchback -> SUV and small car -> sedan (customer list
+  unchanged, as on the web).
+- Validation: typecheck, lint, unit 67/67, test:backend, test:carrier:local
+  13/13, test:customer:local 21/21 (new: release stored for its VIN, unknown
+  VIN refused, "not required" kept per car), test:staff:local 8/8,
+  test:evidence:local, test:customer:browser 8/8 (one-vehicle booking).
+- Not done: browser walk-through of a several-vehicle booking with different
+  release answers; quote documents list in the app (still web-only);
+  carrier rate requests/forms still list the old types (the web's carrier
+  side has no hatchback/small car either). Live needs the two migrations when
+  the web team deploys this web version (their deployment, not done here).
+
+PENDING ITEMS OF PHASES 2-4 - 7 DECEMBER 2026
+All on local Docker / synthetic data; live was not contacted.
+Customer (phase 2 leftovers):
+- Saved addresses (addresses.tsx, features/customer/addresses.ts): list per
+  organization, add, edit, make default, delete with confirmation; same rules
+  as the web form (province list, postal code, 10-digit phone). Opened from More.
+- Pay by card (balance.tsx, features/customer/card-payment.ts): choose open
+  invoices, fee shown as the server computes it, then the web's checkout page
+  opens in the browser. Only a Stripe address or the server's own /pay/ page
+  is opened. Back in the app the balance and invoices reload. Also from the
+  invoice list and each invoice ("Pay this invoice by card").
+- Statement PDF (features/customer/statement.tsx): button on the invoice list,
+  file from /api/portal/statement.
+- Quote documents (quotes/[id].tsx bottom): release form per car (attach,
+  replace, open, remove), "not required" and "one form for all cars" shown as
+  on the web, other documents (add/open/remove).
+- Live tracking (orders/[id]/tracking.tsx): read-only map when the order has
+  live tracking on and is dispatched / in transit / delivered; refreshes every
+  60 s while the screen is open; clear wording for off / starting / delayed.
+Carrier (phase 3 leftovers):
+- Fleet profile on the coverage screen: equipment, vehicle types, services,
+  preferred routes, blackout notes; same lists as the web; values the app does
+  not know are kept. PATCH /api/carriers/profile (existing web route).
+- Accept / decline / ETA sent again safely: each response carries an
+  operation_id; if no answer comes back the app offers "Send the same response
+  again" (identical request). Server (backend patch): respond recognises a
+  repeated operation_id and answers as before (replayed: true) instead of 409,
+  and refuses an id reused for the other decision; ETA answers OK when the
+  stale request repeats the date already saved.
+- Sign-in of a carrier still in setup: 403 CARRIER_SETUP_PENDING with
+  "finish the setup from the link in your invitation email"; inactive /
+  suspended: CARRIER_NOT_ACTIVE, "contact Central Fleet". No tokens in either
+  case. Onboarding itself stays on the web. Web sign-in unchanged.
+Offline (phase 4 leftovers):
+- Start without signal: the saved sign-in is kept (a 401/403 still signs
+  out) and the carrier's last loads, load details (newest 40) and profile are
+  shown read-only from a cache in the app's private folder (max 3 days; cleared
+  on sign-in, sign-out and expiry; web build keeps nothing). The loads screen
+  says since when the data is.
+- No write is queued offline (by design): a write first gets a fresh sign-in
+  and, without signal, nothing is sent and the screen says so. A double tap is
+  still refused while the first is in flight.
+- Pickup/delivery report: when the signal returns the pending photo is
+  re-uploaded once, or an unsure completion is checked by its receipt
+  (read only, never resent blindly).
+Backend patch: regenerated, still 44 files (respond, eta and mobile login
+changed); git apply --check OK on D:\xamp\htdocs\Central-fleet-final e2d8c1f3
+(check only; nothing applied there).
+Local test setup: synthetic server gets CARD_PAY_SIMULATOR=on (not the real
+copy or heavy).
+Validation: typecheck, lint, unit 76/76 (new tests/customer-extras.test.ts,
+tests/offline.test.ts), test:backend 18/18 (new: replayed accept, id reused
+for decline refused, replayed decline, same-date ETA, pending/inactive
+carrier sign-in), test:carrier:local 14/14 (fleet profile),
+test:customer:local 25/25 (addresses, release per VIN, card payment rules,
+statement, tracking, other organization 403/404), test:evidence:local 11/11,
+test:staff:local 8/8; browser: test:browser:local, test:customer:browser,
+test:staff:browser, test:demo:browser, test:evidence:browser (test fix: wait
+for the overview to finish loading before "View all loads"; a load card
+moved under the click).
+Not done / dependencies:
+- Card checkout was not opened end to end: the local server on port 3040 was
+  already running (started before the simulator switch) and was not
+  restarted. The next npm run dev:local / start-phone picks it up.
+- Statement PDF is built from Zoho, which is off locally: the check accepts
+  200 or 503 ("could not be prepared"); a real PDF needs Zoho (staging).
+- Push notifications: blocked on APNs/FCM (EAS) accounts and a device-token
+  table on the server.
+- Physical-device testing (iPhone/Android development build) needs the
+  owner's devices.
+- No browser walk-through of the new customer screens (addresses, pay by
+  card, quote documents, tracking map); HTTP and unit tests only.
+Next phases: 5 staff writes (done 8 December, see below),
+6 development-client build and device verification, 7 release preparation.
+
+CLIENT SCREENSHOTS AND QA FIXES - 7 DECEMBER 2026
+- New scripts/client-screenshots.mjs (npm run screenshots:client:qa, then
+  npm run screenshots:client): demo mode only (sample data, no backend, no
+  real records), phone size 390 x 844 at 3x, opens screens with the app's own
+  router (back arrows as on the phone), long screens in parts (-2, -3 ...).
+  QA mode visits every screen and reports console errors/warnings, failed
+  requests and error overlays; save mode never saves a screen that logged
+  one. Output: ../client-screenshots/1-carrier, 2-customer, 3-admin + index.txt
+  (93 pictures, 51 screens; last run QA 51/51 clean).
+- Bugs found by this QA and fixed:
+  1. A button inside a button (invalid HTML, error overlay on web): ListRow
+     with a control on the right (company documents Delete, quote documents
+     Remove) and the staff carrier card's Call button. ListRow now keeps the
+     right-hand control outside the row button; carrier card likewise.
+  2. Customer demo "Where is my vehicle" failed (sample tracking existed only
+     for carrier loads); new demoOrderTracking, demo orders DEMO-2051/2052 have
+     live tracking on.
+  3. Vehicle type shown as "Suv"; words() keeps SUV in capitals.
+- Dev web server on 8084 had been started before the new screens were added
+  and answered "Unmatched Route" for them; restarted with a clean cache. Not
+  an app bug, but restart the dev server after adding route files.
+- Validation: typecheck, lint, unit 76/76, test:demo:browser (8084),
+  test:staff:browser.
+- Follow-up (client review of 17-saved-addresses): the dealership chips were
+  ~3x too tall. FilterChips (and the loads filter row) are horizontal
+  ScrollViews; on a short page react-native-web let them grow into the free
+  height. Fixed with flexGrow 0 + centred content; chips are 44 pt again.
+  Order detail had its own words() helper, which also keeps SUV now.
+- Note: do not start the web dev server with CI=1; Metro then does not watch
+  files and keeps serving the old code (that hid the fixes above at first).
+
+PHASE 5 - STAFF CHANGES FROM THE PHONE - 8 DECEMBER 2026
+Review: phases 2-4 had no code items left (remaining items need devices, EAS
+accounts, APNs/FCM or Zoho staging). Web checkout D:\xamp\htdocs\Central-fleet-final
+still at e2d8c1f3 (no new web commits since 7 December).
+Web reference read: admin order page buttons per status, assign-carrier form,
+status/assign/request-update/messages/reopen/PATCH routes, permission rules.
+Found on the web (reported, not changed on the web checkout):
+- The order page's "Add a note..." box only adds the note on screen; it is never
+  saved (lost on reload). "Mark disputed" is likewise screen-only.
+- Assign carrier and status changes have no check that the order is still in
+  the state the person saw: a stale page could e.g. move an order that someone
+  else had put on hold, or reassign a carrier that was just changed.
+Backend (worktree; patch regenerated, 50 files, git apply --check OK on e2d8c1f3;
+no schema change, no migration):
+- New POST /api/admin/orders/:id/notes (internal note, activity, audit log).
+- Optional expected_status (+ expected_carrier_id on assign): 409 ORDER_CHANGED
+  and no write when the order changed; conditional update / row lock so two
+  simultaneous changes cannot both apply. Web and Book Now do not send it.
+- Messages reply and request update now sign with the staff member's name for
+  phone sign-ins too (were "Central Fleet"); shared src/lib/admin-actor.ts.
+App (only shown with the orders.manage permission; server re-checks everything):
+- Order screen "Manage this order": the web's buttons per status (assign or
+  change carrier, mark in transit / delivered with email switches, put on hold,
+  resume, cancel with reason, reopen). Advancing buttons are disabled while a
+  blocking exception is open (same non-blocking types as the web). Each change
+  is confirmed first, sent once, and a "changed by someone else" or unconfirmed
+  answer offers "Refresh this order" instead of a resend.
+- Assign/change carrier screen (board/[id]/assign.tsx): lane suggestions with
+  rates and lane history (route-match), search of active carriers, carrier and
+  customer rate (customer prefilled from the order), margin, email switch.
+- Dates and carrier notes (board/[id]/edit.tsx): calendar dates with the web's
+  rules, "carrier is late / reschedule" choice when the delivery date moves on
+  an order with a carrier, pickup/delivery notes; only changed fields are sent.
+- Request update on the carrier card; internal notes on the order; customer
+  messages screen with reply (board/[id]/messages.tsx).
+- Admin demo shows the buttons as previews (nothing sent).
+Files: src/api/staff.ts (rules), src/features/staff/order-actions.tsx,
+queries.ts, demo.ts, board/[id].tsx, board/[id]/{assign,edit,messages}.tsx,
+ConfirmDialog now takes extra fields; tests/staff-actions.test.ts.
+Validation actually run (local Docker synthetic database; no live requests):
+- Typecheck and lint clean; unit tests 85/85 (9 new); changed backend files:
+  no type errors, lint clean.
+- test:staff:local 18/18 (10 new: assign with audit actor, zero rate refused,
+  stale assign/status 409 with nothing written, simultaneous changes one 409,
+  server transition rule, web call without expected_status, request update and
+  note author names, internal note, customer reply, dates/notes, cancel and
+  reopen, accounting role refused 403 with nothing written).
+- test:staff:browser 11/11 (5 new: assign screen, put on hold, note, reply,
+  carrier notes; screenshots _review/staff-*.png), no runtime errors.
+- Regression: test:backend 18/18, test:carrier:local 14/14, test:customer:local
+  25/25, test:evidence:local 11/11, test:demo:browser 20/20 (8084, no remote
+  requests). Android/iOS bundle export OK (bundle exports, not installable).
+- Emails from these tests went only to the local Mailpit.
+Not done / limits:
+- Dates and carrier-note edits have no stale-screen guard (the web has none
+  either); the app sends only fields the person changed.
+- Admin demo: new buttons not covered by test:demo:browser.
+- Not on the phone: accept on behalf of carrier, report/resolve exceptions,
+  prices/addresses/VIN, documents, invoices/POs, quotes/inquiries pricing.
+- Physical-device checks of all staff screens.
+Next: phase 6 development-client build (EAS account) and device verification.
+
+LIVE WEBSITE ENVIRONMENT FILE - 8 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+- The user placed the live website's .env in ../webApp-env/.env. It is git-ignored
+  (**/.env and webApp-env/). Only variable names were read; no value was printed,
+  copied or used. Its DATABASE_URL is the LIVE Azure database: never use it.
+- What the app can use from it: only the Google Maps key, and not as it is.
+  GOOGLE_MAPS_API_KEY is the website's SERVER key (the web code requires "IP
+  restriction or none" for Places/geocoding). An app bundle can be unpacked, so a
+  server key inside the Android app could be used by anyone for Places/geocoding
+  on the client's bill. Recommended: in the same Google Cloud project, create a
+  separate key restricted to "Android apps" (package + SHA-1 of the EAS signing
+  key) with only "Maps SDK for Android" enabled; set it as the EAS environment
+  variable GOOGLE_MAPS_ANDROID_API_KEY (app.config.js already reads it). iPhone
+  maps use Apple Maps and need no key.
+- Everything else in that file (JWT secrets, Zoho, SMTP, SMS, YGTAG, webhook
+  secrets) belongs to the server only and must never be in the app. Zoho/SMTP/
+  SMS/YGTAG are live systems: not used by the local test server (would create
+  real invoices, emails or SMS). Card checkout / statement tests still need a
+  Zoho/Stripe test (sandbox) setup, not the live values.

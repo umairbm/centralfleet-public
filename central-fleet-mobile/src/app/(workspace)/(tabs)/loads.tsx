@@ -8,9 +8,10 @@ import { useIsOnline, useLoads, type LoadFilter } from '../../../features/loads/
 import { LoadCard } from '../../../features/loads/components';
 import { colors, radius } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
+import { formatDateTime } from '../../../lib/format';
 
 const filters: { value: LoadFilter; label: string }[] = [
-  { value: 'active', label: 'Active' }, { value: 'transit', label: 'In transit' }, { value: 'delivered', label: 'Delivered' }, { value: 'all', label: 'All' },
+  { value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'transit', label: 'In transit' }, { value: 'delivered', label: 'Delivered' },
 ];
 const isFilter = (value: unknown): value is LoadFilter => filters.some(item => item.value === value);
 
@@ -33,14 +34,14 @@ export default function Loads() {
     ListHeaderComponent={<View style={{ gap: 14 }}>
       <ScreenHeader eyebrow="Your assignments" title="My loads" />
       {session.demo && <Notice tone="info" message="Demo workspace · Sample loads only" />}
-      {!online && <Notice tone="warning" message="You are offline. The list may be out of date." />}
+      {!online && <Notice tone="warning" message={session?.offlineSince ? `You are offline. Showing loads saved on this phone (${formatDateTime(new Date(session.offlineSince).toISOString())}). Actions need a connection.` : 'You are offline. The list may be out of date.'} />}
       <View style={[styles.input, { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0, paddingRight: 4 }]}>
         <Ionicons name="search" size={20} color={colors.subtle} accessible={false} />
         <TextInput style={{ flex: 1, minHeight: 50, fontSize: 16, color: colors.ink }} accessibilityLabel="Search loads by VIN, city or vehicle" placeholder="Search VIN, city or vehicle"
           placeholderTextColor={colors.subtle} value={search} onChangeText={setSearch} autoCorrect={false} autoCapitalize="none" maxLength={100} returnKeyType="search" />
         {search.length > 0 && <IconButton icon="close-circle" label="Clear search" onPress={() => setSearch('')} />}
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }} accessibilityRole="tablist">
         {filters.map(item => { const selected = filter === item.value;
           return <Pressable key={item.value} accessibilityRole="tab" aria-selected={selected} onPress={() => setFilter(item.value)}
             style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: selected ? colors.deep : colors.border, backgroundColor: selected ? colors.deep : '#fff' }}>

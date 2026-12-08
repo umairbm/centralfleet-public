@@ -5,8 +5,8 @@ import { BoardList } from '../../../features/staff/board-list';
 import type { BoardStage } from '../../../api/staff';
 
 const stages: { value: BoardStage; label: string }[] = [
-  { value: 'dispatched', label: 'Dispatched' }, { value: 'awaiting_pickup', label: 'Awaiting pickup' }, { value: 'in_transit', label: 'In transit' },
-  { value: 'late', label: 'Late' }, { value: 'delivered', label: 'Delivered' }, { value: 'all', label: 'All' },
+  { value: 'all', label: 'All' }, { value: 'dispatched', label: 'Dispatched' }, { value: 'awaiting_pickup', label: 'Awaiting pickup' },
+  { value: 'in_transit', label: 'In transit' }, { value: 'late', label: 'Late' }, { value: 'delivered', label: 'Delivered' },
 ];
 
 /** One carrier's orders on the board (the same board, filtered to this carrier). */

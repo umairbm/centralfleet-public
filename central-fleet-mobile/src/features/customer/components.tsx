@@ -74,7 +74,8 @@ export function QuoteCard({ quote }: { quote: CustomerQuote }) {
 
 /** Filter chips (one selected), the same control as the carrier Loads tab. */
 export function FilterChips<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange(value: T): void }) {
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
+  // flexGrow 0: on a short page a horizontal ScrollView would otherwise grow into the free height and stretch the chips.
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center' }} accessibilityRole="tablist">
     {options.map(item => { const selected = value === item.value;
       return <Pressable key={item.value} accessibilityRole="tab" accessibilityLabel={item.label} aria-selected={selected} onPress={() => onChange(item.value)}
         style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: selected ? colors.deep : colors.border, backgroundColor: selected ? colors.deep : '#fff' }}>

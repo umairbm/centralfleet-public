@@ -28,6 +28,9 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="quotes/[id]" options={{ title: 'Quote' }} />
     <Stack.Screen name="orders/[id]/messages" options={{ title: 'Messages' }} />
     <Stack.Screen name="orders/[id]/change" options={{ title: 'Change or cancel' }} />
+    <Stack.Screen name="orders/[id]/tracking" options={{ title: 'Where is my vehicle' }} />
+    <Stack.Screen name="addresses" options={{ title: 'Saved addresses' }} />
+    <Stack.Screen name="balance" options={{ title: 'Pay by card' }} />
     <Stack.Screen name="invoices/index" options={{ title: 'Invoices' }} />
     <Stack.Screen name="invoices/[id]" options={{ title: 'Invoice' }} />
     <Stack.Screen name="book" options={{ title: 'Request transport' }} />

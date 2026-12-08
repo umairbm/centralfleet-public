@@ -4,22 +4,25 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText, Button, Card, CardSkeleton, Checkbox, Notice, Pill, SectionHeader, Segmented, TextField, styles } from '../../components/ui';
 import { colors } from '../../design/theme';
 import { errorMessage, useAuth } from '../../features/auth/provider';
-import { useCarrierWrite, useCoverage, useCoverageCatalogue } from '../../features/carrier/queries';
-import { areaCount, hasProvince, hasZone, toggleCity, toggleProvince, toggleZone } from '../../features/carrier/coverage';
-import type { Coverage, CoverageCatalogue } from '../../api/carrier';
+import { useCarrierWrite, useCoverage, useCoverageCatalogue, useProfile } from '../../features/carrier/queries';
+import {
+  FLEET_EQUIPMENT, FLEET_SERVICES, FLEET_VEHICLE_TYPES, areaCount, fleetForm, fleetPayload, hasProvince, hasZone, toggleCity, toggleItem, toggleProvince, toggleZone, type FleetForm,
+} from '../../features/carrier/coverage';
+import type { Coverage, CoverageCatalogue, FleetProfile } from '../../api/carrier';
 
 /** Where the carrier drives and what it hauls. Feeds the routes and rate requests Central Fleet sends. */
 export default function CoverageScreen() {
-  const { session } = useAuth(); const coverage = useCoverage(); const catalogue = useCoverageCatalogue();
+  const { session } = useAuth(); const coverage = useCoverage(); const catalogue = useCoverageCatalogue(); const profile = useProfile();
   if (coverage.isPending || catalogue.isPending) return <ScrollView contentContainerStyle={styles.page}><CardSkeleton /><CardSkeleton /></ScrollView>;
   if (coverage.isError || catalogue.isError || !coverage.data || !catalogue.data) return <ScrollView contentContainerStyle={styles.page}>
     <Notice error message={errorMessage(coverage.error ?? catalogue.error)} /></ScrollView>;
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <CoverageForm key={coverage.dataUpdatedAt} initial={coverage.data} catalogue={catalogue.data} demo={Boolean(session?.demo)} />
+    <CoverageForm key={coverage.dataUpdatedAt} initial={coverage.data} catalogue={catalogue.data} demo={Boolean(session?.demo)}
+      fleet={profile.data ? <FleetCard key={profile.dataUpdatedAt} initial={profile.data.fleet_profile} /> : profile.isError ? <Notice error message={errorMessage(profile.error)} /> : <CardSkeleton />} />
   </KeyboardAvoidingView>;
 }
 
-function CoverageForm({ initial, catalogue, demo }: { initial: Coverage; catalogue: CoverageCatalogue; demo: boolean }) {
+function CoverageForm({ initial, catalogue, demo, fleet }: { initial: Coverage; catalogue: CoverageCatalogue; demo: boolean; fleet: ReactNode }) {
   const [form, setForm] = useState(initial);
   const [open, setOpen] = useState<string | null>(null); const [problem, setProblem] = useState<string | null>(null);
   const save = useCarrierWrite<Coverage>({ run: (api, body) => api.write('PUT', '/api/carriers/coverage', body), invalidate: [['coverage']], success: 'Coverage saved. Central Fleet will match you to routes in these areas.' });
@@ -72,5 +75,32 @@ function CoverageForm({ initial, catalogue, demo }: { initial: Coverage; catalog
     {save.error && <Notice error message={save.error} />}
     {save.message && <Notice tone={save.demo ? 'info' : 'success'} message={save.message} />}
     <Button title="Save coverage" busy={save.pending} onPress={submit} />
+    {fleet}
   </ScrollView>;
+}
+
+/** Equipment, vehicle types and services: the web profile's fleet card. Saved on its own, separately from coverage. */
+function FleetCard({ initial }: { initial: FleetProfile }) {
+  const [form, setForm] = useState(() => fleetForm(initial));
+  const save = useCarrierWrite<FleetForm>({ run: (api, body) => api.write('PATCH', '/api/carriers/profile', fleetPayload(body)), invalidate: [['profile']], success: 'Fleet profile saved.' });
+  const update = (patch: Partial<FleetForm>) => setForm(current => ({ ...current, ...patch }));
+  const group = (title: string, key: 'equipment' | 'vehicle_types' | 'services', options: string[]) => <View style={{ gap: 2 }}>
+    <AppText tone="label">{title}</AppText>
+    {[...options, ...form[key].filter(value => !options.includes(value))].map(option => <Checkbox key={option} label={option} checked={form[key].includes(option)}
+      a11yLabel={`${title}: ${option}`} onPress={() => update({ [key]: toggleItem(form[key], option) } as Partial<FleetForm>)} />)}
+  </View>;
+  return <>
+    <SectionHeader title="Fleet profile" />
+    <Card style={{ gap: 14 }}>
+      <AppText tone="caption">Helps Central Fleet send you the right loads. Same as the fleet profile on the web portal.</AppText>
+      {group('Equipment', 'equipment', FLEET_EQUIPMENT)}
+      {group('Vehicle types you handle', 'vehicle_types', FLEET_VEHICLE_TYPES)}
+      {group('Specialty services', 'services', FLEET_SERVICES)}
+      <TextField label="Preferred routes" value={form.preferred_routes} onChangeText={preferred_routes => update({ preferred_routes })} multiline maxLength={1000} placeholder="For example Toronto ↔ Montréal" />
+      <TextField label="Blackout or seasonal notes" value={form.blackout_notes} onChangeText={blackout_notes => update({ blackout_notes })} multiline maxLength={1000} />
+    </Card>
+    {save.error && <Notice error message={save.error} />}
+    {save.message && <Notice tone={save.demo ? 'info' : 'success'} message={save.message} />}
+    <Button title="Save fleet profile" secondary busy={save.pending} onPress={() => void save.submit(form)} />
+  </>;
 }

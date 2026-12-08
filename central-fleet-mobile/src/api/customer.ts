@@ -11,9 +11,11 @@ export type CustomerOrder = {
   customer_price: number | null; status: string;
   estimated_pickup_date: string | null; estimated_delivery_date: string | null; actual_pickup_date: string | null; actual_delivery_date: string | null;
   created_at: string; updated_at: string;
+  /** Central Fleet switched live tracking on for this order (the web's order tracking section). */
+  live_tracking_enabled?: boolean;
 };
 export type OrderPage = { ok: true; orders: CustomerOrder[]; page: number; limit: number; total: number };
-export type OrderDocument = { id: number; document_type: string; filename: string; file_url: string; uploaded_at: string };
+export type OrderDocument = { id: number; document_type: string; filename: string; file_url: string; uploaded_at: string; vehicle_vin?: string | null };
 export type OrderDetail = { ok: true; order: CustomerOrder; documents: OrderDocument[] };
 export type OrderCounts = { needs_carrier: number; in_transit: number; late: number; completed: number };
 

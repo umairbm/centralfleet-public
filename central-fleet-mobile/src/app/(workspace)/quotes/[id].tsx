@@ -7,6 +7,7 @@ import { errorMessage } from '../../../features/auth/provider';
 import { useCustomerQuote, useCustomerWrite } from '../../../features/customer/queries';
 import { moneyCad, quoteBanner, quoteStatusLabel, quoteStatusTone, quoteTotal, type CustomerQuote } from '../../../api/customer';
 import { formatDay, vehicleTitle } from '../../../lib/format';
+import { QuoteDocumentsSection } from '../../../features/customer/quote-documents-section';
 
 type Decision = { action: 'accept' | 'decline'; reason: string | null };
 
@@ -79,6 +80,7 @@ export default function QuoteDetail() {
         title={asking === 'accept' ? 'Accept this quote?' : 'Decline this quote?'} confirmLabel={asking === 'accept' ? 'Accept quote' : 'Decline quote'}
         message={asking === 'accept' ? `You agree to ${moneyCad(total)} for ${q.vehicles.length || 'these'} vehicle${q.vehicles.length === 1 ? '' : 's'}. Our team will confirm the next steps.` : 'We will close this quote. You can ask us for a new price at any time.'}
         onCancel={() => setAsking(null)} onConfirm={() => void confirm()} />
+      <QuoteDocumentsSection quoteId={q.id} />
     </ScrollView>
   </KeyboardAvoidingView>;
 }
