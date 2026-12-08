@@ -30,7 +30,10 @@ export type BoardPage = { ok: true; orders: StaffOrder[]; page: number; limit: n
 export type Party = { id: string; company_name: string; contact_name: string | null; contact_email: string | null; contact_phone: string | null };
 export type ActivityEvent = { id: number | string; event_type: string; description: string | null; actor_name: string | null; created_at: string };
 export type OrderNote = { id: number | string; content: string; author: string | null; pinned: boolean; created_at: string };
-export type OrderException = { id: number | string; type: string; severity: string | null; status: string; description: string | null; reported_at: string };
+export type OrderException = {
+  id: number | string; type: string; severity: string | null; status: string; description: string | null; reported_at: string;
+  reported_by?: string | null; resolved_at?: string | null; resolution_action?: string | null; resolution_note?: string | null;
+};
 export type StaffOrderDetail = {
   ok: true; order: StaffOrder; customer: (Party & { payment_terms: string | null }) | null; carrier: (Party & { dot_number: string | null }) | null;
   activity_events: ActivityEvent[]; notes: OrderNote[]; exceptions: OrderException[];
@@ -232,6 +235,132 @@ export function orderEditProblem(body: OrderEdit, current: { pickup: string; del
 }
 /** A delivery date change on an order with a carrier asks whether the carrier is late (counts on its stars) or it is a reschedule. */
 export const needsDeliveryIntent = (order: Pick<StaffOrder, 'carrier_id'>, body: OrderEdit) => Boolean(order.carrier_id && body.estimated_delivery_date);
+
+// ---------------------------------------------------------------------------------------------
+// Exceptions on one order: report (POST /api/admin/exceptions) and resolve
+// (PATCH /api/admin/exceptions/:id/resolve), with the web order page's types, playbooks and rules
+// (admin/orders/[id]/page.tsx). Reporting puts the order on hold (server); resolving does not
+// resume it, except "Cancel order", which cancels it.
+
+/** The web's built-in report list (used when the server has no configured list). */
+export const EXCEPTION_TYPE_GROUPS: { group: string; items: { value: string; label: string }[] }[] = [
+  { group: 'Carrier', items: [
+    { value: 'carrier_cancelled', label: 'Carrier cancelled' }, { value: 'carrier_non_responsive', label: 'Carrier not responding' },
+    { value: 'carrier_no_show', label: 'Carrier no-show' }, { value: 'carrier_over_capacity', label: 'Carrier over capacity' },
+    { value: 'carrier_refused_load', label: 'Carrier refused load' }, { value: 'load_rejected', label: 'Load rejected' },
+    { value: 'rate_dispute', label: 'Carrier rate dispute' },
+  ] },
+  { group: 'Vehicle', items: [
+    { value: 'vehicle_not_available', label: 'Vehicle not at pickup' }, { value: 'vehicle_not_ready', label: 'Vehicle not ready' },
+    { value: 'vehicle_inoperable', label: 'Vehicle inoperable' }, { value: 'vehicle_damaged', label: 'Damage reported' },
+    { value: 'vehicle_missing', label: 'Vehicle missing' }, { value: 'condition_mismatch', label: 'Condition mismatch' },
+  ] },
+  { group: 'Delivery', items: [
+    { value: 'vehicle_wrong_delivery', label: 'Wrong delivery location' }, { value: 'delivery_refused', label: 'Delivery refused' },
+    { value: 'delivery_delayed', label: 'Delivery delayed' },
+  ] },
+  { group: 'Compliance / Finance', items: [{ value: 'duplicate_vin', label: 'Duplicate VIN' }, { value: 'invoice_dispute', label: 'Invoice dispute' }] },
+  { group: 'Other', items: [{ value: 'other', label: 'Other issue' }] },
+];
+/** Names for types that are raised by the system or the customer portal (not in the report list). */
+const OTHER_EXCEPTION_LABELS: Record<string, string> = labels({
+  insurance_expired: 'Insurance expired', insurance_expiring_soon: 'Insurance expiring soon', carrier_agreement_missing: 'Carrier agreement missing',
+  rate_agreement_expired: 'Rate agreement expired', rate_agreement_expiring_soon: 'Rate agreement expiring soon', route_paused: 'Route paused',
+  customer_modification_request: 'Customer change request', customer_cancel_request: 'Customer cancellation request',
+});
+/** Server-configured types (GET /api/admin/exception-types?scope=order), grouped like the web list. */
+export type ExceptionTypeOptions = { ok: true; options: { group: string; items: { value: string; label: string }[] }[] };
+
+/** The type's name in the current language (server label for configured types, else the built-in name). */
+export function exceptionTypeLabel(type: string, configured?: ExceptionTypeOptions['options']) {
+  const fromServer = configured?.flatMap(group => group.items).find(item => item.value === type)?.label;
+  if (fromServer) return t(fromServer);
+  const builtIn = EXCEPTION_TYPE_GROUPS.flatMap(group => group.items).find(item => item.value === type)?.label;
+  return builtIn ? t(builtIn) : OTHER_EXCEPTION_LABELS[type] ?? words(type);
+}
+export const severityTone = (severity: string | null | undefined): Tone => severity === 'critical' ? 'danger' : severity === 'low' ? 'neutral' : 'warning';
+export const SEVERITY_LABEL: Record<string, string> = labels({ critical: 'Critical', medium: 'Medium', low: 'Low' });
+export const isBlockingException = (item: Pick<OrderException, 'status' | 'type'>) => item.status === 'open' && !NON_BLOCKING_EXCEPTIONS.has(item.type);
+
+/** Carrier problems are resolved by putting another carrier on the order (or with no action). */
+export const CARRIER_REASSIGN_TYPES = new Set(['carrier_cancelled', 'carrier_non_responsive', 'carrier_no_show', 'carrier_over_capacity', 'carrier_refused_load', 'load_rejected']);
+/** Actions whose resolution needs a note (web NOTE_REQUIRED_RESOLUTION_ACTIONS; the server checks it too). */
+export const NOTE_REQUIRED_ACTIONS = new Set(['rate_waived', 'damage_claim', 'damage_documented', 'accepted_with_damage', 'dispute_settled', 'vehicle_recovered', 'vehicle_returned', 'customer_notified', 'order_cancelled', 'other']);
+
+export type ResolveChoice = { action: string; label: string; hint: string };
+/** The web's resolution playbooks: what to check, and the only actions offered for that type. */
+export const EXCEPTION_PLAYBOOKS: Record<string, { steps: string[]; choices: ResolveChoice[] }> = {
+  vehicle_not_available: { steps: ['Confirm with customer whether vehicle is still available.', 'Document whether a dry run fee applies.', 'Cancel order or notify customer with next steps.'],
+    choices: [{ label: 'Customer notified', action: 'customer_notified', hint: 'Customer notified about unavailable vehicle and next steps.' }, { label: 'Cancel order', action: 'order_cancelled', hint: 'Order cancelled because vehicle was not available at pickup.' }] },
+  vehicle_not_ready: { steps: ['Capture exact blocker (keys, paperwork, owner unavailable).', 'Notify customer and agree on new pickup readiness time.', 'Cancel only if issue cannot be resolved in window.'],
+    choices: [{ label: 'Customer notified', action: 'customer_notified', hint: 'Customer informed and new readiness window confirmed.' }, { label: 'Cancel order', action: 'order_cancelled', hint: 'Order cancelled due to unresolved pickup readiness issue.' }] },
+  vehicle_inoperable: { steps: ['Confirm actual operating condition and equipment needed.', 'Reassign if current carrier cannot handle inoperable unit.', 'Document commercial impact and customer communication.'],
+    choices: [{ label: 'Reassign carrier', action: 'reassigned_carrier', hint: 'Carrier reassigned due to inoperable vehicle requirements.' }, { label: 'Cancel order', action: 'order_cancelled', hint: 'Order cancelled after inoperable condition review.' }] },
+  vehicle_damaged: { steps: ['Document damage details with photos and timestamps.', 'Record claim/dispute details and customer acknowledgement.', 'Choose documented/accepted/settled closure path.'],
+    choices: [{ label: 'Damage documented', action: 'damage_documented', hint: 'Damage documented with details and supporting evidence.' }, { label: 'Dispute settled', action: 'dispute_settled', hint: 'Damage-related dispute settled with agreed terms.' }] },
+  vehicle_missing: { steps: ['Escalate immediately and capture latest known location.', 'Coordinate carrier and customer communications.', 'Close as recovered or cancelled with full audit note.'],
+    choices: [{ label: 'Vehicle recovered', action: 'vehicle_recovered', hint: 'Vehicle recovered and status/location verified.' }, { label: 'Cancel order', action: 'order_cancelled', hint: 'Order cancelled after vehicle remained unrecovered.' }] },
+  condition_mismatch: { steps: ['Capture mismatch details versus booked condition.', 'Confirm commercial impact and customer approval path.', 'Resolve through documentation, settlement, or cancellation.'],
+    choices: [{ label: 'Damage documented', action: 'damage_documented', hint: 'Condition mismatch documented and acknowledged.' }, { label: 'Accepted with damage', action: 'accepted_with_damage', hint: 'Customer accepted delivery with noted mismatch.' }] },
+  vehicle_wrong_delivery: { steps: ['Confirm actual drop location and chain of custody.', 'Coordinate return/recovery movement with carrier.', 'Notify customer and update expected correction ETA.'],
+    choices: [{ label: 'Vehicle returned', action: 'vehicle_returned', hint: 'Vehicle return/recovery movement initiated and confirmed.' }, { label: 'Customer notified', action: 'customer_notified', hint: 'Customer informed about wrong delivery and correction plan.' }] },
+  delivery_refused: { steps: ['Capture refusal reason and receiving party details.', 'Decide whether to return vehicle or settle dispute.', 'Notify all parties and record final disposition.'],
+    choices: [{ label: 'Vehicle returned', action: 'vehicle_returned', hint: 'Vehicle returned after delivery refusal.' }, { label: 'Dispute settled', action: 'dispute_settled', hint: 'Delivery refusal dispute settled with agreed terms.' }] },
+  delivery_delayed: { steps: ['Confirm latest ETA and root cause from carrier.', 'Notify customer with revised delivery timeline.', 'Keep monitoring until delivery completion.'],
+    choices: [{ label: 'Customer notified', action: 'customer_notified', hint: 'Customer informed with revised ETA and delay reason.' }, { label: 'Other resolution', action: 'other', hint: 'Delay mitigation steps documented.' }] },
+  duplicate_vin: { steps: ['Validate duplicate against active order record.', 'Confirm whether duplicate is intentional or error.', 'Cancel duplicate or document approved exception.'],
+    choices: [{ label: 'Cancel order', action: 'order_cancelled', hint: 'Duplicate VIN order cancelled after validation.' }, { label: 'Other resolution', action: 'other', hint: 'Duplicate VIN reviewed and accepted as valid scenario.' }] },
+  invoice_dispute: { steps: ['Capture dispute reason and supporting records.', 'Align commercial outcome with customer/accounting.', 'Record final adjustment, waiver, or settlement note.'],
+    choices: [{ label: 'Rate waived', action: 'rate_waived', hint: 'Invoice dispute resolved via waiver/credit.' }, { label: 'Dispute settled', action: 'dispute_settled', hint: 'Invoice dispute settled with agreed amount/terms.' }] },
+  rate_dispute: { steps: ['Review agreed dispatch rate versus claimed amount.', 'Confirm approved commercial decision internally.', 'Document final settlement or waiver outcome.'],
+    choices: [{ label: 'Rate waived', action: 'rate_waived', hint: 'Carrier rate dispute resolved via waiver.' }, { label: 'Dispute settled', action: 'dispute_settled', hint: 'Carrier rate dispute settled with final terms.' }] },
+  customer_modification_request: { steps: ['Review the requested changes with the customer.', 'Update order details (route, dates, vehicle) if approved.', 'Notify customer of the outcome on the portal.'],
+    choices: [{ label: 'Changes applied', action: 'customer_notified', hint: 'Modification approved and order updated. Customer notified via portal.' }, { label: 'Request declined', action: 'other', hint: 'Modification request declined. Explain reason to customer.' }] },
+  customer_cancel_request: { steps: ['Confirm cancellation terms with the customer.', 'Cancel the order or explain why cancellation cannot proceed.', 'Notify customer of the final outcome on the portal.'],
+    choices: [{ label: 'Cancel order', action: 'order_cancelled', hint: 'Order cancelled per customer request.' }, { label: 'Decline cancellation', action: 'customer_notified', hint: 'Cancellation declined. Customer notified with reason.' }] },
+};
+const REASSIGN_STEPS = ['Reassign order to a route carrier option.', 'Or close it with no action if the carrier problem is already handled.'];
+const NO_ACTION_CHOICE: ResolveChoice = { action: 'no_action', label: 'No action needed', hint: '' };
+const REASSIGN_CHOICE: ResolveChoice = { action: 'reassigned_carrier', label: 'Reassign carrier', hint: 'Carrier reassigned from route options.' };
+
+/**
+ * What the resolve screen offers for one exception, as on the web: carrier problems -> reassign or no action;
+ * types with a playbook -> only its actions; anything else -> "no action" with an optional note.
+ */
+export function resolvePlan(type: string): { steps: string[]; choices: ResolveChoice[] } {
+  if (CARRIER_REASSIGN_TYPES.has(type)) return { steps: REASSIGN_STEPS, choices: [REASSIGN_CHOICE, NO_ACTION_CHOICE] };
+  return EXCEPTION_PLAYBOOKS[type] ?? { steps: [], choices: [NO_ACTION_CHOICE] };
+}
+/** Reassigning goes through the assign screen first; only then is the exception resolved. */
+export const resolvesByReassigning = (action: string) => action === 'reassigned_carrier';
+
+export type ResolveBody = { action: string; note?: string; newCarrierId?: string; adjustedRate?: number };
+/** The web's checks before sending a resolution. */
+export function resolveProblem(type: string, action: string, note: string): string | null {
+  if (!action) return t('Choose how this was resolved.');
+  if (!resolvePlan(type).choices.some(choice => choice.action === action)) return t('Choose one of the suggested resolution actions for this exception.');
+  if (NOTE_REQUIRED_ACTIONS.has(action) && !note.trim()) return t('Write a short note on how this was resolved.');
+  return null;
+}
+export function resolveBody(action: string, note: string, reassign?: { carrierId: string; carrierRate: number }): ResolveBody {
+  const body: ResolveBody = { action };
+  const clean = note.trim().slice(0, 2000);
+  if (clean) body.note = clean;
+  if (reassign) { body.newCarrierId = reassign.carrierId; body.adjustedRate = reassign.carrierRate; }
+  return body;
+}
+
+export type ExceptionReport = { order_id: string; type: string; severity: 'critical' | 'medium' | 'low'; description: string };
+/** Report on an order that is still moving (delivered and cancelled orders are handled on the web admin). */
+export const canReportException = (order: Pick<StaffOrder, 'status'>, permissions: string[]) => permissions.includes(MANAGE) && !isClosed(order.status);
+export function reportProblem(type: string, description: string): string | null {
+  if (!type) return t('Choose what went wrong.');
+  if (!description.trim()) return t('Describe what happened.');
+  if (description.trim().length > 5000) return t('The description is too long (5,000 characters at most).');
+  return null;
+}
+export const reportBody = (orderId: string, type: string, severity: ExceptionReport['severity'], description: string): ExceptionReport =>
+  ({ order_id: orderId, type, severity, description: description.trim() });
 
 /** Customer conversation on one order (GET/POST /api/admin/orders/:id/messages). */
 export type StaffOrderMessage = { id: string; author_type: 'customer' | 'admin' | string; author_name: string; content: string; is_update_request: boolean; created_at: string };

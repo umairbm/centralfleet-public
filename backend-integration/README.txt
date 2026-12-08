@@ -1,7 +1,30 @@
 Central Fleet mobile backend integration
 
-Base backend commit: e2d8c1f3 (web umair HEAD, 7 December 2026; was d5f22509)
-Source repository: https://github.com/central-fleet/central_fleet.git
+Base backend commit: 8d43f4d4 (web main HEAD, 8 December 2026; was e2d8c1f3)
+Source repository: https://github.com/ishwarkumar09/central_fleet_rewamp (local
+checkout E:\central-revamp\central_fleet_rewamp; earlier central-fleet/central_fleet)
+
+Regenerated 8 December 2026 (51 files, git apply --check OK on 8d43f4d4):
+- The web moved order status changes into src/lib/order-status-change.ts
+  (changeOrderStatus, shared with their Claude connector). The mobile stale-screen
+  guard moved there too: optional expectedStatus -> 409 ORDER_CHANGED with the
+  current status, and a conditional update so two simultaneous changes cannot
+  both apply. The route passes expected_status through; web and connector do not
+  send it, so their behaviour is unchanged.
+- /api/portal/quotes and /api/portal/invoices pass take: limit directly (undefined
+  = no limit) instead of a conditional spread.
+- No schema change, no migration.
+Later on 8 December (53 files, git apply --check OK on 8d43f4d4), exceptions:
+- POST /api/admin/exceptions and PATCH /api/admin/exceptions/:id/resolve record the
+  signed-in staff member's name for phone sign-ins too (read from the cookie only
+  before, so a phone was recorded as "admin").
+- Report: unknown type or severity -> 400 (was a database error, 500); description
+  at most 5,000 characters.
+- Resolve: the exception is claimed (open -> resolved) first inside the
+  transaction, so two people resolving at once get one success and one 409
+  EXCEPTION_ALREADY_RESOLVED, and none of the loser's side effects (carrier or
+  rate change, cancellation) apply. adjustedRate / repairCost / settlementAmount
+  must be numbers of 0 or more. Same behaviour for the web otherwise.
 
 mobile-backend.patch contains the current local mobile backend changes, including
 new API routes and tests.

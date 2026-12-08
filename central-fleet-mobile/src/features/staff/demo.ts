@@ -94,7 +94,11 @@ export function demoStaffOrder(id: string): StaffOrderDetail {
     activity_events: events,
     notes: [{ id: 1, content: 'Sample note: customer prefers morning pickups.', author: 'Taylor Demo', pinned: true, created_at: ago(48) }],
     exceptions: (found.open_exceptions ?? 0) > 0
-      ? [{ id: 1, type: found.status === 'on_hold' ? 'customer_modification_request' : 'delivery_delay', severity: 'medium', status: 'open', description: 'Sample exception for the demo.', reported_at: ago(6) }]
+      ? found.status === 'on_hold'
+        ? [{ id: 'EXC-DEMO-1', type: 'vehicle_damaged', severity: 'critical', status: 'open', description: 'Sample: scratch on the rear bumper noticed at pickup.', reported_at: ago(6), reported_by: 'carrier' },
+          { id: 'EXC-DEMO-0', type: 'vehicle_not_ready', severity: 'medium', status: 'resolved', description: 'Sample: keys were not at the dealership.', reported_at: ago(30), reported_by: 'admin',
+            resolved_at: ago(26), resolution_action: 'customer_notified', resolution_note: 'Customer informed and new readiness window confirmed.' }]
+        : [{ id: 'EXC-DEMO-2', type: 'delivery_delayed', severity: 'medium', status: 'open', description: 'Sample: carrier reports a one-day delay.', reported_at: ago(6), reported_by: 'admin' }]
       : [],
   };
 }

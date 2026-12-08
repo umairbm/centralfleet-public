@@ -4,15 +4,15 @@
   "external_requests": 0,
   "timings_note": "local Next.js dev server on this PC; relative comparison only, not a device or production measurement",
   "timings": {
-    "home_summary_ms": 243,
-    "home_legacy_four_requests_ms": 1951,
-    "home_summary_bytes": 2990,
-    "home_legacy_bytes": 27907
+    "home_summary_ms": 281,
+    "home_legacy_four_requests_ms": 3695,
+    "home_summary_bytes": 2976,
+    "home_legacy_bytes": 10051
   },
   "checks": [
     "HTTP backend attests to the isolated local Docker database",
     "Customer login is recognized as a customer account",
-    "Home summary: one read-only request (2990 bytes) instead of four (27907 bytes), same numbers as the web",
+    "Home summary: one read-only request (2976 bytes) instead of four (10051 bytes), same numbers as the web",
     "Profile: own dealership only",
     "Home counts are database counts (four numbers)",
     "Orders: bounded pages with a total, own dealership only",
@@ -23,7 +23,7 @@
     "Profile: name and phone save; the sign-in email is unchanged",
     "Messages: send and ask for an update on own order; empty text refused; another dealership's order not found",
     "Change/cancel: one open request per type, cancellation puts the order on hold, delivered and foreign orders refused",
-    "Invoice detail and PDF (32665 bytes) for own invoices; drafts and other dealerships not found",
+    "Invoice detail and PDF (32666 bytes) for own invoices; drafts and other dealerships not found",
     "Saved addresses: own dealership listed; another dealership refused",
     "Address book: add, change, one default, remove; another dealership and missing postal code refused",
     "Pay by card: own open invoices only; checkout page for own invoice with the card fee; paid and foreign invoices refused",

@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, Checkbox, ConfirmDialog, EmptyState, Notice, Pill, SectionHeader, TextField, styles } from '../../../../components/ui';
@@ -8,8 +8,8 @@ import { useAssignableCarriers, useRouteMatch, useStaffMe, useStaffOrder, useSta
 import { WriteOutcome } from '../../../../features/staff/order-actions';
 import { moneyCad } from '../../../../api/customer';
 import {
-  assignProblem, marginOf, orderActions, parseRate, words,
-  type AssignInput, type RouteOption, type StaffCarrier,
+  assignProblem, exceptionTypeLabel, marginOf, orderActions, parseRate, resolveBody, words,
+  type AssignInput, type ResolveBody, type RouteOption, type StaffCarrier,
 } from '../../../../api/staff';
 import { place, vehicleTitle } from '../../../../lib/format';
 
@@ -23,20 +23,29 @@ const rateText = (value: number | null | undefined) => (value != null && value >
  * carrier (active, insurance, agreement) and that the order has not changed since this screen opened.
  */
 export default function AssignCarrier() {
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  // resolve: an open exception this assignment fixes (from Resolve exception > Reassign carrier); note: its resolution note.
+  const { id = '', resolve = '', note: resolveNote = '' } = useLocalSearchParams<{ id: string; resolve?: string; note?: string }>();
   const detail = useStaffOrder(id); const me = useStaffMe();
   const order = detail.data?.order;
   const match = useRouteMatch(order);
-  const [search, setSearch] = useState(''); const q = useDeferredValue(search.trim());
+  // Searches once typing pauses (350 ms, like the Carriers tab), not once per letter.
+  const [search, setSearch] = useState(''); const [q, setQ] = useState('');
+  useEffect(() => { const timer = setTimeout(() => setQ(search.trim()), 350); return () => clearTimeout(timer); }, [search]);
   const carriers = useAssignableCarriers(q, q.length >= 2);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [carrierRate, setCarrierRate] = useState(''); const [customerRate, setCustomerRate] = useState('');
   const [notify, setNotify] = useState(true); const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState(false);
+  const [resolution, setResolution] = useState<ResolveBody | null>(null);
 
   const write = useStaffWrite<AssignInput>({
     run: (api, body) => api.write('POST', `/api/admin/orders/${encodeURIComponent(id)}/assign-carrier`, body),
     success: (_, input) => input.notify_carrier ? t('{0} is on this order now and has been asked to accept it.', [choice?.name ?? t('The carrier')]) : t('{0} is on this order now (no email sent).', [choice?.name ?? t('The carrier')]),
+  });
+  // Second step when fixing an exception (web: reassign, then resolve with reassigned_carrier and the new rate).
+  const resolveWrite = useStaffWrite<ResolveBody>({
+    run: (api, body) => api.write('PATCH', `/api/admin/exceptions/${encodeURIComponent(resolve)}/resolve`, body),
+    success: t('Exception resolved.'),
   });
 
   if (detail.isPending || me.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Assign carrier') }} /><CardSkeleton /></ScrollView>;
@@ -45,7 +54,10 @@ export default function AssignCarrier() {
 
   const changing = Boolean(order.carrier_id);
   const title = changing ? t('Change carrier') : t('Assign carrier');
-  const allowed = orderActions(order, me.data.permissions, detail.data!.exceptions).find(item => item.action === 'assign_carrier' || item.action === 'change_carrier');
+  const fixing = resolve ? detail.data!.exceptions.find(item => String(item.id) === resolve) : undefined;
+  // Fixing a carrier exception: the web assigns straight from the resolve dialog, whatever blocks the order buttons.
+  const allowed = fixing && (fixing.status === 'open' || resolution) ? { action: 'change_carrier' as const, blocked: false }
+    : orderActions(order, me.data.permissions, detail.data!.exceptions).find(item => item.action === 'assign_carrier' || item.action === 'change_carrier');
   const problem = assignProblem({ carrierId: choice?.id ?? null, carrierRate, customerRate });
   const margin = marginOf(parseRate(carrierRate), parseRate(customerRate));
   const options = match.data?.route_match?.route_options ?? [];
@@ -63,7 +75,13 @@ export default function AssignCarrier() {
       expected_status: order!.status, expected_carrier_id: order!.carrier_id,
     });
     setConfirming(false);
-    if (result !== undefined) setDone(true);
+    if (result === undefined) return;
+    setDone(true);
+    if (fixing) {
+      const body = resolveBody('reassigned_carrier', resolveNote || t('Carrier reassigned from route options.'), { carrierId: choice.id, carrierRate: parseRate(carrierRate)! });
+      setResolution(body);
+      await resolveWrite.submit(body);
+    }
   }
 
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
@@ -76,11 +94,18 @@ export default function AssignCarrier() {
         {order.carrier_name && <AppText tone="caption">{t('Carrier now: {0}', [order.carrier_name])}</AppText>}
       </Card>
 
+      {fixing && <Notice tone="info" title={t('Fixing: {0}', [exceptionTypeLabel(fixing.type)])}
+        message={t('After the carrier is assigned, the exception is resolved as "Carrier reassigned".')} />}
       {done ? <>
         <WriteOutcome write={write} onRefresh={() => void detail.refetch()} />
-        <Button title={t('Back to the order')} icon="arrow-back" onPress={() => router.back()} />
+        {resolution && (resolveWrite.pending ? <Notice tone="info" message={t('Resolving the exception...')} />
+          : resolveWrite.error ? <Notice error title={t('The carrier is assigned, but the exception is still open.')} message={resolveWrite.error}>
+            <Button compact variant="ghost" title={t('Resolve the exception again')} icon="refresh" onPress={() => void resolveWrite.submit(resolution)} />
+          </Notice>
+          : <WriteOutcome write={resolveWrite} onRefresh={() => void detail.refetch()} />)}
+        <Button title={t('Back to the order')} icon="arrow-back" onPress={() => resolve ? router.dismissTo({ pathname: '/(workspace)/board/[id]', params: { id } }) : router.back()} />
       </> : !allowed ? <Notice tone="warning" message={t('This order cannot take a carrier change in its current status. Go back and refresh the order.')} />
-        : allowed.blocked ? <Notice tone="warning" message={t('Resolve the blocking exceptions on the web admin before assigning a carrier.')} />
+        : allowed.blocked ? <Notice tone="warning" message={t('Resolve the blocking exceptions on the order before assigning a carrier.')} />
         : <>
           <SectionHeader title={t('Suggested for this lane')} />
           {match.isPending && match.fetchStatus !== 'idle' ? <CardSkeleton />
