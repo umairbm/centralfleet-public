@@ -19,7 +19,23 @@ const port = 3040;
 const realStatePath = resolve(mobile, '.local/realcopy.json');
 const realPort = 3041;
 const dumpFolder = resolve(mobile, '../../database-backup');
-const container = 'central-fleet-local-postgres-1';
+// The local web checkout (its .env names the local Docker database) and the Docker container behind port
+// 55432 differ between PCs: CF_WEB_DIR / CF_DOCKER_CONTAINER override, otherwise the known places are tried.
+const WEB_DIRS = [process.env.CF_WEB_DIR, 'E:/central-revamp/central_fleet_rewamp', 'D:/xamp/htdocs/Central-fleet-final'].filter(Boolean);
+function webEnvPath() {
+  const found = WEB_DIRS.map(dir => resolve(dir, '.env')).find(file => existsSync(file));
+  if (!found) throw new Error('Local web checkout .env not found. Set CF_WEB_DIR to the web checkout folder.');
+  return found;
+}
+let containerName;
+function dockerContainer() {
+  if (containerName) return containerName;
+  if (process.env.CF_DOCKER_CONTAINER) return (containerName = process.env.CF_DOCKER_CONTAINER);
+  const listed = spawnSync('docker', ['ps', '--format', '{{.Names}}|{{.Ports}}'], { encoding: 'utf8' });
+  const line = (listed.stdout || '').split(/\r?\n/).find(row => /:55432->5432\/tcp/.test(row));
+  if (!line) throw new Error('No running Docker container publishes port 55432. Start Docker Desktop, or set CF_DOCKER_CONTAINER.');
+  return (containerName = line.split('|')[0]);
+}
 const SYNTHETIC_DB = /^\/central_fleet_mobile_[a-f0-9]{12}$/;
 const REAL_DB = /^\/central_fleet_realcopy_[a-f0-9]{12}$/;
 // Heavy synthetic dataset for speed tests (scripts/heavy-seed.mjs), its own database and port.
@@ -80,7 +96,7 @@ function applyRealCopyMigrations(state) {
   const url = assertLocal(state.databaseUrl, REAL_DB);
   for (const name of REAL_COPY_MIGRATIONS) {
     const sql = readFileSync(resolve(backend, 'prisma/migrations', name, 'migration.sql'), 'utf8');
-    const result = spawnSync('docker', ['exec', '-i', container, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(url.username), '-d', url.pathname.slice(1)],
+    const result = spawnSync('docker', ['exec', '-i', dockerContainer(), 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(url.username), '-d', url.pathname.slice(1)],
       { input: sql, encoding: 'utf8' });
     if (result.status !== 0) throw new Error(`Local copy: migration ${name} failed:\n${result.stderr.slice(0, 1500)}`);
   }
@@ -99,7 +115,7 @@ async function init() {
   }
   if (!state) {
   // Read the known original LOCAL configuration, then verify before any database write.
-  const localEnv = resolve('D:/xamp/htdocs/Central-fleet-final/.env');
+  const localEnv = webEnvPath();
   const parsed = require('dotenv').parse(readFileSync(localEnv));
   const source = assertLocal(parsed.DATABASE_URL, false);
   if (source.pathname !== '/centralfleet') throw new Error('Unexpected source database; no changes made.');
@@ -170,7 +186,7 @@ async function accounts() {
 
 /** The local Docker connection the web checkout uses (its restored /centralfleet database). */
 function localSource() {
-  const parsed = require('dotenv').parse(readFileSync('D:/xamp/htdocs/Central-fleet-final/.env'));
+  const parsed = require('dotenv').parse(readFileSync(webEnvPath()));
   const url = assertLocal(parsed.DATABASE_URL, false);
   if (url.pathname !== '/centralfleet') throw new Error('Unexpected source database; no changes made.');
   return url;
@@ -242,7 +258,7 @@ async function realInit(fresh) {
   try {
     await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`);
     console.log(`Restoring ${dump.split(/[\\/]/).pop()} into local ${databaseName} (a few minutes)...`);
-    const psql = spawn('docker', ['exec', '-i', container, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(source.username), '-d', databaseName],
+    const psql = spawn('docker', ['exec', '-i', dockerContainer(), 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(source.username), '-d', databaseName],
       { stdio: ['pipe', 'ignore', 'pipe'] });
     let errors = ''; psql.stderr.on('data', data => { if (errors.length < 2000) errors += data; });
     const exited = new Promise(done => psql.on('close', done));

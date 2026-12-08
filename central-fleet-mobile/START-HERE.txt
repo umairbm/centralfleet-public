@@ -141,12 +141,12 @@ The existing Next.js backend already provides the API and uses Prisma to query i
 
   iPhone / Android -> HTTP(S) backend API -> Prisma -> Docker PostgreSQL
 
-Verified local source:
-  D:\xamp\htdocs\Central-fleet-final
+Verified local source (8 December 2026; CF_WEB_DIR overrides):
+  E:\central-revamp\central_fleet_rewamp (earlier PC: D:\xamp\htdocs\Central-fleet-final)
 Verified running local API origin:
   http://localhost:3000
 Verified Docker database:
-  central-fleet-local-postgres-1 / centralfleet / 127.0.0.1:55432
+  the container publishing 127.0.0.1:55432 (this PC: centralfleet-db) / centralfleet
 
 No database password belongs in the mobile project. Docker's database port stays
 bound to loopback. Do not expose PostgreSQL to phones or the internet.
@@ -195,7 +195,7 @@ OTHER EXISTING API FAMILIES
 
 SOURCE DOCUMENTS AND POSTMAN
 The original mobile DOCX and coverage CSV/JSON are in this app's parent folder.
-Backend docs are in D:\xamp\htdocs\Central-fleet-final\docs.
+Backend docs are in the web checkout's docs folder (E:\central-revamp\central_fleet_rewamp\docs).
 The carrier API contract and docs/postman/carrier-portal*.json are a useful start,
 but current route code takes precedence over outdated examples.
 docs/document-review.json records scanned documents and the current page/API

@@ -1,5 +1,5 @@
 diff --git a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
-index bcbd2484..4fed8dcd 100644
+index bcbd248..4fed8dc 100644
 --- a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
 +++ b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
 @@ -1,6 +1,7 @@
@@ -20,7 +20,7 @@ index bcbd2484..4fed8dcd 100644
  
      return NextResponse.json({ ok: true });
 diff --git a/src/app/api/admin/orders/[id]/messages/route.ts b/src/app/api/admin/orders/[id]/messages/route.ts
-index a4618ff3..95938835 100644
+index a4618ff..9593883 100644
 --- a/src/app/api/admin/orders/[id]/messages/route.ts
 +++ b/src/app/api/admin/orders/[id]/messages/route.ts
 @@ -1,7 +1,7 @@
@@ -71,7 +71,7 @@ index a4618ff3..95938835 100644
      const created = await tx.orderMessage.create({
 diff --git a/src/app/api/admin/orders/[id]/notes/route.ts b/src/app/api/admin/orders/[id]/notes/route.ts
 new file mode 100644
-index 00000000..f9cd4559
+index 0000000..f9cd455
 --- /dev/null
 +++ b/src/app/api/admin/orders/[id]/notes/route.ts
 @@ -0,0 +1,77 @@
@@ -153,7 +153,7 @@ index 00000000..f9cd4559
 +  return NextResponse.json({ ok: true, note: mapOrderNote(note) }, { status: 201 });
 +}
 diff --git a/src/app/api/admin/orders/[id]/request-update/route.ts b/src/app/api/admin/orders/[id]/request-update/route.ts
-index 829c5877..217c4023 100644
+index 829c587..217c402 100644
 --- a/src/app/api/admin/orders/[id]/request-update/route.ts
 +++ b/src/app/api/admin/orders/[id]/request-update/route.ts
 @@ -2,7 +2,7 @@ import { brandedEmailHtml } from '@/lib/email-brand';
@@ -192,7 +192,7 @@ index 829c5877..217c4023 100644
    const content = `Update requested on ${order.id} (${vehicle || 'vehicle'}): where is the vehicle and when will it be delivered?${
      extra ? ` ${extra}` : ''
 diff --git a/src/app/api/admin/orders/[id]/route.ts b/src/app/api/admin/orders/[id]/route.ts
-index 40fbfd54..6312d2c7 100644
+index b0f941c..670f881 100644
 --- a/src/app/api/admin/orders/[id]/route.ts
 +++ b/src/app/api/admin/orders/[id]/route.ts
 @@ -57,12 +57,14 @@ type UpdateOrderBody = {
@@ -211,7 +211,7 @@ index 40fbfd54..6312d2c7 100644
      const complianceTypes: ExceptionType[] = ["insurance_expired", "carrier_agreement_missing"];
  
      const [order, activityEvents, exceptions, notes, attachments, carriers, complianceExceptions, carrierPayments, invoices] = await Promise.all([
-@@ -125,27 +127,31 @@ export async function GET(_: Request, { params }: Params) {
+@@ -126,27 +128,31 @@ export async function GET(_: Request, { params }: Params) {
          where: { parentType: "order", parentId: id, status: { not: "replaced" } },
          orderBy: { uploadedAt: "desc" },
        }),
@@ -265,16 +265,10 @@ index 40fbfd54..6312d2c7 100644
          where: { orderId: id },
          orderBy: { createdAt: "desc" },
 diff --git a/src/app/api/admin/orders/[id]/status/route.ts b/src/app/api/admin/orders/[id]/status/route.ts
-index 2627b057..2c560660 100644
+index f741766..e99e8fa 100644
 --- a/src/app/api/admin/orders/[id]/status/route.ts
 +++ b/src/app/api/admin/orders/[id]/status/route.ts
-@@ -1,4 +1,4 @@
--import { ActivityEventType, OrderStatus } from "@prisma/client";
-+import { ActivityEventType, OrderStatus, Prisma } from "@prisma/client";
- import { NextResponse } from "next/server";
- 
- import { mapOrderListItem } from "@/lib/orders-api";
-@@ -22,8 +22,25 @@ type UpdateOrderStatusBody = {
+@@ -15,6 +15,11 @@ type UpdateOrderStatusBody = {
    include_customer_details?: boolean;
    customer_name?: string | null;
    customer_phone?: string | null;
@@ -285,81 +279,26 @@ index 2627b057..2c560660 100644
 +  expected_status?: string | null;
  };
  
-+function orderChangedResponse(current: OrderStatus) {
-+  return NextResponse.json(
-+    {
-+      ok: false,
-+      code: "ORDER_CHANGED",
-+      status: current,
-+      error: "This order was changed by someone else since you opened it. Refresh it and check before trying again.",
-+    },
-+    { status: 409 },
-+  );
-+}
-+
- function toActivityId() {
-   return `ACT-${Date.now()}`;
- }
-@@ -85,6 +102,9 @@ export async function PATCH(request: Request, { params }: Params) {
-     });
+ // The work itself lives in changeOrderStatus (shared with the Claude connector).
+@@ -35,9 +40,16 @@ export async function PATCH(request: Request, { params }: Params) {
+     includeCustomerDetails: body.include_customer_details,
+     customerName: body.customer_name,
+     customerPhone: body.customer_phone,
++    expectedStatus: body.expected_status,
+   });
+ 
+   if (!result.ok) {
++    if (result.code === 409) {
++      return NextResponse.json(
++        { ok: false, code: result.reason, status: result.currentStatus, error: result.error },
++        { status: 409 },
++      );
++    }
+     return NextResponse.json({ ok: false, error: result.error }, { status: result.code });
    }
  
-+  const expected = typeof body.expected_status === "string" && body.expected_status ? body.expected_status : null;
-+  if (expected && expected !== existing.status) return orderChangedResponse(existing.status);
-+
-   const now = new Date();
-   const shouldSyncFinance =
-     normalizedNextStatus === "dispatched" ||
-@@ -93,21 +113,32 @@ export async function PATCH(request: Request, { params }: Params) {
- 
-   // Avoid interactive $transaction here: row-lock waits count against Prisma's 5s
-   // transaction timeout on Azure and cause P2028 even for a simple status update.
--  const order = await prisma.order.update({
--    where: { id },
--    data: {
--      status: normalizedNextStatus,
--      actualPickupDate:
--        normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
--      actualDeliveryDate:
--        normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
--    },
--    include: {
--      organization: { select: { companyName: true } },
--      carrier: { select: { companyName: true } },
--      route: { select: { name: true } },
--    },
--  });
-+  // With expected_status the update only applies while the order still has the status that
-+  // was checked, so a concurrent change cannot be overwritten (P2025 -> 409).
-+  let order;
-+  try {
-+    order = await prisma.order.update({
-+      where: expected ? { id, status: existing.status } : { id },
-+      data: {
-+        status: normalizedNextStatus,
-+        actualPickupDate:
-+          normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
-+        actualDeliveryDate:
-+          normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
-+      },
-+      include: {
-+        organization: { select: { companyName: true } },
-+        carrier: { select: { companyName: true } },
-+        route: { select: { name: true } },
-+      },
-+    });
-+  } catch (error) {
-+    if (expected && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
-+      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } });
-+      return orderChangedResponse(current?.status ?? existing.status);
-+    }
-+    throw error;
-+  }
- 
-   const reason = body.reason?.trim() || null;
-   await auditDone({
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
-index 44a1d9ca..a8724608 100644
+index 44a1d9c..a872460 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
 +++ b/src/app/api/carriers/loads/[id]/eta/route.ts
 @@ -4,6 +4,7 @@ import { requireCarrierAuth } from "@/lib/carrier-auth";
@@ -433,7 +372,7 @@ index 44a1d9ca..a8724608 100644
      const { afterDeliveryPromiseRecorded } = await import('@/lib/carrier-grade-hooks');
      await afterDeliveryPromiseRecorded(gradeDeferred).catch((e) => console.error("[carriers/loads/eta] carrier grade recompute failed", e));
 diff --git a/src/app/api/carriers/loads/[id]/live-tracking/route.ts b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
-index c6e8018f..b237007b 100644
+index c6e8018..b237007 100644
 --- a/src/app/api/carriers/loads/[id]/live-tracking/route.ts
 +++ b/src/app/api/carriers/loads/[id]/live-tracking/route.ts
 @@ -17,6 +17,9 @@ function toActivityId() {
@@ -488,7 +427,7 @@ index c6e8018f..b237007b 100644
    const trackingTag = await prisma.trackingTag.findFirst({
      where: { orderId: id },
 diff --git a/src/app/api/carriers/loads/[id]/respond/route.ts b/src/app/api/carriers/loads/[id]/respond/route.ts
-index bc124404..98f56c30 100644
+index bc12440..98f56c3 100644
 --- a/src/app/api/carriers/loads/[id]/respond/route.ts
 +++ b/src/app/api/carriers/loads/[id]/respond/route.ts
 @@ -11,6 +11,8 @@ import { syncOrderFinanceWithPrisma } from "@/lib/finance-sync";
@@ -618,7 +557,7 @@ index bc124404..98f56c30 100644
    }
  }
 diff --git a/src/app/api/carriers/loads/[id]/status/route.ts b/src/app/api/carriers/loads/[id]/status/route.ts
-index 45b2b099..14d389b2 100644
+index 45b2b09..14d389b 100644
 --- a/src/app/api/carriers/loads/[id]/status/route.ts
 +++ b/src/app/api/carriers/loads/[id]/status/route.ts
 @@ -1,4 +1,5 @@
@@ -828,7 +767,7 @@ index 45b2b099..14d389b2 100644
    }
  }
 diff --git a/src/app/api/carriers/payments/route.ts b/src/app/api/carriers/payments/route.ts
-index be639841..0b01ce47 100644
+index be63984..0b01ce4 100644
 --- a/src/app/api/carriers/payments/route.ts
 +++ b/src/app/api/carriers/payments/route.ts
 @@ -1,31 +1,56 @@
@@ -906,7 +845,7 @@ index be639841..0b01ce47 100644
    });
  }
 diff --git a/src/app/api/carriers/profile/route.ts b/src/app/api/carriers/profile/route.ts
-index 8f23deb3..ad31937e 100644
+index 8f23deb..ad31937 100644
 --- a/src/app/api/carriers/profile/route.ts
 +++ b/src/app/api/carriers/profile/route.ts
 @@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
@@ -945,7 +884,7 @@ index 8f23deb3..ad31937e 100644
    }
  
 diff --git a/src/app/api/carriers/rate-requests/[id]/accept/route.ts b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
-index 9112d4f1..871d35d6 100644
+index 9112d4f..871d35d 100644
 --- a/src/app/api/carriers/rate-requests/[id]/accept/route.ts
 +++ b/src/app/api/carriers/rate-requests/[id]/accept/route.ts
 @@ -16,8 +16,9 @@ export async function POST(_: Request, context: Params) {
@@ -969,7 +908,7 @@ index 9112d4f1..871d35d6 100644
    return NextResponse.json({ ok: true });
  }
 diff --git a/src/app/api/carriers/rate-requests/[id]/decline/route.ts b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
-index 60277c5c..8d4d0fea 100644
+index 60277c5..8d4d0fe 100644
 --- a/src/app/api/carriers/rate-requests/[id]/decline/route.ts
 +++ b/src/app/api/carriers/rate-requests/[id]/decline/route.ts
 @@ -16,14 +16,16 @@ export async function POST(_: Request, context: Params) {
@@ -992,7 +931,7 @@ index 60277c5c..8d4d0fea 100644
    return NextResponse.json({ ok: true });
  }
 diff --git a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
-index 5f50ee56..13b6bbb9 100644
+index 5f50ee5..13b6bbb 100644
 --- a/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
 +++ b/src/app/api/carriers/rate-requests/[id]/submit-route-quote/route.ts
 @@ -126,6 +126,22 @@ export async function POST(request: Request, context: Params) {
@@ -1019,7 +958,7 @@ index 5f50ee56..13b6bbb9 100644
    const transitEstimate = etaAmount(transitInput);
    if (transitInput != null && String(transitInput).trim() && !transitEstimate) {
 diff --git a/src/app/api/dev/admins/[id]/set-password/route.ts b/src/app/api/dev/admins/[id]/set-password/route.ts
-index 0a3f10f1..b1d219f1 100644
+index 0a3f10f..b1d219f 100644
 --- a/src/app/api/dev/admins/[id]/set-password/route.ts
 +++ b/src/app/api/dev/admins/[id]/set-password/route.ts
 @@ -2,6 +2,7 @@ import { hashSync } from "bcryptjs";
@@ -1040,7 +979,7 @@ index 0a3f10f1..b1d219f1 100644
  
      await logDeveloperAccess({
 diff --git a/src/app/api/mobile/auth/login/route.ts b/src/app/api/mobile/auth/login/route.ts
-index 26e4d673..82686b3d 100644
+index 26e4d67..82686b3 100644
 --- a/src/app/api/mobile/auth/login/route.ts
 +++ b/src/app/api/mobile/auth/login/route.ts
 @@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
@@ -1084,7 +1023,7 @@ index 26e4d673..82686b3d 100644
      await prisma.contact.update({
        where: { id: auth.contactId },
 diff --git a/src/app/api/mobile/auth/logout/route.ts b/src/app/api/mobile/auth/logout/route.ts
-index 98abe62e..768177c6 100644
+index 98abe62..768177c 100644
 --- a/src/app/api/mobile/auth/logout/route.ts
 +++ b/src/app/api/mobile/auth/logout/route.ts
 @@ -16,8 +16,8 @@ export async function POST(request: Request) {
@@ -1099,7 +1038,7 @@ index 98abe62e..768177c6 100644
    }
  
 diff --git a/src/app/api/mobile/auth/refresh/route.ts b/src/app/api/mobile/auth/refresh/route.ts
-index 7cbc555d..7e5cf4b4 100644
+index 7cbc555..7e5cf4b 100644
 --- a/src/app/api/mobile/auth/refresh/route.ts
 +++ b/src/app/api/mobile/auth/refresh/route.ts
 @@ -1,6 +1,6 @@
@@ -1157,7 +1096,7 @@ index 7cbc555d..7e5cf4b4 100644
      ok: true,
 diff --git a/src/app/api/mobile/auth/switch-organization/route.ts b/src/app/api/mobile/auth/switch-organization/route.ts
 new file mode 100644
-index 00000000..0f792da3
+index 0000000..0f792da
 --- /dev/null
 +++ b/src/app/api/mobile/auth/switch-organization/route.ts
 @@ -0,0 +1,80 @@
@@ -1243,7 +1182,7 @@ index 00000000..0f792da3
 +}
 diff --git a/src/app/api/mobile/dev/environment/route.ts b/src/app/api/mobile/dev/environment/route.ts
 new file mode 100644
-index 00000000..a0ca7d87
+index 0000000..a0ca7d8
 --- /dev/null
 +++ b/src/app/api/mobile/dev/environment/route.ts
 @@ -0,0 +1,16 @@
@@ -1265,7 +1204,7 @@ index 00000000..a0ca7d87
 +}
 diff --git a/src/app/api/mobile/v1/customer/home/route.ts b/src/app/api/mobile/v1/customer/home/route.ts
 new file mode 100644
-index 00000000..d5c6592d
+index 0000000..d5c6592
 --- /dev/null
 +++ b/src/app/api/mobile/v1/customer/home/route.ts
 @@ -0,0 +1,54 @@
@@ -1325,7 +1264,7 @@ index 00000000..d5c6592d
 +}
 diff --git a/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts b/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts
 new file mode 100644
-index 00000000..4df95759
+index 0000000..4df9575
 --- /dev/null
 +++ b/src/app/api/mobile/v1/loads/[id]/completions/[operationId]/route.ts
 @@ -0,0 +1,16 @@
@@ -1347,7 +1286,7 @@ index 00000000..4df95759
 +}
 diff --git a/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts b/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts
 new file mode 100644
-index 00000000..93798d5c
+index 0000000..93798d5
 --- /dev/null
 +++ b/src/app/api/mobile/v1/loads/[id]/evidence/[photoId]/route.ts
 @@ -0,0 +1,17 @@
@@ -1370,7 +1309,7 @@ index 00000000..93798d5c
 +}
 diff --git a/src/app/api/mobile/v1/loads/[id]/evidence/route.ts b/src/app/api/mobile/v1/loads/[id]/evidence/route.ts
 new file mode 100644
-index 00000000..64bca4ae
+index 0000000..64bca4a
 --- /dev/null
 +++ b/src/app/api/mobile/v1/loads/[id]/evidence/route.ts
 @@ -0,0 +1,59 @@
@@ -1435,7 +1374,7 @@ index 00000000..64bca4ae
 +}
 diff --git a/src/app/api/mobile/v1/loads/[id]/status/route.ts b/src/app/api/mobile/v1/loads/[id]/status/route.ts
 new file mode 100644
-index 00000000..4c081d0e
+index 0000000..4c081d0
 --- /dev/null
 +++ b/src/app/api/mobile/v1/loads/[id]/status/route.ts
 @@ -0,0 +1,15 @@
@@ -1456,7 +1395,7 @@ index 00000000..4c081d0e
 +}
 diff --git a/src/app/api/mobile/v1/loads/route.ts b/src/app/api/mobile/v1/loads/route.ts
 new file mode 100644
-index 00000000..528e67f5
+index 0000000..528e67f
 --- /dev/null
 +++ b/src/app/api/mobile/v1/loads/route.ts
 @@ -0,0 +1,25 @@
@@ -1487,7 +1426,7 @@ index 00000000..528e67f5
 +}
 diff --git a/src/app/api/mobile/v1/map/route.ts b/src/app/api/mobile/v1/map/route.ts
 new file mode 100644
-index 00000000..4c864341
+index 0000000..4c86434
 --- /dev/null
 +++ b/src/app/api/mobile/v1/map/route.ts
 @@ -0,0 +1,30 @@
@@ -1523,7 +1462,7 @@ index 00000000..4c864341
 +}
 diff --git a/src/app/api/mobile/v1/me/route.ts b/src/app/api/mobile/v1/me/route.ts
 new file mode 100644
-index 00000000..c4debf2d
+index 0000000..c4debf2
 --- /dev/null
 +++ b/src/app/api/mobile/v1/me/route.ts
 @@ -0,0 +1,17 @@
@@ -1546,7 +1485,7 @@ index 00000000..c4debf2d
 +}
 diff --git a/src/app/api/mobile/v1/staff/route.ts b/src/app/api/mobile/v1/staff/route.ts
 new file mode 100644
-index 00000000..8cf5ca50
+index 0000000..8cf5ca5
 --- /dev/null
 +++ b/src/app/api/mobile/v1/staff/route.ts
 @@ -0,0 +1,26 @@
@@ -1577,7 +1516,7 @@ index 00000000..8cf5ca50
 +  });
 +}
 diff --git a/src/app/api/portal/estimator/rates/route.ts b/src/app/api/portal/estimator/rates/route.ts
-index d0f0bf55..dd281553 100644
+index d0f0bf5..dd28155 100644
 --- a/src/app/api/portal/estimator/rates/route.ts
 +++ b/src/app/api/portal/estimator/rates/route.ts
 @@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
@@ -1616,7 +1555,7 @@ index d0f0bf55..dd281553 100644
      return NextResponse.json({
        ok: true,
 diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
-index dc1c1545..df5d2a36 100644
+index dc1c154..d0729e2 100644
 --- a/src/app/api/portal/invoices/route.ts
 +++ b/src/app/api/portal/invoices/route.ts
 @@ -20,6 +20,8 @@ export async function GET(request: Request) {
@@ -1632,12 +1571,12 @@ index dc1c1545..df5d2a36 100644
        },
      },
      orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
-+    ...(limit ? { take: limit } : {}),
++    take: limit,
    });
  
    return NextResponse.json({
 diff --git a/src/app/api/portal/me/route.ts b/src/app/api/portal/me/route.ts
-index 3b4caf15..f9741a30 100644
+index 3b4caf1..f9741a3 100644
 --- a/src/app/api/portal/me/route.ts
 +++ b/src/app/api/portal/me/route.ts
 @@ -8,6 +8,7 @@ import { mapPortalCustomer } from '@/lib/portal-mappers';
@@ -1677,7 +1616,7 @@ index 3b4caf15..f9741a30 100644
      return NextResponse.json({ ok: true });
    } catch (error) {
 diff --git a/src/app/api/portal/quote-preview/route.ts b/src/app/api/portal/quote-preview/route.ts
-index 42860b9c..7834ff1f 100644
+index 42860b9..7834ff1 100644
 --- a/src/app/api/portal/quote-preview/route.ts
 +++ b/src/app/api/portal/quote-preview/route.ts
 @@ -1,9 +1,9 @@
@@ -1716,7 +1655,7 @@ index 42860b9c..7834ff1f 100644
    for (const route of matchedLaneRoutes) {
      const selectedOption = pickCarrierOptionForVehicleType(route.routeCarrierOptions, vehicleType);
 diff --git a/src/app/api/portal/quotes/route.ts b/src/app/api/portal/quotes/route.ts
-index 0b76f05d..6c2d1b88 100644
+index 0b76f05..bded447 100644
 --- a/src/app/api/portal/quotes/route.ts
 +++ b/src/app/api/portal/quotes/route.ts
 @@ -23,6 +23,8 @@ export async function GET(request: Request) {
@@ -1732,13 +1671,13 @@ index 0b76f05d..6c2d1b88 100644
      where,
      include: { quoteVehicles: true },
      orderBy: { createdAt: 'desc' },
-+    ...(limit ? { take: limit } : {}),
++    take: limit,
    });
  
    const mapped = quotes.map((quote) => ({
 diff --git a/src/lib/admin-actor.ts b/src/lib/admin-actor.ts
 new file mode 100644
-index 00000000..49f12817
+index 0000000..49f1281
 --- /dev/null
 +++ b/src/lib/admin-actor.ts
 @@ -0,0 +1,12 @@
@@ -1755,7 +1694,7 @@ index 00000000..49f12817
 +  return user?.name?.trim() || "Central Fleet";
 +}
 diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
-index f9a7b4c7..c76f38f2 100644
+index f9a7b4c..c76f38f 100644
 --- a/src/lib/admin-auth.ts
 +++ b/src/lib/admin-auth.ts
 @@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
@@ -1811,7 +1750,7 @@ index f9a7b4c7..c76f38f2 100644
  
  /**
 diff --git a/src/lib/admin-order-assign-carrier.ts b/src/lib/admin-order-assign-carrier.ts
-index b4392eaa..ced6d01c 100644
+index b4392ea..ced6d01 100644
 --- a/src/lib/admin-order-assign-carrier.ts
 +++ b/src/lib/admin-order-assign-carrier.ts
 @@ -17,8 +17,23 @@ export type AssignCarrierBody = {
@@ -1885,7 +1824,7 @@ index b4392eaa..ced6d01c 100644
    await syncZohoInvoiceForOrder(id);
    // A new carrier: the previous carrier's Zoho PO is cancelled now (their app
 diff --git a/src/lib/carrier-auth.ts b/src/lib/carrier-auth.ts
-index 76b3a6ed..61015ce1 100644
+index 76b3a6e..61015ce 100644
 --- a/src/lib/carrier-auth.ts
 +++ b/src/lib/carrier-auth.ts
 @@ -26,8 +26,9 @@ async function assertDeveloperSessionAllowed(session: {
@@ -1916,7 +1855,7 @@ index 76b3a6ed..61015ce1 100644
  
 diff --git a/src/lib/carrier-load-write.test.ts b/src/lib/carrier-load-write.test.ts
 new file mode 100644
-index 00000000..b08dc059
+index 0000000..b08dc05
 --- /dev/null
 +++ b/src/lib/carrier-load-write.test.ts
 @@ -0,0 +1,8 @@
@@ -1930,7 +1869,7 @@ index 00000000..b08dc059
 +});
 diff --git a/src/lib/carrier-load-write.ts b/src/lib/carrier-load-write.ts
 new file mode 100644
-index 00000000..e3decbf1
+index 0000000..e3decbf
 --- /dev/null
 +++ b/src/lib/carrier-load-write.ts
 @@ -0,0 +1,19 @@
@@ -1955,7 +1894,7 @@ index 00000000..e3decbf1
 +}
 diff --git a/src/lib/mobile-completion.ts b/src/lib/mobile-completion.ts
 new file mode 100644
-index 00000000..13c8c06d
+index 0000000..13c8c06
 --- /dev/null
 +++ b/src/lib/mobile-completion.ts
 @@ -0,0 +1,47 @@
@@ -2008,7 +1947,7 @@ index 00000000..13c8c06d
 +}
 diff --git a/src/lib/mobile-evidence.test.ts b/src/lib/mobile-evidence.test.ts
 new file mode 100644
-index 00000000..996126fc
+index 0000000..996126f
 --- /dev/null
 +++ b/src/lib/mobile-evidence.test.ts
 @@ -0,0 +1,51 @@
@@ -2065,7 +2004,7 @@ index 00000000..996126fc
 +});
 diff --git a/src/lib/mobile-evidence.ts b/src/lib/mobile-evidence.ts
 new file mode 100644
-index 00000000..64b9740f
+index 0000000..64b9740
 --- /dev/null
 +++ b/src/lib/mobile-evidence.ts
 @@ -0,0 +1,98 @@
@@ -2169,7 +2108,7 @@ index 00000000..64b9740f
 +}
 diff --git a/src/lib/mobile-load-list.test.ts b/src/lib/mobile-load-list.test.ts
 new file mode 100644
-index 00000000..167048a6
+index 0000000..167048a
 --- /dev/null
 +++ b/src/lib/mobile-load-list.test.ts
 @@ -0,0 +1,19 @@
@@ -2194,7 +2133,7 @@ index 00000000..167048a6
 +});
 diff --git a/src/lib/mobile-load-list.ts b/src/lib/mobile-load-list.ts
 new file mode 100644
-index 00000000..07caf7b9
+index 0000000..07caf7b
 --- /dev/null
 +++ b/src/lib/mobile-load-list.ts
 @@ -0,0 +1,29 @@
@@ -2228,7 +2167,7 @@ index 00000000..07caf7b9
 +}
 +export function mobileLoadCursor(id: string) { return Buffer.from(JSON.stringify({ id })).toString('base64url'); }
 diff --git a/src/lib/mobile-refresh-token-store.ts b/src/lib/mobile-refresh-token-store.ts
-index 4d66f31b..ab7500d1 100644
+index 4d66f31..ab7500d 100644
 --- a/src/lib/mobile-refresh-token-store.ts
 +++ b/src/lib/mobile-refresh-token-store.ts
 @@ -19,6 +19,8 @@ function createStoreId() {
@@ -2302,9 +2241,103 @@ index 4d66f31b..ab7500d1 100644
  export async function revokeRefreshToken(refreshToken: string) {
    const tokenHash = hashRefreshToken(refreshToken);
    await prisma.mobileRefreshToken.updateMany({
+diff --git a/src/lib/order-status-change.ts b/src/lib/order-status-change.ts
+index feb0556..7ff6e57 100644
+--- a/src/lib/order-status-change.ts
++++ b/src/lib/order-status-change.ts
+@@ -1,4 +1,4 @@
+-import { ActivityEventType, OrderStatus } from "@prisma/client";
++import { ActivityEventType, OrderStatus, Prisma } from "@prisma/client";
+ 
+ import { canTransitionOrderStatus } from "@/lib/order-status-transitions";
+ import { prisma } from "@/lib/prisma";
+@@ -32,6 +32,11 @@ export type ChangeOrderStatusInput = {
+   customerPhone?: string | null;
+   /** Shown in the audit summary, e.g. "via Claude". */
+   via?: string | null;
++  /**
++   * Optional (mobile app): the status the person saw. When the order has moved on since,
++   * nothing is changed and the result is 409 ORDER_CHANGED. The web and connector do not send it.
++   */
++  expectedStatus?: string | null;
+ };
+ 
+ const ORDER_INCLUDE = {
+@@ -48,6 +53,7 @@ function loadOrder(id: string) {
+ 
+ export type ChangeOrderStatusResult =
+   | { ok: false; code: 400 | 404; error: string }
++  | { ok: false; code: 409; reason: "ORDER_CHANGED"; currentStatus: OrderStatus; error: string }
+   | {
+       ok: true;
+       unchanged: boolean;
+@@ -58,6 +64,13 @@ export type ChangeOrderStatusResult =
+       financeSynced: boolean;
+     };
+ 
++const ORDER_CHANGED_ERROR =
++  "This order was changed by someone else since you opened it. Refresh it and check before trying again.";
++
++function orderChanged(currentStatus: OrderStatus) {
++  return { ok: false as const, code: 409 as const, reason: "ORDER_CHANGED" as const, currentStatus, error: ORDER_CHANGED_ERROR };
++}
++
+ function toActivityId() {
+   return `ACT-${Date.now()}`;
+ }
+@@ -99,6 +112,9 @@ export async function changeOrderStatus(input: ChangeOrderStatusInput): Promise<
+     };
+   }
+ 
++  const expected = typeof input.expectedStatus === "string" && input.expectedStatus ? input.expectedStatus : null;
++  if (expected && expected !== existing.status) return orderChanged(existing.status);
++
+   const now = new Date();
+   const shouldSyncFinance =
+     normalizedNextStatus === "dispatched" ||
+@@ -107,17 +123,28 @@ export async function changeOrderStatus(input: ChangeOrderStatusInput): Promise<
+ 
+   // Avoid interactive $transaction here: row-lock waits count against Prisma's 5s
+   // transaction timeout on Azure and cause P2028 even for a simple status update.
+-  const order = await prisma.order.update({
+-    where: { id },
+-    data: {
+-      status: normalizedNextStatus,
+-      actualPickupDate:
+-        normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
+-      actualDeliveryDate:
+-        normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
+-    },
+-    include: ORDER_INCLUDE,
+-  });
++  // With expectedStatus the update only applies while the order still has the status that
++  // was checked, so a concurrent change cannot be overwritten (P2025 -> 409).
++  let order: OrderWithNames;
++  try {
++    order = await prisma.order.update({
++      where: expected ? { id, status: existing.status } : { id },
++      data: {
++        status: normalizedNextStatus,
++        actualPickupDate:
++          normalizedNextStatus === "in_transit" ? existing.actualPickupDate ?? torontoTodayAsDateColumn(now) : undefined,
++        actualDeliveryDate:
++          normalizedNextStatus === "delivered" ? existing.actualDeliveryDate ?? torontoTodayAsDateColumn(now) : undefined,
++      },
++      include: ORDER_INCLUDE,
++    });
++  } catch (error) {
++    if (expected && error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
++      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } });
++      return orderChanged(current?.status ?? existing.status);
++    }
++    throw error;
++  }
+ 
+   const reason = input.reason?.trim() || null;
+   const via = input.via?.trim() ? ` ${input.via.trim()}` : "";
 diff --git a/src/lib/portal-lane-routes.ts b/src/lib/portal-lane-routes.ts
 new file mode 100644
-index 00000000..7fa01ec2
+index 0000000..7fa01ec
 --- /dev/null
 +++ b/src/lib/portal-lane-routes.ts
 @@ -0,0 +1,39 @@
@@ -2348,7 +2381,7 @@ index 00000000..7fa01ec2
 +  });
 +}
 diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
-index c88987d5..1f4e3842 100644
+index c88987d..1f4e384 100644
 --- a/src/lib/upload-storage.ts
 +++ b/src/lib/upload-storage.ts
 @@ -44,6 +44,11 @@ export async function readPublicUpload(fileUrl: string): Promise<{
@@ -2364,7 +2397,7 @@ index c88987d5..1f4e3842 100644
      const bytes = await readPrivateCarrierPdf(fileUrl);
      if (!bytes) return null;
 diff --git a/src/middleware.ts b/src/middleware.ts
-index a1e7e7d7..02ecea28 100644
+index a1e7e7d..02ecea2 100644
 --- a/src/middleware.ts
 +++ b/src/middleware.ts
 @@ -47,7 +47,7 @@ function hasBearerAuthorization(request: NextRequest) {

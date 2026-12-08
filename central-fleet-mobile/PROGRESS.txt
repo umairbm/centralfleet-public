@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 8 December 2026 (Asia/Karachi), phase 5 staff writes; French app language
+Updated: 8 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp 8d43f4d4 (see end)
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -1113,3 +1113,61 @@ test:staff:browser 11/11, test:customer:browser 8/8, test:browser:local passed
 walkthrough of the demo (login, carrier, customer, staff screens) found no
 untranslated text on screen. Not checked by a native French speaker yet; not
 tested on a physical device.
+
+WEB SYNC TO central_fleet_rewamp 8d43f4d4 - 8 DECEMBER 2026 (NEW PC)
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+Review of this log: phases 2-4 have no code items left; phase 5 (staff) still
+has code items (below); phase 6 needs an EAS account and the owner's phones.
+- New web checkout: E:\central-revamp\central_fleet_rewamp, branch main, HEAD
+  8d43f4d4 (origin ishwarkumar09/central_fleet_rewamp). It contains e2d8c1f3; 25
+  new commits. Its .env DATABASE_URL points to local Docker 55432/centralfleet
+  (only the host was checked; no value printed). D:\xamp\... does not exist on
+  this PC, and the old backend worktree / .local state were not here.
+- Web changes reviewed for the app:
+  * Order status logic moved to src/lib/order-status-change.ts (shared with a new
+    Claude connector). This was the one patch conflict; ported (see below).
+  * Uploads: no File global on older Node (new getFormDataUploadFile). The mobile
+    evidence upload never used instanceof File; nothing to port.
+  * VIN decode keeps the series in the model ("Silverado 1500"); admin order
+    detail adds route.is_common. Display only; no app change needed.
+  * Not mobile: expenses rebuild (3 expense migrations), call desk script,
+    release-form reading with AI (admin), common-route ordering, OAuth consent.
+Backend (isolated worktree recreated at ../central-fleet-backend-mobile, branch
+mobile/native-development from 8d43f4d4; npm ci; prisma generate, no DB contact):
+- Patch applied with 3-way merge; only admin status route conflicted. The
+  expected_status guard now lives in changeOrderStatus (expectedStatus option,
+  409 ORDER_CHANGED with current status, conditional update). Web and connector
+  do not send it, so they behave as before.
+- portal quotes/invoices: take: limit directly (same behaviour).
+- Patch regenerated: 51 files, git apply --check OK on the web checkout (check
+  only; nothing applied there; web checkout still clean).
+- Full backend typecheck: 172 diagnostics, identical with the web's original
+  versions of the touched files (15 of them in portal quotes/invoices and
+  upload-storage, all pre-existing). The patch adds none.
+App/scripts:
+- scripts/local-backend.mjs finds the web .env via CF_WEB_DIR, then
+  E:\central-revamp\central_fleet_rewamp, then the old D:\xamp path; the Docker
+  container is the one publishing 55432 (here centralfleet-db) or
+  CF_DOCKER_CONTAINER. START-HERE.txt updated.
+- test-local-staff-browser.mjs: the order card is now looked up inside the
+  board list (the Today screen stays mounted behind it and its "Needs a carrier"
+  card was clicked instead).
+Local data: new synthetic database central_fleet_mobile_<hex> on local Docker
+55432 (backend:init; prisma db push to that database only). No real copy or
+heavy database on this PC yet. SMTP is not set on the test server, so test
+emails are logged as "not sent" (nothing leaves the PC).
+Validation actually run (synthetic database, 127.0.0.1:3040, Expo web 8084):
+typecheck, lint, unit 88/88; test:backend 18/18, test:staff:local 18/18 (stale
+status 409 and simultaneous change), test:carrier:local 14/14,
+test:customer:local 25/25, test:evidence:local 11/11; browser: test:staff:browser
+11/11, test:customer:browser 8/8, test:browser:local 5/5,
+test:evidence:browser 4/4, test:demo:browser 20/20 (CF_DEMO_URL=localhost:8084).
+The first staff browser runs timed out while the dev server compiled routes for
+the first time on this PC (one carrier search took 15 s); passed once warm.
+Not done: bundle exports, Expo doctor, real-copy/heavy databases on this PC.
+Still pending (code, phase 5 staff): report/resolve exceptions, accept on behalf
+of a carrier, prices/addresses/VIN, documents, invoices/POs, quotes/inquiries
+pricing, finance and the web's new expenses screen. Phase 6 (development build,
+device checks) still needs an EAS account and the owner's phones.
+Scope: no live requests or writes; writes only to the new local synthetic
+database and local test files.
