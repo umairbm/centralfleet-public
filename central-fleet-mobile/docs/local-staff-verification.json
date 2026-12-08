@@ -19,6 +19,9 @@
     "Customer reply from the phone is saved under the dispatcher’s name and appears in the conversation",
     "Dates and carrier notes: a past date refused; the new delivery date (reschedule) and the delivery note saved",
     "Cancel with a reason, then reopen: back to Unassigned",
-    "Without \"Manage orders\" (accounting role) every change is refused (403) and nothing is written; reading still works"
+    "Report a problem: unknown type/severity refused (400, nothing saved); saved under the dispatcher’s name; order on hold; listed on the order",
+    "Resolve: a required note is enforced; two people resolving at once -> exactly one applies, the other 409; order stays on hold",
+    "Carrier no-show fixed from the phone: negative rate refused; new carrier assigned on the held order, then the exception resolved as reassigned",
+    "Without \"Manage orders\" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works"
   ]
 }

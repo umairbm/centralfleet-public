@@ -53,9 +53,9 @@ try {
   await page.locator('[role="button"][aria-label$="In transit. Show orders"]').click();
   await page.waitForSelector('[data-testid="board-list"]'); await page.waitForNetworkIdle();
   assert.ok(await page.$('[data-testid="board-list"] [role="tab"][aria-selected="true"]'));
-  await page.waitForSelector('[role="button"][aria-label^="Open order MOB-"]');
+  await page.waitForSelector('[data-testid="board-list"] [role="button"][aria-label^="Open order MOB-"]');
   await shot('board');
-  await page.locator('[role="button"][aria-label^="Open order MOB-"]').click();
+  await page.locator('[data-testid="board-list"] [role="button"][aria-label^="Open order MOB-"]').click();
   await text('CUSTOMER'); await text('PICKUP'); await text('DELIVERY'); await page.waitForNetworkIdle();
   await shot('order');
   pass('A board tile opens that column; an order opens with customer, carrier, both stops');

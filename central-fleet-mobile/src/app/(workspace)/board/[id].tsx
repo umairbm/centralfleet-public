@@ -6,13 +6,15 @@ import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
 import { useStaffMe, useStaffOrder } from '../../../features/staff/queries';
 import { AddNote, OrderActions, RequestUpdate } from '../../../features/staff/order-actions';
+import { ExceptionsSection } from '../../../features/staff/exceptions';
 import { moneyCad } from '../../../api/customer';
-import { can, isClosed, MANAGE, staffStatusLabel, staffStatusTone, telHref, words, type Party, type StaffOrder } from '../../../api/staff';
+import { can, exceptionTypeLabel, isClosed, MANAGE, staffStatusLabel, staffStatusTone, telHref, words, type Party, type StaffOrder } from '../../../api/staff';
 import { formatDateTime, formatDay, place, timeAgo, vehicleTitle } from '../../../lib/format';
 
 import { t, tn } from '../../../i18n';
 /**
  * One order for staff: status, both parties with one-tap call/email, both stops, money, exceptions, notes and activity.
+ * Exceptions can be reported and resolved here (web playbooks).
  * With orders.manage: the web's status buttons, assign/change carrier, request update, dates and carrier notes,
  * customer messages and internal notes. The server re-checks every change.
  */
@@ -36,7 +38,7 @@ export default function StaffOrderDetail() {
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={() => void detail.refetch()} tintColor={colors.brand} />}>
     <Stack.Screen options={{ title: order.id }} />
     {openExceptions.length > 0 && <Notice tone="warning" title={tn(openExceptions.length, '{0} open exception', '{0} open exceptions')}
-      message={openExceptions.map(item => `${words(item.type)}${item.description ? ': ' + item.description : ''}`).join('\n')} />}
+      message={openExceptions.map(item => `${exceptionTypeLabel(item.type)}${item.description ? ': ' + item.description : ''}`).join('\n')} />}
 
     <Card style={{ gap: 10 }}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label" selectable>{order.id}</AppText><Pill label={staffStatusLabel(order)} tone={staffStatusTone(order.status)} /></View>
@@ -48,6 +50,7 @@ export default function StaffOrderDetail() {
 
     <PartyCard title={t('Customer')} party={customer} empty={t('No customer on this order')} onOpen={open} />
     {me.data && <OrderActions detail={detail.data} permissions={me.data.permissions} onRefresh={refresh} />}
+    {me.data && <ExceptionsSection detail={detail.data} permissions={me.data.permissions} />}
 
     <PartyCard title={t('Carrier')} party={carrier} empty={t('No carrier assigned yet')} onOpen={open}
       extra={carrier ? <>
@@ -95,7 +98,7 @@ export default function StaffOrderDetail() {
       {activity.length > 10 && <AppText tone="caption">{t('{0} older events are on the web admin.', [activity.length - 10])}</AppText>}</Card></>}
 
     {error && <Notice error message={error} />}
-    <AppText tone="caption" style={{ textAlign: 'center' }}>{manage ? t('Prices, addresses, documents and exceptions are changed on the web admin.') : t('You can view this order. Changes need the "Manage orders" permission.')}</AppText>
+    <AppText tone="caption" style={{ textAlign: 'center' }}>{manage ? t('Prices, addresses and documents are changed on the web admin.') : t('You can view this order. Changes need the "Manage orders" permission.')}</AppText>
   </ScrollView>;
 }
 

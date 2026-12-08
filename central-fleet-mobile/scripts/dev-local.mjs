@@ -67,7 +67,7 @@ if (!(webPort === 8081 || webPort === 8084)) fail('Use port 8081 (default) or 80
 if (phone && !ip) fail('No Wi-Fi/LAN address found. Connect this PC to the same Wi-Fi as the phone, or pass --ip <address>.');
 
 step('Checking the local Docker database (port 55432)');
-if (!(await portOpen(55432))) fail('Docker database is not running. Start Docker Desktop (container central-fleet-local-postgres-1), then run this again.');
+if (!(await portOpen(55432))) fail('Docker database is not running. Start Docker Desktop (the container that publishes port 55432), then run this again.');
 
 if (heavy) {
   step('Preparing the local heavy test database (filled the first time, about 2 minutes)');

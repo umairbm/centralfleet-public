@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 8 December 2026 (Asia/Karachi), phase 5 staff writes; French app language
+Updated: 8 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp 8d43f4d4 (see end)
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -15,8 +15,9 @@ Code status by account type (local isolated backend; no physical-device testing)
   device checks; card checkout and statement not run end to end locally.
 - Staff: phase 1 (read-only board, order detail, carriers) and, 8 December,
   phase 5 staff writes: assign/change carrier, status buttons, reopen, dates
-  and carrier notes, request update, internal notes, customer replies.
-  Remaining: accept on behalf of carrier, exceptions, prices/addresses,
+  and carrier notes, request update, internal notes, customer replies, and
+  report/resolve exceptions (done 8 December, see EXCEPTIONS below).
+  Remaining: accept on behalf of carrier, prices/addresses,
   quotes/inquiries pricing, finance screens, device checks.
 - Local copy of the real database for sign-in testing: start-real.cmd (see
   REAL DATA COPY below). Only carriers whose company is active can open the app.
@@ -152,7 +153,8 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
    change/cancel, invoices + PDF and server-authorized dealership switching.
    Remaining: card payments, statement PDF, saved-address management.
 8. DONE locally (4 and 8 December): staff bearer permissions/audit, read-only
-   board and staff order changes. Expenses and finance screens not started.
+   board, staff order changes and exceptions (report/resolve). Expenses and
+   finance screens not started.
 9. Push/deep links, accessibility, French localization and release profiling.
 10. Physical iPhone/Android testing, signing/build accounts, store assets,
     installable development builds and staged store release.
@@ -1114,47 +1116,118 @@ walkthrough of the demo (login, carrier, customer, staff screens) found no
 untranslated text on screen. Not checked by a native French speaker yet; not
 tested on a physical device.
 
-2026-12-08 README run instructions rewritten (mobile-app-plan/README.md "How to run the app")
-- Step-by-step: start Docker Desktop and wait for "Engine running", close old
-  Expo windows, exact cd + command for PowerShell and cmd, expected output,
-  and a table of the stop messages with what to do.
-- Cause of "nothing works" reports: Docker Desktop closed (database on 55432
-  down) and an old plain `expo start` holding port 8081.
-Validation: with Docker started, `node scripts/dev-local.mjs --port 8084`
-reached "Waiting on http://localhost:8084"; app returned 200, local test
-server 401 unauthenticated, carrier test login on 127.0.0.1:3040 succeeded.
-Local test database only.
+WEB SYNC TO central_fleet_rewamp 8d43f4d4 - 8 DECEMBER 2026 (NEW PC)
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+Review of this log: phases 2-4 have no code items left; phase 5 (staff) still
+has code items (below); phase 6 needs an EAS account and the owner's phones.
+- New web checkout: E:\central-revamp\central_fleet_rewamp, branch main, HEAD
+  8d43f4d4 (origin ishwarkumar09/central_fleet_rewamp). It contains e2d8c1f3; 25
+  new commits. Its .env DATABASE_URL points to local Docker 55432/centralfleet
+  (only the host was checked; no value printed). D:\xamp\... does not exist on
+  this PC, and the old backend worktree / .local state were not here.
+- Web changes reviewed for the app:
+  * Order status logic moved to src/lib/order-status-change.ts (shared with a new
+    Claude connector). This was the one patch conflict; ported (see below).
+  * Uploads: no File global on older Node (new getFormDataUploadFile). The mobile
+    evidence upload never used instanceof File; nothing to port.
+  * VIN decode keeps the series in the model ("Silverado 1500"); admin order
+    detail adds route.is_common. Display only; no app change needed.
+  * Not mobile: expenses rebuild (3 expense migrations), call desk script,
+    release-form reading with AI (admin), common-route ordering, OAuth consent.
+Backend (isolated worktree recreated at ../central-fleet-backend-mobile, branch
+mobile/native-development from 8d43f4d4; npm ci; prisma generate, no DB contact):
+- Patch applied with 3-way merge; only admin status route conflicted. The
+  expected_status guard now lives in changeOrderStatus (expectedStatus option,
+  409 ORDER_CHANGED with current status, conditional update). Web and connector
+  do not send it, so they behave as before.
+- portal quotes/invoices: take: limit directly (same behaviour).
+- Patch regenerated: 51 files, git apply --check OK on the web checkout (check
+  only; nothing applied there; web checkout still clean).
+- Full backend typecheck: 172 diagnostics, identical with the web's original
+  versions of the touched files (15 of them in portal quotes/invoices and
+  upload-storage, all pre-existing). The patch adds none.
+App/scripts:
+- scripts/local-backend.mjs finds the web .env via CF_WEB_DIR, then
+  E:\central-revamp\central_fleet_rewamp, then the old D:\xamp path; the Docker
+  container is the one publishing 55432 (here centralfleet-db) or
+  CF_DOCKER_CONTAINER. START-HERE.txt updated.
+- test-local-staff-browser.mjs: the order card is now looked up inside the
+  board list (the Today screen stays mounted behind it and its "Needs a carrier"
+  card was clicked instead).
+Local data: new synthetic database central_fleet_mobile_<hex> on local Docker
+55432 (backend:init; prisma db push to that database only). No real copy or
+heavy database on this PC yet. SMTP is not set on the test server, so test
+emails are logged as "not sent" (nothing leaves the PC).
+Validation actually run (synthetic database, 127.0.0.1:3040, Expo web 8084):
+typecheck, lint, unit 88/88; test:backend 18/18, test:staff:local 18/18 (stale
+status 409 and simultaneous change), test:carrier:local 14/14,
+test:customer:local 25/25, test:evidence:local 11/11; browser: test:staff:browser
+11/11, test:customer:browser 8/8, test:browser:local 5/5,
+test:evidence:browser 4/4, test:demo:browser 20/20 (CF_DEMO_URL=localhost:8084).
+The first staff browser runs timed out while the dev server compiled routes for
+the first time on this PC (one carrier search took 15 s); passed once warm.
+Not done: bundle exports, Expo doctor, real-copy/heavy databases on this PC.
+Still pending (code, phase 5 staff) after this sync: report/resolve exceptions
+(DONE later the same day, see below), accept on behalf of a carrier,
+prices/addresses/VIN, documents, invoices/POs, quotes/inquiries pricing,
+finance and the web's new expenses screen. Phase 6 (development build, device
+checks) still needs an EAS account and the owner's phones.
+Scope: no live requests or writes; writes only to the new local synthetic
+database and local test files.
 
-2026-12-09 Central Fleet logos in the app
-- Client logos moved to assets/brand/: central-fleet-logo-dark.png (for light
-  backgrounds) and central-fleet-logo-white.png (for the deep green cards), 350x132.
-- src/components/brand-logo.tsx: <BrandLogo variant="dark"|"white" width />, keeps
-  the logo's proportions, read out as "Central Fleet" by screen readers.
-- Used on: login screen (replaces the old icon + "CENTRAL FLEET" text), the
-  "signing you in" screen, the green summary card on the carrier, customer and
-  staff home screens (white logo), and the bottom of More.
-- App icon, splash screen and favicon NOT changed: these logos are wide
-  wordmarks; a square icon version of the logo is needed for those.
-Validation: typecheck OK, lint OK, unit 88/88, export:check (web, iOS, Android)
-OK with both logos bundled, test:demo:browser 20/20; login and home
-screenshots checked. Not tested on a physical device.
-
-2026-12-09 Logo placement redone after client feedback ("looks not good")
-- The first placement (logo inside the green data cards, at the bottom of More,
-  and next to a second headline on login) was removed.
-- Login: deep green brand header with the white logo centred and the tagline;
-  one sign-in card overlapping it (title, one line of help, notices, fields,
-  button). The large "Every journey. One place." headline and the carrier-only
-  sentence were dropped (the app serves carriers, customers and staff). The
-  demo stays below as the quieter, secondary path. Status bar light on green.
-- Start-up ("Signing you in…"): same green screen with the white logo, so
-  launch reads as one splash.
-- Home tab (carrier, customer, staff): BrandBar = small dark logo top-left and
-  the account type as a pill (Carrier / Customer / Staff), replacing the
-  "CENTRAL FLEET · ..." text line. Green summary cards are data only again.
-- Other tabs keep plain titles (the logo appears once per area, not on every screen).
-- New French: "Staff" (Employé), "Use your Central Fleet carrier, customer or
-  staff account." App icon, splash image and favicon still need a square logo.
-Validation: typecheck OK, lint OK, unit 88/88, export:check (web, iOS, Android)
-OK, test:demo:browser 20/20; login (phone and desktop width), carrier home and
-staff home screenshots reviewed. Not tested on a physical device.
+STAFF EXCEPTIONS: REPORT AND RESOLVE FROM THE PHONE - 8 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+[DONE] Report a problem (order screen > Exceptions > Report a problem;
+       board/[id]/exception.tsx): the web's type list (server-configured list from
+       /api/admin/exception-types when there is one, else the web's built-in
+       groups), severity, description, confirmation that the order goes on hold.
+       Offered on orders that are not delivered or cancelled (those stay on the
+       web admin), with "Manage orders" only.
+[DONE] Exceptions on the order screen: open ones with severity, who reported it,
+       "Blocks this order" and a Resolve button; the last 3 resolved ones with
+       the outcome and note. The blocking notice now points to this list.
+[DONE] Resolve (board/[id]/resolve.tsx): the web's playbooks: steps per type and
+       only the actions the web offers (two per type); carrier problems
+       (cancelled, no-show, not responding, over capacity, refused, rejected)
+       -> "Reassign carrier" or "No action needed"; other types -> no action.
+       The web's note hint is filled in; a note is required where the web
+       requires one. "Cancel order" is shown as a destructive confirmation.
+       After resolving, the app says the order stays on hold (as on the web,
+       resolving does not resume it).
+[DONE] Reassign and resolve: the assign screen opened from Resolve lets the
+       assignment through the exception block (web does the same), then
+       resolves the exception as "reassigned_carrier" with the new carrier and
+       rate. If that second step fails the app says the carrier is assigned but
+       the exception is still open, with "Resolve the exception again".
+[DONE] Assign screen carrier search now waits for typing to pause (350 ms, like
+       the Carriers tab and board search) instead of one request per letter.
+[DONE] Demo: admin demo orders show a blocking (critical) exception, a resolved
+       one and a non-blocking delay; the demo had an invalid type
+       (delivery_delay) which is fixed. Writes stay demo previews.
+[DONE] French: 177 new texts (types, playbook steps and hints, screens);
+       tests/i18n.test.ts now also checks the playbook and type tables.
+[DONE] Backend (patch 53 files, git apply --check OK on 8d43f4d4): staff name
+       on report/resolve for phone sign-ins (was "admin"); unknown type or
+       severity -> 400 instead of a 500; race-safe resolve (exactly one of two
+       simultaneous resolutions applies, the other 409 with nothing changed);
+       negative amounts refused. No schema change, no migration.
+Validation actually run (local synthetic database only, no live requests):
+- typecheck and lint clean; unit tests 95/95 (new tests/staff-exceptions.test.ts,
+  7 tests: choices per type, every action/type accepted by the server, note
+  rules, bodies, report rules, French names).
+- test:staff:local 21/21 (3 new: report incl. 400 for bad type/severity, staff
+  name and on-hold; resolve with required note and a simultaneous-resolve race;
+  carrier no-show fixed by reassign + resolve on a held order, negative rate
+  refused; accounting role cannot report).
+- Changed backend files: no new type errors (full-project count unchanged
+  apart from a generated .next/types file of the running dev server).
+Not done:
+- No browser walkthrough of the new exception screens. Browser test runs on
+  this PC kept timing out because the local Next dev server recompiles idle
+  routes (8-25 s each, longer than the app's 20 s request limit); the user
+  asked to drop that work. The last full staff browser run (11/11) was before
+  these screens. test-local-staff-browser.mjs keeps only the board-list
+  selector fix from earlier today.
+- Physical-device checks of the new screens.
+Remaining staff items: accept on behalf of a carrier, prices/addresses/VIN,
+documents, invoices/POs, quotes/inquiries pricing, finance and expenses.

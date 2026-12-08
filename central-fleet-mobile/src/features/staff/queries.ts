@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import type { ApiClient } from '../../api/client';
 import { assignableCarrierQuery, boardQuery, carrierQuery, routeMatchQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
-  type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
+  type ExceptionTypeOptions, type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
+import { EXCEPTION_TYPE_GROUPS } from '../../api/staff';
 import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
 import * as demo from './demo';
@@ -77,3 +78,13 @@ export const useAssignableCarriers = (q: string, enabled = true) => useStaffQuer
 /** The customer conversation on one order; loaded only when that screen opens. */
 export const useStaffMessages = (id: string) => useStaffQuery<StaffMessages>(['messages', id],
   (api, signal) => api.get(`/api/admin/orders/${enc(id)}/messages`, signal), () => demo.demoStaffMessages(id), { enabled: Boolean(id) });
+
+/**
+ * The report list as the web admin configured it (exception-types, order scope). Loaded only on the
+ * report screen; when the server has none configured the web's built-in list is used.
+ */
+export const useExceptionTypes = () => useStaffQuery<ExceptionTypeOptions>(['exception-types'],
+  async (api, signal) => {
+    const answer = await api.get<ExceptionTypeOptions>('/api/admin/exception-types?scope=order', signal);
+    return answer.options?.some(group => group.items.length > 0) ? answer : { ok: true, options: EXCEPTION_TYPE_GROUPS };
+  }, () => ({ ok: true, options: EXCEPTION_TYPE_GROUPS }), { staleTime: 10 * 60_000 });
