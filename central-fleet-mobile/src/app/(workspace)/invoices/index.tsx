@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { StatementButton } from '../../../features/customer/statement';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
 import { CUSTOMER_LIST_LIMIT, useInvoices } from '../../../features/customer/queries';
 import { invoiceStatusLabel, invoiceStatusTone, moneyCad } from '../../../api/customer';
 import { formatDay } from '../../../lib/format';
 
+import { t, tn } from '../../../i18n';
 type Filter = 'open' | 'paid' | 'all';
 const isOpen = (status: string) => status === 'sent' || status === 'overdue';
 
@@ -21,30 +23,34 @@ export default function Invoices() {
   const overdue = all.filter(invoice => invoice.status === 'overdue').length;
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={invoices.isRefetching} onRefresh={() => void invoices.refetch()} tintColor={colors.brand} />}>
     <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep, gap: 4 }}>
-      <AppText tone="label" style={{ color: colors.onDeep }}>Balance owing</AppText>
+      <AppText tone="label" style={{ color: colors.onDeep }}>{t('Balance owing')}</AppText>
       <AppText tone="title" style={{ color: '#fff' }}>{invoices.data ? moneyCad(owed) : '—'}</AppText>
-      <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{[overdue ? `${overdue} invoice${overdue === 1 ? ' is' : 's are'} overdue.` : 'From invoices not yet paid, including tax.',
-        all.length >= CUSTOMER_LIST_LIMIT ? `Counts the newest ${CUSTOMER_LIST_LIMIT} invoices only.` : ''].filter(Boolean).join(' ')}</AppText>
+      <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{[overdue ? tn(overdue, '{0} invoice is overdue.', '{0} invoices are overdue.') : t('From invoices not yet paid, including tax.'),
+        all.length >= CUSTOMER_LIST_LIMIT ? t('Counts the newest {0} invoices only.', [CUSTOMER_LIST_LIMIT]) : ''].filter(Boolean).join(' ')}</AppText>
     </Card>
-    <Segmented<Filter> label="Show invoices" value={filter} onChange={setFilter} options={[{ value: 'open', label: 'To pay' }, { value: 'paid', label: 'Paid' }, { value: 'all', label: 'All' }]} />
+    <View style={[styles.row, { gap: 10 }]}>
+      {owed > 0 && <View style={{ flex: 1 }}><Button title={t('Pay by card')} icon="card-outline" onPress={() => router.push('/(workspace)/balance')} /></View>}
+      <View style={{ flex: 1 }}><StatementButton /></View>
+    </View>
+    <Segmented<Filter> label={t('Show invoices')} value={filter} onChange={setFilter} options={[{ value: 'all', label: t('All') }, { value: 'open', label: t('To pay') }, { value: 'paid', label: t('Paid') }]} />
     {invoices.isPending ? <><CardSkeleton /><CardSkeleton /></> : invoices.isError ? <Notice error message={errorMessage(invoices.error)} />
-      : list.length === 0 ? <Card><EmptyState icon="receipt-outline" title={filter === 'open' ? 'Nothing to pay' : 'No invoices'} message="Invoices appear here after your vehicles are delivered." /></Card>
+      : list.length === 0 ? <Card><EmptyState icon="receipt-outline" title={filter === 'open' ? t('Nothing to pay') : t('No invoices')} message={t('Invoices appear here after your vehicles are delivered.')} /></Card>
       : list.map(invoice => <Pressable key={invoice.id} accessibilityRole="button"
-        accessibilityLabel={`Invoice ${invoice.id}, ${invoiceStatusLabel(invoice.status)}, ${moneyCad(invoice.balance_due ?? invoice.total_due ?? invoice.amount)}. Open the invoice`}
+        accessibilityLabel={t('Invoice {0}, {1}, {2}. Open the invoice', [invoice.id, invoiceStatusLabel(invoice.status), moneyCad(invoice.balance_due ?? invoice.total_due ?? invoice.amount)])}
         onPress={() => router.push({ pathname: '/(workspace)/invoices/[id]', params: { id: invoice.id } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
         <Card style={{ gap: 6 }}>
           <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{invoice.id}</AppText><Pill label={invoiceStatusLabel(invoice.status)} tone={invoiceStatusTone(invoice.status)} /></View>
           <View style={[styles.row, { gap: 8 }]}>
             <View style={{ flex: 1, gap: 2 }}>
               <AppText tone="subheading">{moneyCad(invoice.total_due ?? invoice.amount)}</AppText>
-              {invoice.status !== 'paid' && invoice.balance_due != null && invoice.balance_due !== (invoice.total_due ?? invoice.amount) && <AppText tone="caption">Still owing {moneyCad(invoice.balance_due)}</AppText>}
+              {invoice.status !== 'paid' && invoice.balance_due != null && invoice.balance_due !== (invoice.total_due ?? invoice.amount) && <AppText tone="caption">{t('Still owing {0}', [moneyCad(invoice.balance_due)])}</AppText>}
               <AppText tone="caption">{[invoice.vehicle_label, invoice.order_pickup_city && invoice.order_delivery_city ? `${invoice.order_pickup_city} → ${invoice.order_delivery_city}` : null,
-                invoice.status === 'paid' ? invoice.paid_at && `Paid ${formatDay(invoice.paid_at)}` : invoice.due_date && `Due ${formatDay(invoice.due_date)}`].filter(Boolean).join(' · ')}</AppText>
+                invoice.status === 'paid' ? invoice.paid_at && t('Paid {0}', [formatDay(invoice.paid_at)]) : invoice.due_date && t('Due {0}', [formatDay(invoice.due_date)])].filter(Boolean).join(' · ')}</AppText>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.subtle} accessible={false} />
           </View>
         </Card>
       </Pressable>)}
-    {all.length >= CUSTOMER_LIST_LIMIT && <AppText tone="caption" style={{ textAlign: 'center' }}>Showing the newest {CUSTOMER_LIST_LIMIT} invoices. Your full statement is on the web portal.</AppText>}
+    {all.length >= CUSTOMER_LIST_LIMIT && <AppText tone="caption" style={{ textAlign: 'center' }}>{t('Showing the newest {0} invoices. Your full statement is on the web portal.', [CUSTOMER_LIST_LIMIT])}</AppText>}
   </ScrollView>;
 }

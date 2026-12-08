@@ -55,11 +55,35 @@ function environment(state, real = false, heavy = false) {
   return { ...env, NODE_ENV: 'development', DATABASE_URL: state.databaseUrl,
     MOBILE_AUTH_JWT_SECRET: state.jwtSecret, APP_URL: `http://127.0.0.1:${heavy ? heavyPort : real ? realPort : port}`, NEXT_TELEMETRY_DISABLED: '1',
     // Test-only hooks stay off on the real data copy.
-    ...(real || heavy ? {} : { CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex') }),
+    // Card payments use the web's pretend checkout on the synthetic server only (no Stripe key anywhere here).
+    ...(real || heavy ? {} : { CF_MOBILE_TEST_SECRET: createHash('sha256').update(state.jwtSecret + ':test-attestation').digest('hex'), CARD_PAY_SIMULATOR: 'on' }),
     CARRIER_ONBOARDING_JOBS: 'off', CARRIER_NUDGES: 'off', CARRIER_GRADES: 'off',
     ZOHO_LEDGER_SYNC: 'off', ZOHO_MONEY_SYNC: 'off', ZOHO_RETRY: 'off', SMS_ARCHIVE_SYNC: 'off',
     SMTP_HOST: '127.0.0.1', SMTP_PORT: '11025', SMTP_SECURE: 'false', SMTP_FROM: 'mobile-test@example.invalid',
   };
+}
+/**
+ * Bring an existing local synthetic or heavy database up to the backend worktree's schema, so a web
+ * update (new columns or enum values) works without rebuilding the data. Local Docker only.
+ */
+function pushSchema(state, heavy = false) {
+  const result = spawnSync(process.execPath, [require.resolve('prisma/build/index.js'), 'db', 'push', '--skip-generate', '--schema', 'prisma/schema.prisma'], {
+    cwd: backend, env: environment(state, false, heavy), encoding: 'utf8', stdio: 'pipe',
+  });
+  if (result.status !== 0) throw new Error('Local schema update failed (no data was removed):\n' + (result.stderr || result.stdout).slice(-1500));
+}
+// The restored Azure copy keeps Azure's own migration history, which has a failed and many unrecorded
+// entries, so `prisma migrate deploy` stops there. These web migrations are idempotent (IF NOT EXISTS)
+// and are applied to the LOCAL copy directly. Add newer ones here when the web schema moves on.
+const REAL_COPY_MIGRATIONS = ['20261203120000_release_form_per_vehicle', '20261205120000_vehicle_type_hatchback_small_car'];
+function applyRealCopyMigrations(state) {
+  const url = assertLocal(state.databaseUrl, REAL_DB);
+  for (const name of REAL_COPY_MIGRATIONS) {
+    const sql = readFileSync(resolve(backend, 'prisma/migrations', name, 'migration.sql'), 'utf8');
+    const result = spawnSync('docker', ['exec', '-i', container, 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(url.username), '-d', url.pathname.slice(1)],
+      { input: sql, encoding: 'utf8' });
+    if (result.status !== 0) throw new Error(`Local copy: migration ${name} failed:\n${result.stderr.slice(0, 1500)}`);
+  }
 }
 function loadState() {
   if (!existsSync(statePath)) throw new Error('Initialize first: npm run backend:init');
@@ -120,6 +144,7 @@ async function init() {
 /** Create or refresh the README test logins (one per account type) in the isolated database only. */
 async function accounts() {
   const state = loadState(); // assertLocal: refuses anything but central_fleet_mobile_<hex> on local port 55432
+  pushSchema(state);
   const passwordHash = hashSync(TEST_PASSWORD, 10);
   const unlock = { passwordHash, failedAttempts: 0, lockedUntil: null, isActive: true };
   const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } });
@@ -244,7 +269,8 @@ async function realInit(fresh) {
 /** In the local copy only: the README password for every portal contact and staff user, and unlocked. */
 async function realAccounts() {
   const state = loadRealState(); // refuses anything but central_fleet_realcopy_<hex> on local port 55432
-  const data = { passwordHash: hashSync(TEST_PASSWORD, 10), failedAttempts: 0, lockedUntil: null };
+  applyRealCopyMigrations(state);
+  const data ={ passwordHash: hashSync(TEST_PASSWORD, 10), failedAttempts: 0, lockedUntil: null };
   const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } });
   try {
     const contacts = await db.contact.updateMany({ where: { portalAccess: true, email: { not: null } }, data });
@@ -265,7 +291,7 @@ function loadHeavyState() {
   return state;
 }
 async function heavyInit(fresh) {
-  if (!fresh && existsSync(heavyStatePath)) { const state = loadHeavyState(); console.log('Using the heavy test database from', state.createdAt); return; }
+  if (!fresh && existsSync(heavyStatePath)) { const state = loadHeavyState(); pushSchema(state, true); console.log('Using the heavy test database from', state.createdAt); return; }
   const source = localSource();
   const adminUrl = new URL(source); adminUrl.pathname = '/postgres';
   const databaseName = `central_fleet_heavy_${randomBytes(6).toString('hex')}`;

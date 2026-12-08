@@ -9,6 +9,16 @@
     "Permissions enforced per request: dispatcher refused finance and users (403); admin allowed",
     "Segregation: no token, a bad token, carrier and customer tokens cannot use the staff API; staff cannot use carrier/customer APIs",
     "A disabled staff account is refused at once, even with an unexpired token",
-    "Browser preview on 8081 may call the staff API (local development only)"
+    "Browser preview on 8081 may call the staff API (local development only)",
+    "Assign carrier from the phone: zero rate refused; carrier and both rates saved; audit log names the dispatcher",
+    "Stale screen: carrier change and status change based on an old status are refused (409 ORDER_CHANGED), nothing written",
+    "Two staff changes at the same moment: exactly one applies (on_hold), the other gets 409",
+    "Server status rules still apply (pending acceptance -> delivered refused); a change without expected_status (web) works as before",
+    "Request update: saved with the dispatcher’s name (was \"Central Fleet\" for phone sign-ins); email only to the local Mailpit",
+    "Internal note: empty refused; saved (the web box only showed it on screen), signed, in the order detail and the audit log",
+    "Customer reply from the phone is saved under the dispatcher’s name and appears in the conversation",
+    "Dates and carrier notes: a past date refused; the new delivery date (reschedule) and the delivery note saved",
+    "Cancel with a reason, then reopen: back to Unassigned",
+    "Without \"Manage orders\" (accounting role) every change is refused (403) and nothing is written; reading still works"
   ]
 }

@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, radius, tones, type Tone } from '../design/theme';
 import { loadStage, loadStages, statusLabel, statusTone } from '../api/contracts';
 
+import { t } from '../i18n';
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function AppText({ tone = 'body', style, ...props }: TextProps & { tone?: 'title' | 'heading' | 'subheading' | 'body' | 'muted' | 'label' | 'caption' }) {
@@ -59,7 +60,7 @@ export function Pill({ label, tone = 'neutral', icon }: { label: string; tone?: 
   const palette = tones[tone];
   return <View style={[styles.pill, { backgroundColor: palette.bg }]}>
     {icon && <Ionicons name={icon} size={13} color={palette.fg} accessible={false} />}
-    <Text style={[styles.pillText, { color: palette.fg }]}>{label}</Text>
+    <Text style={[styles.pillText, { color: palette.fg }]}>{t(label)}</Text>
   </View>;
 }
 export function StatusPill({ status }: { status: string }) {
@@ -72,10 +73,10 @@ export function Segmented<T extends string>({ options, value, onChange, disabled
   return <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segmented, disabled && { opacity: 0.5 }]}>
     {options.map(option => {
       const selected = option.value === value;
-      return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label} aria-checked={selected} aria-disabled={disabled} disabled={disabled}
+      return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={t(option.label)} aria-checked={selected} aria-disabled={disabled} disabled={disabled}
         onPress={() => onChange(option.value)} style={[styles.segment, selected && styles.segmentSelected]}>
         {option.icon && <Ionicons name={option.icon} size={18} color={selected ? colors.deep : colors.muted} accessible={false} />}
-        <Text style={[styles.segmentText, selected && { color: colors.deep }]}>{option.label}</Text>
+        <Text style={[styles.segmentText, selected && { color: colors.deep }]}>{t(option.label)}</Text>
       </Pressable>;
     })}
   </View>;
@@ -142,7 +143,7 @@ export function Skeleton({ width = '100%', height = 16, style }: { width?: ViewS
   return <Animated.View style={[{ width, height, borderRadius: radius.sm, backgroundColor: colors.border, opacity: pulse }, style]} />;
 }
 export function CardSkeleton() {
-  return <Card accessibilityLabel="Loading" style={{ gap: 14 }}>
+  return <Card accessibilityLabel={t('Loading')} style={{ gap: 14 }}>
     <View style={[styles.row, { justifyContent: 'space-between' }]}><Skeleton width={90} height={12} /><Skeleton width={96} height={22} /></View>
     <Skeleton width="70%" height={22} /><Skeleton width="55%" /><Skeleton width="60%" />
   </Card>;
@@ -152,12 +153,12 @@ export function CardSkeleton() {
 export function ProgressTracker({ status }: { status: string }) {
   const stage = loadStage(status);
   if (stage === null) return null;
-  return <View accessibilityLabel={`Progress: ${stage < 0 ? 'awaiting acceptance' : loadStages[stage]}`} style={styles.tracker}>
+  return <View accessibilityLabel={t('Progress: {0}', [stage < 0 ? t('awaiting acceptance') : t(loadStages[stage])])} style={styles.tracker}>
     {loadStages.map((label, index) => {
       const done = index <= stage; const current = index === stage + 1;
       return <View key={label} style={{ flex: 1, gap: 6 }}>
         <View style={[styles.trackerBar, { backgroundColor: done ? colors.brand : current ? colors.onDeep : colors.border }]} />
-        <AppText tone="caption" style={{ color: done ? colors.deep : colors.muted, fontWeight: done || current ? '700' : '400' }}>{label}</AppText>
+        <AppText tone="caption" style={{ color: done ? colors.deep : colors.muted, fontWeight: done || current ? '700' : '400' }}>{t(label)}</AppText>
       </View>;
     })}
   </View>;
@@ -169,21 +170,35 @@ export function ListRow({ icon, title, subtitle, onPress, right, disabled }: { i
     <View style={{ flex: 1 }}><AppText style={{ fontWeight: '600' }} numberOfLines={2}>{title}</AppText>{subtitle && <AppText tone="caption" numberOfLines={2}>{subtitle}</AppText>}</View>
     {right ?? (onPress && <Ionicons name="chevron-forward" size={18} color={colors.subtle} accessible={false} />)}
   </>;
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.divider }, disabled && { opacity: 0.5 }]}>{body}</Pressable>
-    : <View style={styles.listRow}>{body}</View>;
+  if (!onPress) return <View style={styles.listRow}>{body}</View>;
+  const label = subtitle ? `${title}, ${subtitle}` : title;
+  if (!right) return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
+    style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.divider }, disabled && { opacity: 0.5 }]}>{body}</Pressable>;
+  // Whatever sits on the right (often its own button, e.g. Delete) stays outside the row's button:
+  // a button inside a button is invalid and the inner one could not be pressed on its own.
+  return <View style={[styles.listRow, { paddingVertical: 0 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.listRow, { flex: 1 }, pressed && { backgroundColor: colors.divider }, disabled && { opacity: 0.5 }]}>
+      {icon && <View style={styles.rowIcon}><Ionicons name={icon} size={20} color={colors.deep} accessible={false} /></View>}
+      <View style={{ flex: 1 }}><AppText style={{ fontWeight: '600' }} numberOfLines={2}>{title}</AppText>{subtitle && <AppText tone="caption" numberOfLines={2}>{subtitle}</AppText>}</View>
+    </Pressable>
+    {right}
+  </View>;
 }
 
-export function ConfirmDialog({ visible, title, message, confirmLabel, destructive, busy, onConfirm, onCancel }: {
-  visible: boolean; title: string; message: string; confirmLabel: string; destructive?: boolean; busy?: boolean; onConfirm(): void; onCancel(): void;
+export function ConfirmDialog({ visible, title, message, confirmLabel, destructive, busy, disabled, onConfirm, onCancel, children }: {
+  visible: boolean; title: string; message: string; confirmLabel: string; destructive?: boolean; busy?: boolean; disabled?: boolean; onConfirm(): void; onCancel(): void;
+  /** Extra fields between the message and the buttons (a reason, notify switches, an error). */
+  children?: ReactNode;
 }) {
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
     <View style={styles.backdrop}>
       <View accessibilityViewIsModal style={styles.dialog} testID="confirm-dialog">
         <AppText tone="heading" accessibilityRole="header">{title}</AppText>
         <AppText tone="muted">{message}</AppText>
-        <Button title={confirmLabel} variant={destructive ? 'danger' : 'primary'} busy={busy} onPress={onConfirm} />
-        <Button title="Cancel" variant="ghost" disabled={busy} onPress={onCancel} />
+        {children}
+        <Button title={confirmLabel} variant={destructive ? 'danger' : 'primary'} busy={busy} disabled={disabled} onPress={onConfirm} />
+        <Button title={t('Cancel')} variant="ghost" disabled={busy} onPress={onCancel} />
       </View>
     </View>
   </Modal>;

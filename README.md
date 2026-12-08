@@ -1,37 +1,53 @@
 # Central Fleet mobile development
 
-The iPhone and Android app is in `central-fleet-mobile/`. Start with its
+The iPhone and Android app is in `central-fleet-mobile/`. See its
 `START-HERE.txt` and `PROGRESS.txt` for setup, completed work and remaining phases.
 
-```powershell
-cd central-fleet-mobile
-npm ci
-npm start
+## How to run the app
+
+**Before you start:** Docker Desktop must be running (it holds the local test
+database). Run the commands from this folder (`mobile-app-plan`), in PowerShell
+or Windows cmd, or double-click the `.cmd` file in File Explorer.
+
+| What you want | Command | Where it opens |
+|---|---|---|
+| App in the PC browser, with sign-in | `.\start-local.cmd` | http://localhost:8081 |
+| App on your phone (Expo Go), with sign-in | `.\start-phone.cmd` | Scan the QR code in Expo Go. The phone must be on the same Wi-Fi as the PC. |
+| Sign in as real carriers/customers/staff (local copy of the real database) | `.\start-real.cmd` (phone: `.\start-real-phone.cmd`) | http://localhost:8081 |
+| Speed test with very large data | `.\start-heavy.cmd` | http://localhost:8081 |
+| Demo only (sample data, no sign-in) | `cd central-fleet-mobile` then `npx expo start` | Press `w` for the browser |
+
+Each `.cmd` file checks the database, starts the local test server and then the
+app, and prints the address to open. Close the window to stop the app.
+
+**"Sign in is off: this app was started without a server address"**
+This message means the app was started with plain `npm start` / `npx expo start`.
+That way has no server, so only "Explore the demo" works. Close that window and
+run `.\start-local.cmd` (browser) or `.\start-phone.cmd` (phone) instead.
+
+**Emails sent by the local test server** (for example update requests) never
+leave this PC. They can be read at http://127.0.0.1:8026.
+
+**French:** the app works in English and Canadian French. To test in French,
+tap **Français** under the login form (or, once signed in, More > Language).
+The choice is remembered on that phone or browser. A phone set to French opens
+the app in French the first time. Names, addresses and messages typed by people
+stay as they were written.
+
+**First time only:** in `central-fleet-mobile`, run `npm ci` to install the packages.
+
+## Cloudways demo update
+
+After each update, on the PC:
+
 ```
-
-Server which will run Sign in
-npm run dev:local
-
-
-
-Aage se har update par
-PC par:
-cd "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
 npm run cloudways:branch
 git push origin cloudways-demo
+```
 
-
-
-
-
-
-cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
-npm ci
-npm start
-
-Leave the API URL unset to use the synthetic demo. See the setup notes before
-connecting an isolated local backend. This is development code; device testing,
-release builds and store submission remain pending.
+The Cloudways demo has no server address, so it only shows the demo. Device
+testing, release builds and store submission remain pending.
 
 ## Test logins (local test server only)
 
@@ -194,3 +210,36 @@ backend checkout, runtime storage, database and credentials are excluded here.
 
 Production database access is strictly read-only. No production writes,
 migrations, login tests, uploads or deployments are authorized.
+
+
+
+
+
+
+
+
+## 2. Features still remaining
+
+**Push notifications**
+- Why pending: iPhone and Android notifications can only be sent through Apple's and Google's notification services, and the server has no place yet to keep each phone's notification address.
+- Required: Apple and Google (Firebase) notification accounts, and a table on the server for phone notification addresses.
+
+**Some staff features** (handling exceptions, accepting a load on behalf of a carrier, the price and finance screens)
+- Why pending: not built in the app yet; staff do these on the web admin for now.
+- Required: development time only.
+
+**Card payment and statement PDF (if required)**
+- Why pending: they could not be tested end to end. The statement comes from Zoho and card payment goes through Stripe, and the only Zoho and Stripe settings available are the live ones. Testing with those would create real invoices and real charges.
+- Required: Zoho and Stripe test (sandbox) accounts.
+
+**Google Maps key (Android map)**
+- Why pending: the website's Google key cannot be used in the app. It is a server key with no restriction or an IP restriction. Anyone can take a key out of an app file and use it on the client's Google bill, and an IP-restricted key would not work from phones anyway.
+- Required: a separate Google key restricted to the Android app, with only "Maps SDK for Android" turned on. iPhone maps need no key.
+
+**French wording check**
+- Why pending: the app's French is done, but no native French speaker has read it yet. The staff screens had no French on the website to copy from (the web admin is English only), so those were translated without a reference.
+- Required: a French-speaking person on the client's side to go through the app in French and send any wording changes.
+
+**Testing on a real phone**
+- Why pending: the app, including French, has only been tested in the PC browser and with build checks. It has not been tried on a real iPhone or Android phone.
+- Required: a test build of the app (an Expo/EAS account) and the client's iPhone and Android phones.

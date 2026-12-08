@@ -6,6 +6,7 @@ import { colors } from '../../design/theme';
 import type { LoadSummary } from '../../api/contracts';
 import { place, relativeDay, vehicleTitle } from '../../lib/format';
 
+import { t } from '../../i18n';
 export function RouteLine({ from, to, fromDate, toDate }: { from: string; to: string; fromDate?: string | null; toDate?: string | null }) {
   return <View style={{ gap: 0 }}>
     <View style={styles.row}>
@@ -24,7 +25,7 @@ export function RouteLine({ from, to, fromDate, toDate }: { from: string; to: st
 
 export function LoadCard({ load }: { load: LoadSummary }) {
   const from = place(load.pickup_city, load.pickup_province); const to = place(load.delivery_city, load.delivery_province);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Open load ${load.id}, ${load.pickup_city} to ${load.delivery_city}`}
+  return <Pressable accessibilityRole="button" accessibilityLabel={t('Open load {0}, {1} to {2}', [load.id, load.pickup_city, load.delivery_city])}
     onPress={() => router.push({ pathname: '/(workspace)/loads/[id]', params: { id: load.id } })} style={({ pressed }) => pressed && { opacity: 0.85 }}>
     <Card style={{ gap: 10 }}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{load.id}</AppText><StatusPill status={load.status} /></View>

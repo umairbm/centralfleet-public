@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 import type { ApiClient } from '../../api/client';
 import { documentPath, safeFilename } from './document-path';
 
+import { t } from '../../i18n';
 const folder = () => new Directory(Paths.cache, 'load-documents');
 
 /** Downloads with the bearer token, then opens the system previewer, or the share sheet as a fallback. */
@@ -19,7 +20,7 @@ export async function openFile(api: ApiClient, path: string, doc: { filename: st
   file.create();
   file.write(new Uint8Array(bytes));
   if (await file.canPreview({ mimeType: contentType }).catch(() => false)) { await file.preview({ title: doc.label, mimeType: contentType }); return; }
-  if (!(await Sharing.isAvailableAsync())) throw new Error('No app on this phone can open this document.');
+  if (!(await Sharing.isAvailableAsync())) throw new Error(t('No app on this phone can open this document.'));
   await Sharing.shareAsync(file.uri, { mimeType: contentType, dialogTitle: doc.label });
 }
 

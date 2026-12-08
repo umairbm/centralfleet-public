@@ -107,9 +107,11 @@ try {
   await click('Accept'); await page.waitForSelector('[data-testid="confirm-dialog"]'); await page.locator('[data-testid="confirm-dialog"] [aria-label="Accept offer"]').click(); await text('Demo preview only');
   await click('Open request Montréal, QC → Calgary, AB'); await text('Your rate per vehicle');
   await page.locator('::-p-text(Send my quote)').click(); await text('Enter a rate for at least one vehicle type.');
-  await page.type('input[aria-label="Sedan rate"]', '1850'); await page.locator('::-p-text(Send my quote)').click(); await text('Transit days are required');
+  // A booking shows only its own vehicles' types (two SUVs here), as on the web carrier portal.
+  await text('2024 Toyota RAV4 — SUV, open, running'); assert.equal(await page.$('input[aria-label="Sedan rate"]'), null, 'no Sedan row for an SUV booking');
+  await page.type('input[aria-label="SUV rate"]', '1850'); await page.locator('::-p-text(Send my quote)').click(); await text('Transit days are required');
   await page.type('input[aria-label="Transit days"]', '5'); await page.locator('::-p-text(Send my quote)').click(); await text('Demo preview only'); await shot('15-quote');
-  pass('Requests: offers need confirmation; quotes validate rates and required transit before sending');
+  pass('Requests: offers need confirmation; a booking lists its vehicles and only their types; quotes validate rates and required transit');
   await page.goBack();
 
   await tab('More'); await text('Your work'); await text('Tracking tags'); await shot('16-more');

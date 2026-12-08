@@ -1,3 +1,5 @@
+import type { QuoteDocuments } from './quote-documents';
+import type { CardBalance } from './card-payment';
 // Synthetic sample data for the customer (dealership) demo. No real customer, carrier, address or VIN.
 // Dates are relative to today so the demo always looks current. Nothing here is ever sent anywhere.
 import type {
@@ -5,6 +7,8 @@ import type {
   OrderFilter, OrderMessage, OrderPage, Organization, QuoteFilter,
 } from '../../api/customer';
 import { localToday } from '../../lib/format';
+import type { LiveTracking } from '../../api/carrier';
+import { demoLiveTracking } from '../carrier/demo';
 import type { SavedLocation } from './booking';
 
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return localToday(date); };
@@ -31,8 +35,8 @@ function order(id: string, status: string, vehicle: [string, string, string], pi
   };
 }
 export const demoOrders: CustomerOrder[] = [
-  order('DEMO-2051', 'in_transit', ['2024', 'Toyota', 'RAV4'], -1, 1, 465),
-  order('DEMO-2052', 'dispatched', ['2023', 'Honda', 'Civic'], 1, 2, 425, { vehicle_type: 'sedan', pickup_city: 'Ottawa' }),
+  order('DEMO-2051', 'in_transit', ['2024', 'Toyota', 'RAV4'], -1, 1, 465, { live_tracking_enabled: true }),
+  order('DEMO-2052', 'dispatched', ['2023', 'Honda', 'Civic'], 1, 2, 425, { vehicle_type: 'sedan', pickup_city: 'Ottawa', live_tracking_enabled: true }),
   order('DEMO-2053', 'needs_carrier', ['2025', 'Ford', 'F-150'], 3, 5, 610, { vehicle_type: 'pickup', delivery_city: 'Québec City' }),
   order('DEMO-2049', 'in_transit', ['2022', 'Hyundai', 'Tucson'], -4, -1, 465, { delivery_city: 'Ottawa', delivery_province: 'ON' }),
   order('DEMO-2054', 'on_hold', ['2021', 'Kia', 'Sorento'], 2, 4, 465, { pickup_city: 'Hamilton' }),
@@ -153,4 +157,29 @@ const demoRates: Record<string, number> = { sedan: 425, suv: 465, pickup: 525, v
 export function demoPricePreview(pickupCity: string, deliveryCity: string, type: string) {
   if (pickupCity.trim().toLowerCase() === deliveryCity.trim().toLowerCase()) return { route_found: false };
   return { route_found: true, customer_rate: demoRates[type] ?? null };
+}
+
+/** Sample card balance: the open sample invoices of the demo dealership. */
+export const demoCardBalance = (): CardBalance => ({ ok: true, ready: true, feePercent: 3.6, groups: [{
+  customerId: 'DEMO-CUSTOMER', company: 'Demo Motors',
+  invoices: demoInvoices.filter(item => item.status === 'sent' || item.status === 'overdue').map(item => ({
+    id: item.id, orderId: item.order_id, status: item.status, dueDate: item.due_date, issuedAt: item.issued_at,
+    total: Math.round(item.amount * 1.13 * 100) / 100, vehicle: item.vehicle_label ?? '', vin: null, route: '' })),
+}] });
+
+/** Sample quote documents: one car with a release, one the customer said needs none. */
+export function demoQuoteDocuments(id: string): QuoteDocuments {
+  const vehicles = demoQuote(id).vehicles.map((v, index) => ({ vin: v.vin, year: v.year ?? '', make: v.make ?? '', model: v.model ?? '', release_not_required: index > 0 }));
+  return { ok: true, vehicles, documents: vehicles[0]?.vin
+    ? [{ id: 1, document_type: 'vehicle_release', filename: 'release.pdf', file_url: '/uploads/quotes/demo/release.pdf', uploaded_at: new Date().toISOString(), vehicle_vin: vehicles[0].vin }] : [] };
+}
+
+/** Customer's live map in the demo: the sample Toronto → Montréal trip on the order that is on the road; a dispatched one has not started. */
+export function demoOrderTracking(id: string): LiveTracking {
+  const item = demoOrders.find(entry => entry.id === id);
+  if (!item) throw new Error('Sample order not found.');
+  const trip = demoLiveTracking('DEMO-1042'); const moving = item.live_tracking_enabled === true && item.status === 'in_transit';
+  return { ...trip, live_tracking_enabled: item.live_tracking_enabled === true, active: moving,
+    order: { ...trip.order, id, status: item.status },
+    tag: moving ? trip.tag : null, device: moving ? trip.device : null, trail: moving ? trip.trail : [] };
 }

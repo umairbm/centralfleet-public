@@ -6,6 +6,7 @@ import { colors, radius } from '../../design/theme';
 import { pinColors, pinLabels, projector, type RouteMapProps } from './model';
 import { MapEmpty } from './map-empty';
 
+import { t } from '../../i18n';
 /**
  * Browser preview: a schematic map drawn locally with no tile server, so previews and the demo
  * make no third-party requests. Phones use the native map (route-map.tsx).
@@ -40,7 +41,7 @@ export function RouteMap({ pins, links = [], trail = [], height = 280, onPinPres
         <AppText tone="caption" numberOfLines={1} style={{ color: colors.ink, fontWeight: '600' }}>{pin.title}</AppText>
       </View>;
     })}
-    <View style={styles.badge}><AppText tone="caption">Schematic preview · map tiles load on phones</AppText></View>
+    <View style={styles.badge}><AppText tone="caption">{t('Schematic preview · map tiles load on phones')}</AppText></View>
   </View>;
 }
 const styles = StyleSheet.create({

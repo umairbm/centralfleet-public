@@ -11,6 +11,7 @@
     "Report a problem: validated type, logged without holding the load, other loads refused",
     "Company documents: expiry enforced for insurance; upload, list, authenticated download and delete",
     "Profile: notification switches and language save; a wrong current password is refused",
+    "Fleet profile: equipment, vehicle types, services and notes save and read back",
     "Coverage: at least one area required; provinces and haul details save",
     "Payments, VIN lookup (own loads only) and tag inventory respond",
     "Pickup is not blocked by a per-load tracking flag while the tracking switch is off",

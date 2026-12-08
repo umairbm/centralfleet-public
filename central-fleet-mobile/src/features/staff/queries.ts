@@ -1,9 +1,12 @@
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import type { ApiClient } from '../../api/client';
-import { boardQuery, carrierQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type StaffMe, type StaffOrderDetail } from '../../api/staff';
+import { assignableCarrierQuery, boardQuery, carrierQuery, routeMatchQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
+  type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
 import { useAuth } from '../auth/provider';
+import { useCarrierWrite } from '../carrier/queries';
 import * as demo from './demo';
 
+import { t } from '../../i18n';
 const enc = encodeURIComponent;
 
 /** Account-scoped query for staff accounts only (never cached across sign-ins). The demo answers with sample data. */
@@ -34,7 +37,7 @@ function usePaged<P extends { page: number; limit: number; total: number }, T ex
     queryFn: async ({ signal, pageParam }): Promise<P> => {
       if (session?.demo) return sample();
       const page = await api!.get<P>(path(pageParam), signal);
-      if (!Array.isArray(rows(page))) throw new Error('Unexpected response from the server.');
+      if (!Array.isArray(rows(page))) throw new Error(t('Unexpected response from the server.'));
       return page;
     },
     getNextPageParam: (page, pages) => pages.length * page.limit < page.total ? page.page + 1 : undefined,
@@ -53,3 +56,24 @@ export const useStaffOrder = (id: string) => useStaffQuery<StaffOrderDetail>(['o
 
 export const useStaffCarriers = (q: string, enabled = true) =>
   usePaged<CarrierPage, CarrierPage['carriers'][number]>(['carriers', q], page => carrierQuery(page, q), page => page.carriers, () => demo.demoCarrierPage(q), enabled);
+
+/**
+ * One staff change: offline check, tap latch, sent once (never replayed), demo preview.
+ * Afterwards every staff screen is refreshed (board counts, columns and the order), since one
+ * change can move an order between columns.
+ */
+export function useStaffWrite<I, O = unknown>(options: Omit<Parameters<typeof useCarrierWrite<I, O>>[0], 'account' | 'invalidate'>) {
+  return useCarrierWrite<I, O>({ ...options, account: 'admin', invalidate: [['staff']] });
+}
+
+/** Carrier suggestions with their lane rates, as the web's assign form shows them first. Loaded only on the assign screen. */
+export const useRouteMatch = (order: StaffOrder | undefined) => useStaffQuery<RouteMatch>(['route-match', order?.id ?? ''],
+  (api, signal) => api.get(routeMatchQuery(order!), signal), () => demo.demoRouteMatch(order!), { enabled: Boolean(order?.pickup_city && order?.delivery_city), staleTime: 60_000 });
+
+/** Active carriers by name, DOT or city (first 20), for assigning by hand. */
+export const useAssignableCarriers = (q: string, enabled = true) => useStaffQuery<CarrierPage>(['assignable', q],
+  (api, signal) => api.get(assignableCarrierQuery(q), signal), () => demo.demoCarrierPage(q, true), { enabled, staleTime: 30_000 });
+
+/** The customer conversation on one order; loaded only when that screen opens. */
+export const useStaffMessages = (id: string) => useStaffQuery<StaffMessages>(['messages', id],
+  (api, signal) => api.get(`/api/admin/orders/${enc(id)}/messages`, signal), () => demo.demoStaffMessages(id), { enabled: Boolean(id) });

@@ -5,6 +5,7 @@ import type { LoadSummary, LoadDetail, LoadPage } from '../../api/contracts';
 import { useMe } from '../carrier/queries';
 import { demoDetail, demoLoads } from './demo';
 
+import { t } from '../../i18n';
 export type LoadFilter = 'active' | 'transit' | 'delivered' | 'all';
 export function matchesLoad(load: LoadSummary, filter: LoadFilter, search: string) {
   const matches = filter === 'all' || (filter === 'active' && !['delivered', 'cancelled'].includes(load.status)) ||
@@ -25,7 +26,7 @@ export function useLoads(filter: LoadFilter = 'active', search = '') {
       const params = new URLSearchParams({ filter, search, limit: '25' });
       if (pageParam) params.set('cursor', pageParam);
       const page = await api!.get<LoadPage>('/api/mobile/v1/loads?' + params, signal);
-      if (!Array.isArray(page.orders) || (page.next_cursor !== null && typeof page.next_cursor !== 'string')) throw new Error('Unexpected mobile loads response.');
+      if (!Array.isArray(page.orders) || (page.next_cursor !== null && typeof page.next_cursor !== 'string')) throw new Error(t('Unexpected mobile loads response.'));
       return page;
     }, getNextPageParam: page => page.next_cursor ?? undefined,
   });

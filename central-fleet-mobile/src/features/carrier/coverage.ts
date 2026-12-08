@@ -1,5 +1,5 @@
 // Pure coverage edits. Same shape the server stores (carrier-coverage.ts CoverageInput).
-import type { CatalogueZone, Coverage, CoverageArea } from '../../api/carrier';
+import type { CatalogueZone, Coverage, CoverageArea, FleetProfile } from '../../api/carrier';
 
 export const hasZone = (coverage: Coverage, zoneId: string) => coverage.areas.some(area => area.zone_id === zoneId);
 export const hasProvince = (coverage: Coverage, country: 'CA' | 'US', code: string) =>
@@ -22,3 +22,19 @@ export function toggleCity(areas: CoverageArea[], zone: Pick<CatalogueZone, 'id'
     return excluded.length >= zone.cities.length ? [] : [{ ...area, excluded_city_keys: excluded }];
   });
 }
+
+// Fleet profile (the web carrier profile page's "Fleet profile" card). The server keeps the labels as typed.
+export const FLEET_EQUIPMENT = ['Open', 'Enclosed', 'Flatbed', 'Driveaway'];
+export const FLEET_VEHICLE_TYPES = ['Sedan', 'SUV', 'Pickup', 'Van', 'Inoperable', 'Oversized'];
+export const FLEET_SERVICES = ['Inoperable', 'EV', 'Auction pickup', 'Dealer trades', 'Cross-border', 'Heavy duty', 'Commercial'];
+export type FleetForm = { equipment: string[]; vehicle_types: string[]; services: string[]; preferred_routes: string; blackout_notes: string };
+/** The saved profile as a complete form (the server replaces the whole profile on save). Values saved on the web outside these lists are kept. */
+export function fleetForm(profile: FleetProfile | null | undefined): FleetForm {
+  const list = (value: unknown) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  return { equipment: list(profile?.equipment), vehicle_types: list(profile?.vehicle_types), services: list(profile?.services),
+    preferred_routes: typeof profile?.preferred_routes === 'string' ? profile.preferred_routes : '', blackout_notes: typeof profile?.blackout_notes === 'string' ? profile.blackout_notes : '' };
+}
+export const toggleItem = (items: string[], item: string) => items.includes(item) ? items.filter(value => value !== item) : [...items, item];
+/** PATCH /api/carriers/profile body; notes trimmed to a sensible length. */
+export const fleetPayload = (form: FleetForm) => ({ action: 'fleet' as const, equipment: form.equipment, vehicle_types: form.vehicle_types, services: form.services,
+  preferred_routes: form.preferred_routes.trim().slice(0, 1000), blackout_notes: form.blackout_notes.trim().slice(0, 1000) });

@@ -21,6 +21,7 @@ const db = new PrismaClient({ datasources: { db: { url: state.databaseUrl } } })
 const base = 'http://127.0.0.1:3040';
 const CUSTOMER = 'mobile.customer@example.invalid';
 const checks = [];
+const apiLocations = [];
 const pass = message => { checks.push(message); console.log('PASS ' + message); };
 async function request(path, { method = 'GET', body, token, headers = {} } = {}) {
   const response = await fetch(base + path, { method, redirect: 'error', signal: AbortSignal.timeout(90000),
@@ -193,6 +194,52 @@ try {
   assert.equal((await request('/api/portal/locations?org_id=' + otherOrg, { token })).status, 403);
   pass('Saved addresses: own dealership listed; another dealership refused');
 
+  // Address book from the app: add, change, make default, remove; another dealership and missing fields refused.
+  const addressBody = extra => ({ organization_id: 'MOB-CUSTOMER', name: 'App lot ' + run, address: '5 App St', city: 'Barrie', province: 'ON', postal_code: 'L4M 1A1',
+    contact_name: null, contact_phone: '7055550199', is_default: false, ...extra });
+  const created = await request('/api/portal/locations', { method: 'POST', token, body: addressBody() });
+  assert.equal(created.status, 201, JSON.stringify(created.data)); const lid = created.data.location.id; apiLocations.push(lid);
+  assert.equal((await request('/api/portal/locations', { method: 'POST', token, body: addressBody({ organization_id: otherOrg }) })).status, 403);
+  assert.equal((await request('/api/portal/locations', { method: 'POST', token, body: addressBody({ postal_code: '' }) })).status, 400);
+  const changedAddress = await request('/api/portal/locations/' + lid, { method: 'PATCH', token, body: addressBody({ address: '6 App St', contact_name: 'Pat Test', contact_phone: null }) });
+  assert.equal(changedAddress.status, 200, JSON.stringify(changedAddress.data)); assert.equal(changedAddress.data.location.address, '6 App St'); assert.equal(changedAddress.data.location.contact_phone, null);
+  assert.equal((await request('/api/portal/locations/' + lid, { method: 'PATCH', token, body: { is_default: true } })).status, 200);
+  const defaults = (await request('/api/portal/locations?org_id=MOB-CUSTOMER', { token })).data.locations.filter(l => l.is_default);
+  assert.deepEqual(defaults.map(l => l.id), [lid], 'exactly one default');
+  assert.equal((await request('/api/portal/locations/' + lid, { method: 'DELETE', token })).status, 200);
+  assert.ok(!(await request('/api/portal/locations?org_id=MOB-CUSTOMER', { token })).data.locations.some(l => l.id === lid));
+  pass('Address book: add, change, one default, remove; another dealership and missing postal code refused');
+
+  // Pay by card: open invoices per dealership; the local server uses the web's pretend checkout (no Stripe).
+  const balance = await request('/api/portal/card-payments', { token });
+  assert.equal(balance.status, 200); assert.ok(balance.data.groups.every(g => g.customerId !== otherOrg), 'other dealership hidden');
+  const open = balance.data.groups.find(g => g.customerId === 'MOB-CUSTOMER');
+  assert.ok(open?.invoices.some(i => i.id === invSent) && !open.invoices.some(i => i.id === invPaid || i.id === invDraft), 'only sent/overdue invoices');
+  // With card payments off the server refuses every payment (400) before looking at the dealership.
+  assert.equal((await request('/api/portal/card-payments', { method: 'POST', token, body: { customerId: otherOrg, invoiceIds: [otherInvoice] } })).status, balance.data.ready ? 403 : 400);
+  assert.equal((await request('/api/portal/card-payments', { method: 'POST', token, body: { customerId: 'MOB-CUSTOMER', invoiceIds: [invPaid] } })).status, 400);
+  if (balance.data.ready) {
+    const checkout = await request('/api/portal/card-payments', { method: 'POST', token, body: { customerId: 'MOB-CUSTOMER', invoiceIds: [invSent] } });
+    assert.equal(checkout.status, 200, JSON.stringify(checkout.data)); assert.match(checkout.data.url, /^http:\/\/127\.0\.0\.1:3040\/pay\/[\w-]+\?simulate=1$/);
+    const payRequest = await db.cardPaymentRequest.findUniqueOrThrow({ where: { token: checkout.data.token } });
+    assert.equal(Number(payRequest.subtotal), 1130); assert.equal(Number(payRequest.total), Math.round(1130 * (1 + Number(payRequest.feePercent) / 100) * 100) / 100);
+    await db.cardPaymentRequest.delete({ where: { token: checkout.data.token } });
+    pass('Pay by card: own open invoices only; checkout page for own invoice with the card fee; paid and foreign invoices refused');
+  } else pass('Pay by card: own open invoices only; paid and foreign invoices refused (card payments off on this server: restart it with npm run dev:local for the checkout check)');
+
+  // Statement of account: built from Zoho, which is switched off locally, so a clear 503; other dealerships 404.
+  const statement = await fetch(`${base}/api/portal/statement`, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(90000) });
+  assert.ok([200, 503].includes(statement.status), 'statement ' + statement.status);
+  if (statement.status === 503) assert.match((await statement.json()).error, /could not be prepared/);
+  assert.equal((await fetch(`${base}/api/portal/statement?customer_id=${otherOrg}`, { headers: { Authorization: 'Bearer ' + token } })).status, 404);
+  pass(`Statement PDF: ${statement.status === 503 ? 'clear message while Zoho is off locally' : 'PDF returned'}; another dealership not found`);
+
+  // Where is my vehicle: read-only tracking of own orders (tracking switch off on synthetic orders), others not found.
+  const tracking = await request('/api/portal/orders/MOB-LOAD-002/live-tracking', { token });
+  assert.equal(tracking.status, 200, JSON.stringify(tracking.data)); assert.equal(typeof tracking.data.live_tracking_enabled, 'boolean'); assert.ok(Array.isArray(tracking.data.trail));
+  assert.equal((await request(`/api/portal/orders/${otherOrder}/live-tracking`, { token })).status, 404);
+  pass('Live tracking: own order readable with a bearer token; another dealership\'s order not found');
+
   // Request transport: price check, then the same POST the web booking form sends.
   const cityA = `Synthbury ${run}`, cityB = `Testford ${run}`, cityC = `Nowhere ${run}`;
   const routeId = id('RT').slice(0, 20), optionId = id('RCO');
@@ -220,17 +267,36 @@ try {
   assert.equal(book.status, 200, JSON.stringify(book.data)); assert.equal(book.data.customer_approval_required, true);
   const bookedQuote = await request('/api/portal/quotes/' + book.data.quote_id, { token });
   assert.equal(bookedQuote.data.quote.status, 'sent_to_customer'); assert.equal(Number(bookedQuote.data.quote.customer_price_total), 425, 'server price equals the price check');
-  const form = new FormData(); form.append('document_type', 'vehicle_release');
-  form.append('file', new Blob([new TextEncoder().encode('%PDF-1.4\n% synthetic release form\n%%EOF\n')], { type: 'application/pdf' }), 'release.pdf');
-  const upload = await fetch(`${base}/api/portal/quotes/${book.data.quote_id}/documents`, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form });
+  // Release form per vehicle (as the app sends it): the car's VIN goes with the file; a VIN not on the quote is refused.
+  const releaseUpload = vehicleVin => {
+    const form = new FormData(); form.append('document_type', 'vehicle_release'); form.append('vehicle_vin', vehicleVin);
+    form.append('file', new Blob([new TextEncoder().encode('%PDF-1.4\n% synthetic release form\n%%EOF\n')], { type: 'application/pdf' }), 'release.pdf');
+    return fetch(`${base}/api/portal/quotes/${book.data.quote_id}/documents`, { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form });
+  };
+  assert.equal((await releaseUpload(vin(9))).status, 400, 'a VIN that is not on the quote is refused');
+  const upload = await releaseUpload(vin(2));
   assert.equal(upload.status, 200, await upload.clone().text());
+  const quoteDocs = await request(`/api/portal/quotes/${book.data.quote_id}/documents`, { token });
+  assert.equal(quoteDocs.status, 200);
+  assert.ok(quoteDocs.data.documents.some(d => d.document_type === 'vehicle_release' && d.vehicle_vin === vin(2)), 'release stored for its car');
+  assert.deepEqual(quoteDocs.data.vehicles.map(v => [v.vin, v.release_not_required]), [[vin(2), false]]);
+  // Quote documents from the app: open the release file, remove it (marked replaced), other dealerships refused.
+  const release = quoteDocs.data.documents.find(d => d.vehicle_vin === vin(2));
+  const releaseFile = await fetch(`${base}/api${release.file_url}`, { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(releaseFile.status, 200); assert.match(Buffer.from(await releaseFile.arrayBuffer()).toString('latin1'), /^%PDF/);
+  assert.equal((await request(`/api/portal/quotes/${qOther}/documents`, { token })).status, 404);
+  assert.equal((await request(`/api/portal/quotes/${book.data.quote_id}/documents/${release.id}`, { method: 'DELETE', token })).status, 200);
+  assert.ok(!(await request(`/api/portal/quotes/${book.data.quote_id}/documents`, { token })).data.documents.some(d => d.id === release.id));
+  const again = await releaseUpload(vin(2)); assert.equal(again.status, 200); // the booking below is accepted with its release
   const accept = await request(`/api/portal/quotes/${book.data.quote_id}/decision`, { method: 'POST', token, body: { action: 'accept', reason: null } });
   assert.equal(accept.status, 200); assert.equal(accept.data.quote.status, 'accepted');
-  const ask = await request('/api/portal/inquiries', { method: 'POST', token, body: booking({ ...stopA, city: cityC }, [sedan(vin(3)), { ...sedan(vin(4)), vehicle_type: 'suv', condition: 'non_running' }]) });
+  const ask = await request('/api/portal/inquiries', { method: 'POST', token, body: booking({ ...stopA, city: cityC }, [{ ...sedan(vin(3)), release_not_required: true }, { ...sedan(vin(4)), vehicle_type: 'suv', condition: 'non_running', release_not_required: false }]) });
   assert.equal(ask.status, 200); assert.equal(ask.data.customer_approval_required, false);
   const askQuote = await request('/api/portal/quotes/' + ask.data.quote_id, { token });
   assert.equal(askQuote.data.quote.status, 'sourcing_rates'); assert.equal(askQuote.data.quote.vehicles.length, 2);
-  pass('Request transport: invalid VIN, foreign dealership and past dates refused; priced lane books at the checked price with a release form; a new lane goes to our team for a quote');
+  const askDocs = await request(`/api/portal/quotes/${ask.data.quote_id}/documents`, { token });
+  assert.deepEqual(Object.fromEntries(askDocs.data.vehicles.map(v => [v.vin, v.release_not_required])), { [vin(3)]: true, [vin(4)]: false }, '"not required" kept per car');
+  pass('Request transport: invalid VIN, foreign dealership and past dates refused; priced lane books at the checked price with a release form for its car (wrong VIN refused); "no release needed" kept per car; a new lane goes to our team for a quote');
 
   // Dealership switching: new tokens for another of the person's dealerships, never for someone else's.
   const secondOrg = id('ORG2');
@@ -288,7 +354,7 @@ try {
   if (passwordChanged) Object.assign(restore, { passwordHash: hashSync(state.password, 10) });
   if (originalName) Object.assign(restore, { name: originalName, phone: null });
   await db.contact.update({ where: { email: CUSTOMER }, data: restore }).catch(() => {});
-  await db.customerLocation.deleteMany({ where: { organizationId: 'MOB-CUSTOMER', id: { startsWith: 'MOB-LOC-' } } }).catch(() => {});
+  await db.customerLocation.deleteMany({ where: { organizationId: 'MOB-CUSTOMER', OR: [{ id: { startsWith: 'MOB-LOC-' } }, { id: { in: apiLocations } }] } }).catch(() => {});
   if (secondMembership) await db.orgMembership.delete({ where: { id: secondMembership.id } }).catch(() => {});
   await db.$disconnect();
 }

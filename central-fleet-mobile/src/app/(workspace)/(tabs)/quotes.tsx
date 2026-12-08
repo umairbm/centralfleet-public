@@ -10,6 +10,7 @@ import { CUSTOMER_LIST_LIMIT, useCustomerQuotes } from '../../../features/custom
 import { FilterChips, QuoteCard } from '../../../features/customer/components';
 import { quoteFilterLabel, type QuoteFilter } from '../../../api/customer';
 
+import { t } from '../../../i18n';
 const filters = (Object.keys(quoteFilterLabel) as QuoteFilter[]).map(value => ({ value, label: quoteFilterLabel[value] }));
 const isFilter = (value: unknown): value is QuoteFilter => filters.some(item => item.value === value);
 const empty: Record<QuoteFilter, string> = {
@@ -26,20 +27,20 @@ export default function Quotes() {
   const [lastRequested, setLastRequested] = useState(requested);
   if (requested !== lastRequested) { setLastRequested(requested); if (requested) setFilter(requested); }
   const quotes = useCustomerQuotes(filter);
-  if (session?.accountType !== 'customer') return <SafeAreaView edges={['top']} style={{ flex: 1 }}><View style={styles.page}><Notice tone="info" message="Quotes are available to customer accounts." /></View></SafeAreaView>;
+  if (session?.accountType !== 'customer') return <SafeAreaView edges={['top']} style={{ flex: 1 }}><View style={styles.page}><Notice tone="info" message={t('Quotes are available to customer accounts.')} /></View></SafeAreaView>;
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><FlatList
     testID="quotes-list" style={{ flex: 1 }} contentContainerStyle={[styles.page, { gap: 14 }]} data={quotes.data ?? []} keyExtractor={item => item.id}
     refreshing={quotes.isRefetching} onRefresh={() => void quotes.refetch()} renderItem={({ item }) => <QuoteCard quote={item} />}
     ListHeaderComponent={<View style={{ gap: 14 }}>
-      <ScreenHeader eyebrow="Prices" title="Quotes" right={<Button compact title="Request" icon="add" onPress={() => router.push('/(workspace)/book')} />} />
-      {!online && <Notice tone="warning" message="You are offline. The list may be out of date." />}
+      <ScreenHeader eyebrow={t('Prices')} title={t('Quotes')} right={<Button compact title={t('Request')} icon="add" onPress={() => router.push('/(workspace)/book')} />} />
+      {!online && <Notice tone="warning" message={t('You are offline. The list may be out of date.')} />}
       <FilterChips<QuoteFilter> options={filters} value={filter} onChange={setFilter} />
-      {quotes.isError && <><Notice error message="Could not load your quotes. Check your connection and try again." /><Button title="Retry" secondary icon="refresh" onPress={() => void quotes.refetch()} /></>}
+      {quotes.isError && <><Notice error message={t('Could not load your quotes. Check your connection and try again.')} /><Button title={t('Retry')} secondary icon="refresh" onPress={() => void quotes.refetch()} /></>}
     </View>}
     ListEmptyComponent={quotes.isPending ? <View style={{ gap: 14 }}><CardSkeleton /><CardSkeleton /></View>
-      : !quotes.isError ? <EmptyState icon="pricetag-outline" title="No quotes here" message={empty[filter]} /> : undefined}
+      : !quotes.isError ? <EmptyState icon="pricetag-outline" title={t('No quotes here')} message={empty[filter]} /> : undefined}
     ListFooterComponent={quotes.data && quotes.data.length >= CUSTOMER_LIST_LIMIT
-      ? <AppText tone="caption" style={{ textAlign: 'center' }}>Showing the newest {CUSTOMER_LIST_LIMIT}. Older quotes are on the web portal.</AppText> : undefined}
+      ? <AppText tone="caption" style={{ textAlign: 'center' }}>{t('Showing the newest {0}. Older quotes are on the web portal.', [CUSTOMER_LIST_LIMIT])}</AppText> : undefined}
   /></SafeAreaView>;
 }

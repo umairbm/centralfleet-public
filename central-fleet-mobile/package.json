@@ -76,7 +76,9 @@
     "test:customer:local": "node scripts/test-local-customer.mjs",
     "test:customer:browser": "node scripts/test-local-customer-browser.mjs",
     "test:staff:local": "node scripts/test-local-staff.mjs",
-    "test:staff:browser": "node scripts/test-local-staff-browser.mjs"
+    "test:staff:browser": "node scripts/test-local-staff-browser.mjs",
+    "screenshots:client:qa": "node scripts/client-screenshots.mjs --qa",
+    "screenshots:client": "node scripts/client-screenshots.mjs"
   },
   "private": true
 }

@@ -10,6 +10,7 @@ import { openFile } from '../../../features/loads/documents';
 import { money, type Payment } from '../../../api/carrier';
 import { formatDay, vehicleTitle } from '../../../lib/format';
 
+import { t } from '../../../i18n';
 const taxLines = (p: Payment) => ([['GST', p.gst_amount], ['PST', p.pst_amount], ['QST', p.qst_amount], ['HST', p.hst_amount]] as const).filter(([, amount]) => amount);
 
 export default function PaymentDetail() {
@@ -17,10 +18,10 @@ export default function PaymentDetail() {
   const { session, api } = useAuth(); const payment = usePayment(id);
   const [opening, setOpening] = useState(false); const [error, setError] = useState<string | null>(null);
   async function pdf(p: Payment) {
-    if (session?.demo) { setError('The PO PDF is available with a real account.'); return; }
+    if (session?.demo) { setError(t('The PO PDF is available with a real account.')); return; }
     if (!api) return;
     setOpening(true); setError(null);
-    try { await openFile(api, `/api/carriers/payments/${p.id}/pdf`, { filename: `${p.po_number ?? 'purchase-order-' + p.id}.pdf`, label: p.po_number ?? 'Purchase order' }); }
+    try { await openFile(api, `/api/carriers/payments/${p.id}/pdf`, { filename: `${p.po_number ?? 'purchase-order-' + p.id}.pdf`, label: p.po_number ?? t('Purchase order') }); }
     catch (e) { setError(errorMessage(e)); } finally { setOpening(false); }
   }
   if (payment.isPending) return <ScrollView contentContainerStyle={styles.page}><CardSkeleton /></ScrollView>;
@@ -31,29 +32,29 @@ export default function PaymentDetail() {
     <AppText style={{ fontWeight: strong ? '800' : '600', fontVariant: ['tabular-nums'] }}>{value}</AppText></View>;
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={payment.isRefetching} onRefresh={() => void payment.refetch()} tintColor={colors.brand} />}>
     <Card style={{ gap: 6 }}>
-      <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{p.po_number ?? `Payment ${p.id}`}</AppText><Pill label={paymentLabel(p.status)} tone={paymentTone(p.status)} /></View>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{p.po_number ?? t('Payment {0}', [p.id])}</AppText><Pill label={paymentLabel(p.status)} tone={paymentTone(p.status)} /></View>
       <AppText tone="title">{money(p.total)}</AppText>
-      <AppText tone="caption">{p.status === 'paid' ? `Paid ${formatDay(p.paid_date) ?? ''}` : p.due_date ? `Due ${formatDay(p.due_date)}` : 'Due date not set yet'}</AppText>
+      <AppText tone="caption">{p.status === 'paid' ? t('Paid {0}', [formatDay(p.paid_date) ?? '']) : p.due_date ? t('Due {0}', [formatDay(p.due_date)]) : t('Due date not set yet')}</AppText>
     </Card>
     <Card style={{ gap: 2 }}>
-      <AppText tone="label">Breakdown</AppText>
-      {line('Subtotal before tax', money(p.subtotal_before_tax ?? p.amount))}
+      <AppText tone="label">{t('Breakdown')}</AppText>
+      {line(t('Subtotal before tax'), money(p.subtotal_before_tax ?? p.amount))}
       {taxLines(p).map(([label, amount]) => line(label, money(amount)))}
-      {!taxLines(p).length && p.tax_amount ? line('Tax', money(p.tax_amount)) : null}
+      {!taxLines(p).length && p.tax_amount ? line(t('Tax'), money(p.tax_amount)) : null}
       <View style={{ height: 1, backgroundColor: colors.divider, marginVertical: 6 }} />
-      {line('Total', money(p.total), true)}
-      {p.amount_paid != null && line('Paid so far', money(p.amount_paid))}
-      {p.balance_due != null && line('Balance due', money(p.balance_due), true)}
+      {line(t('Total'), money(p.total), true)}
+      {p.amount_paid != null && line(t('Paid so far'), money(p.amount_paid))}
+      {p.balance_due != null && line(t('Balance due'), money(p.balance_due), true)}
     </Card>
     <Card style={{ gap: 0, paddingVertical: 6 }}>
-      {p.order && <ListRow icon="car-outline" title={`${vehicleTitle(p.order)} · ${p.order.id}`} subtitle={p.order.actual_delivery_date ? `Delivered ${formatDay(p.order.actual_delivery_date)}` : 'Open load'}
+      {p.order && <ListRow icon="car-outline" title={`${vehicleTitle(p.order)} · ${p.order.id}`} subtitle={p.order.actual_delivery_date ? t('Delivered {0}', [formatDay(p.order.actual_delivery_date)]) : t('Open load')}
         onPress={() => router.push({ pathname: '/(workspace)/loads/[id]', params: { id: p.order!.id } })} />}
-      {paymentMethodLabel(p.payment_method) && <ListRow icon="card-outline" title="Paid by" subtitle={[paymentMethodLabel(p.payment_method), p.payment_reference].filter(Boolean).join(' · ')} />}
-      {p.invoice_uploaded !== undefined && <ListRow icon={p.invoice_uploaded ? 'checkmark-circle-outline' : 'alert-circle-outline'} title="Your invoice"
-        subtitle={p.invoice_uploaded ? 'Received' : 'Not received yet. Upload it from the delivered load.'} />}
+      {paymentMethodLabel(p.payment_method) && <ListRow icon="card-outline" title={t('Paid by')} subtitle={[paymentMethodLabel(p.payment_method), p.payment_reference].filter(Boolean).join(' · ')} />}
+      {p.invoice_uploaded !== undefined && <ListRow icon={p.invoice_uploaded ? 'checkmark-circle-outline' : 'alert-circle-outline'} title={t('Your invoice')}
+        subtitle={p.invoice_uploaded ? t('Received') : t('Not received yet. Upload it from the delivered load.')} />}
     </Card>
-    {p.notes && <Notice tone="neutral" title="Note" message={p.notes} />}
+    {p.notes && <Notice tone="neutral" title={t('Note')} message={p.notes} />}
     {error && <Notice error message={error} />}
-    <Button title="Open purchase order (PDF)" icon="document-outline" variant="secondary" busy={opening} onPress={() => void pdf(p)} />
+    <Button title={t('Open purchase order (PDF)')} icon="document-outline" variant="secondary" busy={opening} onPress={() => void pdf(p)} />
   </ScrollView>;
 }

@@ -10,6 +10,7 @@ import type { Carrier } from '../../api/contracts';
 import { errorMessage, useAuth } from '../auth/provider';
 import * as demo from './demo';
 
+import { t } from '../../i18n';
 const enc = encodeURIComponent;
 /** Account-scoped query: never shared between sign-ins, never run for customer/admin shells. */
 function useCarrierQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number; refetchInterval?: number | false; placeholder?: boolean } = {}) {
@@ -78,7 +79,7 @@ export const usePayment = (id: string) => useCarrierQuery<Payment>(['payment', i
   // The detail route has no "total"; use the list's rule (subtotal before tax + tax), as on the PO.
   return { ...payment, total: payment.total ?? Math.round(((payment.subtotal_before_tax ?? payment.amount) + (payment.tax_amount ?? 0)) * 100) / 100 };
 },
-  () => { const found = demo.demoPayments().find(item => String(item.id) === id); if (!found) throw new Error('Sample payment not found.'); return found; }, { enabled: Boolean(id) });
+  () => { const found = demo.demoPayments().find(item => String(item.id) === id); if (!found) throw new Error(t('Sample payment not found.')); return found; }, { enabled: Boolean(id) });
 export const useCarrierDocuments = () => useCarrierQuery<CarrierDocument[]>(['documents'], async (api, signal) => (await api.get<{ documents: CarrierDocument[] }>('/api/carriers/documents', signal)).documents ?? [], demo.demoDocuments);
 export const useProfile = () => useCarrierQuery<Profile>(['profile'], (api, signal) => api.get('/api/carriers/profile', signal), demo.demoProfile);
 export const useLanguage = () => useCarrierQuery<'en' | 'fr'>(['language'], async (api, signal) => (await api.get<{ language: 'en' | 'fr' }>('/api/carriers/preferences', signal)).language, () => 'en');
@@ -99,19 +100,19 @@ export const useVinSearch = (vin: string) => useCarrierQuery<VinMatch[]>(['vin',
  * One carrier write: offline check, a tap latch, demo short-circuit and cache refresh.
  * Writes are sent once and never replayed; an unknown outcome asks the person to refresh first.
  */
-export function useCarrierWrite<I, O = unknown>({ run, invalidate, demoMessage = 'Demo preview only. Nothing was sent or saved.', success, account = 'carrier' }: {
+export function useCarrierWrite<I, O = unknown>({ run, invalidate, demoMessage = t('Demo preview only. Nothing was sent or saved.'), success, account = 'carrier' }: {
   run(api: ApiClient, input: I): Promise<O>; invalidate?: QueryKey[]; demoMessage?: string; success?: string | ((output: O, input: I) => string | null);
-  /** Which signed-in account may send it (customer screens reuse the same rules). */
-  account?: 'carrier' | 'customer';
+  /** Which signed-in account may send it (customer and staff screens reuse the same rules). */
+  account?: 'carrier' | 'customer' | 'admin';
 }) {
   const { session, api } = useAuth(); const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const latch = useRef(false);
   const mutation = useMutation({ retry: false, networkMode: 'always',
     mutationFn: async (input: I) => {
-      if (!onlineManager.isOnline()) throw new Error('You are offline. Reconnect before saving.');
+      if (!onlineManager.isOnline()) throw new Error(t('You are offline. Reconnect before saving.'));
       if (session?.demo) return { demo: true } as O & { demo?: boolean };
-      if (!api || session?.accountType !== account) throw new Error(`Sign in with a ${account} account.`);
+      if (!api || session?.accountType !== account) throw new Error(account === 'admin' ? t('Sign in with a staff account.') : account === 'carrier' ? t('Sign in with a carrier account.') : t('Sign in with a customer account.'));
       return run(api, input);
     },
     onSuccess: (output, input) => {
