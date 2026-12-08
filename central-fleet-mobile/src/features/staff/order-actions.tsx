@@ -21,7 +21,7 @@ export function WriteOutcome({ write, onRefresh }: { write: WriteState; onRefres
   return <>
     {write.message && <Notice tone={write.demo ? 'info' : 'success'} message={write.message} />}
     {write.error && <Notice error message={write.error}>
-      {(write.unknown || /changed by someone else/i.test(write.error)) && <Button compact variant="ghost" title={t('Refresh this order')} icon="refresh" onPress={onRefresh} />}
+      {(write.unknown || /changed by someone else|already resolved/i.test(write.error)) && <Button compact variant="ghost" title={t('Refresh this order')} icon="refresh" onPress={onRefresh} />}
     </Notice>}
   </>;
 }
@@ -72,7 +72,7 @@ export function OrderActions({ detail, permissions, onRefresh }: { detail: Staff
 
   return <Card style={{ gap: 10 }} testID="order-actions">
     <AppText tone="label">{t('Manage this order')}</AppText>
-    {blocking > 0 && <Notice tone="warning" message={tn(blocking, 'Resolve {0} blocking exception before advancing this order (on the web admin).', 'Resolve {0} blocking exceptions before advancing this order (on the web admin).')} />}
+    {blocking > 0 && <Notice tone="warning" message={tn(blocking, 'Resolve {0} blocking exception (under Exceptions below) before advancing this order.', 'Resolve {0} blocking exceptions (under Exceptions below) before advancing this order.')} />}
     <View style={{ gap: 8 }}>
       {actions.map(({ action, blocked }, index) => <Button key={action} title={ACTION_LABEL[action]} disabled={blocked || write.pending}
         variant={action === 'cancel' ? 'danger' : index === 0 ? 'primary' : 'secondary'}

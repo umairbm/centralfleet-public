@@ -14,6 +14,17 @@ Regenerated 8 December 2026 (51 files, git apply --check OK on 8d43f4d4):
 - /api/portal/quotes and /api/portal/invoices pass take: limit directly (undefined
   = no limit) instead of a conditional spread.
 - No schema change, no migration.
+Later on 8 December (53 files, git apply --check OK on 8d43f4d4), exceptions:
+- POST /api/admin/exceptions and PATCH /api/admin/exceptions/:id/resolve record the
+  signed-in staff member's name for phone sign-ins too (read from the cookie only
+  before, so a phone was recorded as "admin").
+- Report: unknown type or severity -> 400 (was a database error, 500); description
+  at most 5,000 characters.
+- Resolve: the exception is claimed (open -> resolved) first inside the
+  transaction, so two people resolving at once get one success and one 409
+  EXCEPTION_ALREADY_RESOLVED, and none of the loser's side effects (carrier or
+  rate change, cancellation) apply. adjustedRate / repairCost / settlementAmount
+  must be numbers of 0 or more. Same behaviour for the web otherwise.
 
 mobile-backend.patch contains the current local mobile backend changes, including
 new API routes and tests.

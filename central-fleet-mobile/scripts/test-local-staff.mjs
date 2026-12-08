@@ -165,8 +165,59 @@ try {
   assert.equal(reopen.status, 200, JSON.stringify(reopen.data)); assert.equal((await orderOf(orderA)).status, 'needs_carrier');
   pass('Cancel with a reason, then reopen: back to Unassigned');
 
+  // ---- Exceptions from the phone: report and resolve (same endpoints as the web order page) ----
+  const exceptionOf = id => db.exception.findUnique({ where: { id }, select: { status: true, resolutionAction: true, resolutionNote: true, reportedBy: true, severity: true } });
+  const badType = await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderB, type: 'made_up', description: 'x' } });
+  assert.equal(badType.status, 400);
+  assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderB, type: 'vehicle_damaged', severity: 'huge', description: 'x' } })).status, 400);
+  assert.equal(await db.exception.count({ where: { orderId: orderB } }), 0);
+  const reported = await request('/api/admin/exceptions', { method: 'POST', token: tok,
+    body: { order_id: orderB, type: 'vehicle_damaged', severity: 'critical', description: 'Synthetic: dent on the rear door' } });
+  assert.equal(reported.status, 201, JSON.stringify(reported.data));
+  const excId = reported.data.exception.id;
+  assert.equal((await orderOf(orderB)).status, 'on_hold');
+  assert.equal((await exceptionOf(excId)).severity, 'critical');
+  const reportEvent = await db.activityEvent.findFirst({ where: { parentType: 'exception', parentId: excId, eventType: 'exception_created' } });
+  assert.equal(reportEvent?.actorName, dispUser.name, 'the report is recorded under the dispatcher’s name (was "admin" for phone sign-ins)');
+  const withException = await request(at(orderB) + '?carriers=0', { token: tok });
+  assert.ok(withException.data.exceptions.some(e => e.id === excId && e.status === 'open' && e.type === 'vehicle_damaged'));
+  pass('Report a problem: unknown type/severity refused (400, nothing saved); saved under the dispatcher’s name; order on hold; listed on the order');
+
+  assert.equal((await request(`/api/admin/exceptions/${excId}/resolve`, { method: 'PATCH', token: tok, body: { action: 'damage_documented' } })).status, 400);
+  assert.equal((await exceptionOf(excId)).status, 'open');
+  const resolveRace = await Promise.all([1, 2].map(n => request(`/api/admin/exceptions/${excId}/resolve`, { method: 'PATCH', token: tok,
+    body: { action: 'damage_documented', note: `Synthetic photos on file (${n})` } })));
+  assert.deepEqual(resolveRace.map(r => r.status).sort(), [200, 409], JSON.stringify(resolveRace.map(r => r.data)));
+  assert.equal(resolveRace.find(r => r.status === 409).data.code, 'EXCEPTION_ALREADY_RESOLVED');
+  assert.equal(await db.activityEvent.count({ where: { parentType: 'exception', parentId: excId, eventType: 'exception_resolved' } }), 1);
+  const resolvedRow = await exceptionOf(excId);
+  assert.equal(resolvedRow.status, 'resolved'); assert.equal(resolvedRow.resolutionAction, 'damage_documented');
+  assert.equal((await db.activityEvent.findFirst({ where: { parentType: 'exception', parentId: excId, eventType: 'exception_resolved' } })).actorName, dispUser.name);
+  assert.equal((await orderOf(orderB)).status, 'on_hold', 'resolving does not resume the order (web behaviour)');
+  pass('Resolve: a required note is enforced; two people resolving at once -> exactly one applies, the other 409; order stays on hold');
+
+  const orderC = `MOB-STAFF-${runId}-C`; staffOrders.push(orderC);
+  await db.order.create({ data: { ...fixture, id: orderC, carrierId: 'MOB-OTHER', carrierCost: 350, status: 'dispatched' } });
+  const noShow = await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderC, type: 'carrier_no_show', description: 'Synthetic: carrier did not come' } });
+  assert.equal(noShow.status, 201);
+  const noShowId = noShow.data.exception.id;
+  assert.equal((await request(`/api/admin/exceptions/${noShowId}/resolve`, { method: 'PATCH', token: tok, body: { action: 'reassigned_carrier', newCarrierId: 'MOB-CARRIER', adjustedRate: -5 } })).status, 400);
+  assert.equal((await exceptionOf(noShowId)).status, 'open');
+  const reassign = await request(at(orderC) + '/assign-carrier', { method: 'POST', token: tok,
+    body: { carrier_id: 'MOB-CARRIER', carrier_rate: 380, customer_rate: 500, notify_carrier: false, expected_status: 'on_hold', expected_carrier_id: 'MOB-OTHER' } });
+  assert.equal(reassign.status, 200, JSON.stringify(reassign.data));
+  const fixed = await request(`/api/admin/exceptions/${noShowId}/resolve`, { method: 'PATCH', token: tok,
+    body: { action: 'reassigned_carrier', note: 'Carrier reassigned from route options.', newCarrierId: 'MOB-CARRIER', adjustedRate: 380 } });
+  assert.equal(fixed.status, 200, JSON.stringify(fixed.data));
+  const orderCNow = await orderOf(orderC);
+  assert.equal(orderCNow.carrierId, 'MOB-CARRIER'); assert.equal(Number(orderCNow.carrierCost), 380); assert.equal(orderCNow.status, 'carrier_pending_acceptance');
+  assert.equal((await exceptionOf(noShowId)).resolutionAction, 'reassigned_carrier');
+  pass('Carrier no-show fixed from the phone: negative rate refused; new carrier assigned on the held order, then the exception resolved as reassigned');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
+  assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
+  assert.equal(await db.exception.count({ where: { orderId: orderA } }), 0);
   const viewOnly = await request(at(orderA) + '/notes', { method: 'POST', token: tok, body: { content: 'must not be saved' } });
   assert.equal(viewOnly.status, 403);
   assert.equal((await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'on_hold', expected_status: 'needs_carrier' } })).status, 403);
@@ -175,7 +226,7 @@ try {
   assert.equal((await orderOf(orderA)).status, 'needs_carrier');
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'dispatcher' } });
   roleSwapped = false;
-  pass('Without "Manage orders" (accounting role) every change is refused (403) and nothing is written; reading still works');
+  pass('Without "Manage orders" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works');
 
   writeFileSync(resolve(mobile, 'docs/local-staff-verification.json'), JSON.stringify({ environment: 'isolated local Docker database with synthetic records', live_requests: 0, checks }, null, 2) + '\n');
   console.log(`\n${checks.length} staff HTTP checks passed.`);
@@ -184,6 +235,7 @@ try {
   if (roleSwapped) await db.user.update({ where: { email: DISPATCHER }, data: { role: 'dispatcher' } }).catch(() => {});
   // Test orders are closed so they do not fill the board's open columns on later runs.
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
+  if (staffOrders.length) await db.exception.updateMany({ where: { orderId: { in: staffOrders }, status: 'open' }, data: { status: 'resolved', resolvedAt: new Date() } }).catch(() => {});
   for (const token of sessions) if (token) await request('/api/mobile/auth/logout', { method: 'POST', body: { refresh_token: token } }).catch(() => {});
   await db.$disconnect();
 }

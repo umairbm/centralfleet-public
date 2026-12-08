@@ -32,10 +32,11 @@ function englishTexts() {
             for (const property of node.arguments[0].properties) if (ts.isPropertyAssignment(property)) { const text = literal(property.initializer); if (text) keep(text, file); }
         }
         if (ts.isPropertyAssignment(node) && node.name.getText(source) === 'label') { const text = literal(node.initializer); if (text && /[A-Za-z]/.test(text)) keep(text, file); }
-        if (ts.isVariableDeclaration(node) && ['DIALOG', 'loadStages'].includes(node.name.getText(source)) && node.initializer) {
+        // Fixed text tables: strings in arrays (steps) and in title/message/hint/group properties.
+        if (ts.isVariableDeclaration(node) && ['DIALOG', 'loadStages', 'EXCEPTION_PLAYBOOKS', 'REASSIGN_STEPS', 'REASSIGN_CHOICE', 'EXCEPTION_TYPE_GROUPS'].includes(node.name.getText(source)) && node.initializer) {
           const inner = (child: ts.Node) => {
             const text = literal(child);
-            if (text && (ts.isArrayLiteralExpression(child.parent) || (ts.isPropertyAssignment(child.parent) && ['title', 'message'].includes(child.parent.name.getText(source))))) keep(text, file);
+            if (text && (ts.isArrayLiteralExpression(child.parent) || (ts.isPropertyAssignment(child.parent) && ['title', 'message', 'hint', 'group'].includes(child.parent.name.getText(source))))) keep(text, file);
             ts.forEachChild(child, inner);
           };
           inner(node.initializer);

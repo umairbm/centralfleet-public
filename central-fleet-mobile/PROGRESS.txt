@@ -15,8 +15,9 @@ Code status by account type (local isolated backend; no physical-device testing)
   device checks; card checkout and statement not run end to end locally.
 - Staff: phase 1 (read-only board, order detail, carriers) and, 8 December,
   phase 5 staff writes: assign/change carrier, status buttons, reopen, dates
-  and carrier notes, request update, internal notes, customer replies.
-  Remaining: accept on behalf of carrier, exceptions, prices/addresses,
+  and carrier notes, request update, internal notes, customer replies, and
+  report/resolve exceptions (done 8 December, see EXCEPTIONS below).
+  Remaining: accept on behalf of carrier, prices/addresses,
   quotes/inquiries pricing, finance screens, device checks.
 - Local copy of the real database for sign-in testing: start-real.cmd (see
   REAL DATA COPY below). Only carriers whose company is active can open the app.
@@ -152,7 +153,8 @@ PENDING - PRIORITIZED DEVELOPMENT (CURRENT)
    change/cancel, invoices + PDF and server-authorized dealership switching.
    Remaining: card payments, statement PDF, saved-address management.
 8. DONE locally (4 and 8 December): staff bearer permissions/audit, read-only
-   board and staff order changes. Expenses and finance screens not started.
+   board, staff order changes and exceptions (report/resolve). Expenses and
+   finance screens not started.
 9. Push/deep links, accessibility, French localization and release profiling.
 10. Physical iPhone/Android testing, signing/build accounts, store assets,
     installable development builds and staged store release.
@@ -1165,9 +1167,67 @@ test:evidence:browser 4/4, test:demo:browser 20/20 (CF_DEMO_URL=localhost:8084).
 The first staff browser runs timed out while the dev server compiled routes for
 the first time on this PC (one carrier search took 15 s); passed once warm.
 Not done: bundle exports, Expo doctor, real-copy/heavy databases on this PC.
-Still pending (code, phase 5 staff): report/resolve exceptions, accept on behalf
-of a carrier, prices/addresses/VIN, documents, invoices/POs, quotes/inquiries
-pricing, finance and the web's new expenses screen. Phase 6 (development build,
-device checks) still needs an EAS account and the owner's phones.
+Still pending (code, phase 5 staff) after this sync: report/resolve exceptions
+(DONE later the same day, see below), accept on behalf of a carrier,
+prices/addresses/VIN, documents, invoices/POs, quotes/inquiries pricing,
+finance and the web's new expenses screen. Phase 6 (development build, device
+checks) still needs an EAS account and the owner's phones.
 Scope: no live requests or writes; writes only to the new local synthetic
 database and local test files.
+
+STAFF EXCEPTIONS: REPORT AND RESOLVE FROM THE PHONE - 8 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+[DONE] Report a problem (order screen > Exceptions > Report a problem;
+       board/[id]/exception.tsx): the web's type list (server-configured list from
+       /api/admin/exception-types when there is one, else the web's built-in
+       groups), severity, description, confirmation that the order goes on hold.
+       Offered on orders that are not delivered or cancelled (those stay on the
+       web admin), with "Manage orders" only.
+[DONE] Exceptions on the order screen: open ones with severity, who reported it,
+       "Blocks this order" and a Resolve button; the last 3 resolved ones with
+       the outcome and note. The blocking notice now points to this list.
+[DONE] Resolve (board/[id]/resolve.tsx): the web's playbooks: steps per type and
+       only the actions the web offers (two per type); carrier problems
+       (cancelled, no-show, not responding, over capacity, refused, rejected)
+       -> "Reassign carrier" or "No action needed"; other types -> no action.
+       The web's note hint is filled in; a note is required where the web
+       requires one. "Cancel order" is shown as a destructive confirmation.
+       After resolving, the app says the order stays on hold (as on the web,
+       resolving does not resume it).
+[DONE] Reassign and resolve: the assign screen opened from Resolve lets the
+       assignment through the exception block (web does the same), then
+       resolves the exception as "reassigned_carrier" with the new carrier and
+       rate. If that second step fails the app says the carrier is assigned but
+       the exception is still open, with "Resolve the exception again".
+[DONE] Assign screen carrier search now waits for typing to pause (350 ms, like
+       the Carriers tab and board search) instead of one request per letter.
+[DONE] Demo: admin demo orders show a blocking (critical) exception, a resolved
+       one and a non-blocking delay; the demo had an invalid type
+       (delivery_delay) which is fixed. Writes stay demo previews.
+[DONE] French: 177 new texts (types, playbook steps and hints, screens);
+       tests/i18n.test.ts now also checks the playbook and type tables.
+[DONE] Backend (patch 53 files, git apply --check OK on 8d43f4d4): staff name
+       on report/resolve for phone sign-ins (was "admin"); unknown type or
+       severity -> 400 instead of a 500; race-safe resolve (exactly one of two
+       simultaneous resolutions applies, the other 409 with nothing changed);
+       negative amounts refused. No schema change, no migration.
+Validation actually run (local synthetic database only, no live requests):
+- typecheck and lint clean; unit tests 95/95 (new tests/staff-exceptions.test.ts,
+  7 tests: choices per type, every action/type accepted by the server, note
+  rules, bodies, report rules, French names).
+- test:staff:local 21/21 (3 new: report incl. 400 for bad type/severity, staff
+  name and on-hold; resolve with required note and a simultaneous-resolve race;
+  carrier no-show fixed by reassign + resolve on a held order, negative rate
+  refused; accounting role cannot report).
+- Changed backend files: no new type errors (full-project count unchanged
+  apart from a generated .next/types file of the running dev server).
+Not done:
+- No browser walkthrough of the new exception screens. Browser test runs on
+  this PC kept timing out because the local Next dev server recompiles idle
+  routes (8-25 s each, longer than the app's 20 s request limit); the user
+  asked to drop that work. The last full staff browser run (11/11) was before
+  these screens. test-local-staff-browser.mjs keeps only the board-list
+  selector fix from earlier today.
+- Physical-device checks of the new screens.
+Remaining staff items: accept on behalf of a carrier, prices/addresses/VIN,
+documents, invoices/POs, quotes/inquiries pricing, finance and expenses.

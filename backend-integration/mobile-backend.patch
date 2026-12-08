@@ -19,6 +19,177 @@ index bcbd248..4fed8dc 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/exceptions/[id]/resolve/route.ts b/src/app/api/admin/exceptions/[id]/resolve/route.ts
+index 6be3048..dc66994 100644
+--- a/src/app/api/admin/exceptions/[id]/resolve/route.ts
++++ b/src/app/api/admin/exceptions/[id]/resolve/route.ts
+@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
+ import type { Prisma } from "@prisma/client";
+ 
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
+-import { getSessionFromCookie } from "@/lib/auth";
+ import { isCustomerPortalExceptionType, customerExceptionLabel } from "@/lib/customer-portal-exceptions";
+ import {
+   applyResolutionSideEffects,
+@@ -16,26 +15,19 @@ import { voidFinanceForCancelledOrder } from "@/lib/services/zoho-sync-flow";
+ 
+ type ResolveExceptionBody = Partial<ResolveExceptionPayload> & { action?: string };
+ 
+-async function getActorLabel() {
+-  const session = await getSessionFromCookie();
+-  if (!session) return "admin";
+-  if (session.adminUserId) {
+-    const user = await prisma.user.findUnique({
+-      where: { id: session.adminUserId },
+-      select: { name: true },
+-    });
+-    return user?.name?.trim() || "admin";
+-  }
+-  if (session.contactId) {
+-    const contact = await prisma.contact.findUnique({
+-      where: { id: session.contactId },
+-      select: { name: true },
+-    });
+-    return contact?.name?.trim() || "admin";
+-  }
+-  return "admin";
++/**
++ * The staff member's name from the signed-in admin user id (web cookie or mobile staff token).
++ * Was read from the cookie only, so a phone sign-in was recorded as "admin".
++ */
++async function getActorLabel(adminUserId: number | null | undefined) {
++  if (!adminUserId) return "admin";
++  const user = await prisma.user.findUnique({ where: { id: adminUserId }, select: { name: true } });
++  return user?.name?.trim() || "admin";
+ }
+ 
++/** Thrown inside the transaction when another person resolved the exception first. */
++class AlreadyResolvedError extends Error {}
++
+ function toExceptionActivityId() {
+   // Keep under varchar(20) used by activity_events.id
+   return `ACTE-${Date.now()}`;
+@@ -88,10 +80,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
+     return NextResponse.json({ ok: false, error: "Exception not found." }, { status: 404 });
+   }
+   if (existing.status === "resolved") {
+-    return NextResponse.json({ ok: false, error: "Exception is already resolved." }, { status: 409 });
++    return NextResponse.json({ ok: false, code: "EXCEPTION_ALREADY_RESOLVED", error: "Exception is already resolved." }, { status: 409 });
+   }
+ 
+-  const actorName = await getActorLabel();
++  const actorName = await getActorLabel(auth.session.adminUserId);
++
++  for (const [field, value] of [["adjustedRate", body.adjustedRate], ["repairCost", body.repairCost], ["settlementAmount", body.settlementAmount]] as const) {
++    if (value != null && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
++      return NextResponse.json({ ok: false, error: `${field} must be a number of 0 or more.` }, { status: 400 });
++    }
++  }
+ 
+   try {
+     const payload: ResolveExceptionPayload = {
+@@ -110,6 +108,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
+       if (!existing.order) {
+         throw new Error("Exception must belong to an order.");
+       }
++      // Claim the exception first: of two people resolving at the same moment exactly one goes on
++      // (the other gets 409 and none of its side effects, such as a carrier or rate change, apply).
++      const claimed = await tx.exception.updateMany({
++        where: { id, status: "open" },
++        data: { status: "resolved", resolvedAt: new Date() },
++      });
++      if (claimed.count !== 1) throw new AlreadyResolvedError();
++
+       const orderSnapshot = {
+         id: existing.order.id,
+         carrierId: existing.order.carrierId,
+@@ -211,6 +217,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
+ 
+     return NextResponse.json({ ok: true, exception: mapExceptionRow(updated) });
+   } catch (error) {
++    if (error instanceof AlreadyResolvedError) {
++      return NextResponse.json(
++        { ok: false, code: "EXCEPTION_ALREADY_RESOLVED", error: "Exception is already resolved." },
++        { status: 409 }
++      );
++    }
+     return NextResponse.json(
+       { ok: false, error: error instanceof Error ? error.message : "Failed to resolve exception." },
+       { status: 400 }
+diff --git a/src/app/api/admin/exceptions/route.ts b/src/app/api/admin/exceptions/route.ts
+index 0c9d62a..2fbd422 100644
+--- a/src/app/api/admin/exceptions/route.ts
++++ b/src/app/api/admin/exceptions/route.ts
+@@ -1,9 +1,8 @@
+ import { NextResponse } from "next/server";
+-import type { Prisma } from "@prisma/client";
++import { ExceptionSeverity, ExceptionType, type Prisma } from "@prisma/client";
+ 
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
+ import { mapExceptionRow } from "@/lib/exceptions-api";
+-import { getSessionFromCookie } from "@/lib/auth";
+ import { prisma } from "@/lib/prisma";
+ 
+ type CreateExceptionBody = {
+@@ -17,24 +16,14 @@ function toExceptionId() {
+   return `EXC-${Date.now()}`;
+ }
+ 
+-async function getActorLabel() {
+-  const session = await getSessionFromCookie();
+-  if (!session) return "admin";
+-  if (session.adminUserId) {
+-    const user = await prisma.user.findUnique({
+-      where: { id: session.adminUserId },
+-      select: { name: true },
+-    });
+-    return user?.name?.trim() || "admin";
+-  }
+-  if (session.contactId) {
+-    const contact = await prisma.contact.findUnique({
+-      where: { id: session.contactId },
+-      select: { name: true },
+-    });
+-    return contact?.name?.trim() || "admin";
+-  }
+-  return "admin";
++/**
++ * The staff member's name from the signed-in admin user id (web cookie or mobile staff token).
++ * Was read from the cookie only, so a phone sign-in was recorded as "admin".
++ */
++async function getActorLabel(adminUserId: number | null | undefined) {
++  if (!adminUserId) return "admin";
++  const user = await prisma.user.findUnique({ where: { id: adminUserId }, select: { name: true } });
++  return user?.name?.trim() || "admin";
+ }
+ 
+ export async function GET(request: Request) {
+@@ -202,6 +191,16 @@ export async function POST(request: Request) {
+       { status: 400 }
+     );
+   }
++  // An unknown type or severity used to reach the database and fail with a 500.
++  if (!(Object.values(ExceptionType) as string[]).includes(type)) {
++    return NextResponse.json({ ok: false, error: "Unknown exception type." }, { status: 400 });
++  }
++  if (!(Object.values(ExceptionSeverity) as string[]).includes(severity)) {
++    return NextResponse.json({ ok: false, error: "Severity must be critical, medium or low." }, { status: 400 });
++  }
++  if (description.length > 5000) {
++    return NextResponse.json({ ok: false, error: "Description is too long (5,000 characters at most)." }, { status: 400 });
++  }
+ 
+   const order = await prisma.order.findUnique({
+     where: { id: orderId },
+@@ -211,7 +210,7 @@ export async function POST(request: Request) {
+     return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
+   }
+ 
+-  const actorName = await getActorLabel();
++  const actorName = await getActorLabel(auth.session.adminUserId);
+ 
+   const exceptionId = toExceptionId();
+   const activityId = `ACT-${Date.now()}`;
 diff --git a/src/app/api/admin/orders/[id]/messages/route.ts b/src/app/api/admin/orders/[id]/messages/route.ts
 index a4618ff..9593883 100644
 --- a/src/app/api/admin/orders/[id]/messages/route.ts
