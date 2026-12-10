@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import type { ApiClient } from '../../api/client';
-import { assignableCarrierQuery, boardQuery, carrierQuery, routeMatchQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
+import { assignableCarrierQuery, boardQuery, can, carrierQuery, routeMatchQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
   type ExceptionTypeOptions, type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
 import { EXCEPTION_TYPE_GROUPS } from '../../api/staff';
 import { useAuth } from '../auth/provider';
@@ -10,8 +10,11 @@ import * as demo from './demo';
 import { t } from '../../i18n';
 const enc = encodeURIComponent;
 
-/** Account-scoped query for staff accounts only (never cached across sign-ins). The demo answers with sample data. */
-function useStaffQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number } = {}) {
+/**
+ * Account-scoped query for staff accounts only (never cached across sign-ins). The demo answers with sample data.
+ * Building block for every staff module: new screens add their query here with a demo sample.
+ */
+export function useStaffQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number } = {}) {
   const { session, api } = useAuth();
   return useQuery({
     queryKey: [session?.key, 'staff', ...key], enabled: session?.accountType === 'admin' && (session.demo || Boolean(api)) && (options.enabled ?? true),
@@ -22,6 +25,12 @@ function useStaffQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSign
 /** Who is signed in and what they may open (the web admin's permissions). Rarely changes. */
 export const useStaffMe = () => useStaffQuery<StaffMe>(['me'], (api, signal) => api.get('/api/mobile/v1/staff', signal), () => demo.demoStaffMe, { staleTime: 5 * 60_000 });
 
+/** Whether the signed-in staff member holds a web permission (false while loading). Only hides; the server decides. */
+export function useStaffCan() {
+  const me = useStaffMe().data;
+  return (permission: string) => can(me, permission);
+}
+
 /** The web board's counts (database counts, no rows), optionally for one carrier. Includes open exceptions. */
 export const useBoardCounts = (carrierId?: string) => useStaffQuery<BoardCounts>(['counts', carrierId ?? ''],
   async (api, signal) => (await api.get<{ counts: BoardCounts }>('/api/admin/counts?module=orders' + (carrierId ? '&carrier_id=' + enc(carrierId) : ''), signal)).counts, () => demo.demoBoardCounts(carrierId), { staleTime: 30_000 });
@@ -30,7 +39,8 @@ export const useBoardCounts = (carrierId?: string) => useStaffQuery<BoardCounts>
 export const useBoardGlance = (stage: BoardStage, limit = 5) => useStaffQuery<BoardPage>(['glance', stage, limit],
   (api, signal) => api.get(boardQuery(stage, 1, { limit }), signal), () => demo.demoBoard(stage, '', undefined, limit), { staleTime: 30_000 });
 
-function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
+/** A paged staff list (page/limit/total answers), rows de-duplicated across pages; for every staff list screen. */
+export function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
   const { session, api } = useAuth();
   const query = useInfiniteQuery({
     queryKey: [session?.key, 'staff', ...key], enabled: session?.accountType === 'admin' && (session.demo || Boolean(api)) && enabled,

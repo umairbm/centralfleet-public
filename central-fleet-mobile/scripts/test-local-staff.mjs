@@ -1,11 +1,13 @@
 // Real HTTP checks for staff (admin / dispatcher) sign-in on the mobile app: the staff API accepts the
 // mobile token with the same permission checks as the web, and nobody else can use it. Phase 5: staff
 // changes from the phone (assign, status, request update, notes, replies, dates) with stale-screen guards.
+// Admin plan phase 0: files and PDFs (order/carrier documents, invoice and PO PDFs, statements) accept the
+// phone's staff token with the route's permission.
 // Isolated local backend and synthetic database only. Usage: npm run test:staff:local
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 
@@ -213,6 +215,57 @@ try {
   assert.equal(orderCNow.carrierId, 'MOB-CARRIER'); assert.equal(Number(orderCNow.carrierCost), 380); assert.equal(orderCNow.status, 'carrier_pending_acceptance');
   assert.equal((await exceptionOf(noShowId)).resolutionAction, 'reassigned_carrier');
   pass('Carrier no-show fixed from the phone: negative rate refused; new carrier assigned on the held order, then the exception resolved as reassigned');
+
+  // Files and PDFs (admin plan phase 0): these routes took only the web cookie. A synthetic PDF in the
+  // backend worktree's public/uploads (git-ignored), removed again below.
+  const uploads = resolve(mobile, '../central-fleet-backend-mobile/public/uploads/mobile-test');
+  mkdirSync(uploads, { recursive: true });
+  const pdfBytes = Buffer.from('%PDF-1.4\n% synthetic mobile test document\n%%EOF\n');
+  const diskFile = resolve(uploads, `${runId}.pdf`);
+  writeFileSync(diskFile, pdfBytes);
+  // A new file under public/ makes the development server rebuild once; let that settle before reading it.
+  await new Promise(done => setTimeout(done, 2000));
+  const doc = await db.document.create({ data: { parentType: 'order', parentId: orderA, documentType: 'other', filename: `mobile-test-${runId}.pdf`,
+    fileUrl: `/uploads/mobile-test/${runId}.pdf`, mimeType: 'application/pdf', fileSizeKb: 1 } });
+  try {
+    const docPath = `${at(orderA)}/documents/${doc.id}`;
+    const download = await fetch(base + docPath + '/file', { headers: { Authorization: 'Bearer ' + admin.data.access_token }, signal: AbortSignal.timeout(120000) });
+    assert.equal(download.status, 200);
+    assert.match(download.headers.get('content-type') ?? '', /pdf/);
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), pdfBytes);
+    for (const token of [undefined, 'not-a-token', carrier.data.access_token, customer.data.access_token])
+      assert.equal((await request(docPath + '/file', { token })).status, 401);
+    assert.equal((await request(`${at(orderA)}/documents/999999999/file`, { token: tok })).status, 404);
+    pass('Order document opens with the staff token (same bytes); no token, bad, carrier and customer tokens refused (401)');
+
+    for (const [path, label] of [['/api/admin/invoices/MOB-NO-SUCH-INVOICE/pdf', 'invoice PDF'], ['/api/admin/carrier-payments/999999999/pdf', 'PO PDF']]) {
+      assert.equal((await request(path, { token: tok })).status, 403, label + ': dispatcher has no finance');
+      assert.equal((await request(path, { token: admin.data.access_token })).status, 404, label + ': admin passes, record not found');
+      assert.equal((await request(path, { token: carrier.data.access_token })).status, 401, label + ': carrier');
+    }
+    assert.equal((await request('/api/admin/carriers/MOB-CARRIER/documents/999999999/file', { token: admin.data.access_token })).status, 404);
+    assert.equal((await request('/api/admin/carriers/MOB-CARRIER/documents/999999999/file', { token: customer.data.access_token })).status, 401);
+    assert.equal((await request('/api/admin/customers/MOB-CUSTOMER/statement', { token: carrier.data.access_token })).status, 401);
+    assert.equal((await request('/api/admin/customers/MOB-CUSTOMER/statement')).status, 401);
+    pass('Invoice and PO PDFs need finance on the phone (dispatcher 403, admin reaches the record); carrier documents and statements refuse other accounts');
+
+    const removed = await request(docPath, { method: 'DELETE', token: tok });
+    assert.equal(removed.status, 200);
+    assert.equal(await db.document.count({ where: { id: doc.id } }), 0);
+    assert.equal(existsSync(diskFile), false);
+    // The audit entry is written just after the response (Next after()): wait up to 5 s for it.
+    let deleteAudit = [];
+    for (let i = 0; i < 25 && !deleteAudit.length; i++) {
+      deleteAudit = await db.auditLog.findMany({ where: { entityId: orderA, action: 'order.document_deleted' } });
+      if (!deleteAudit.length) await new Promise(done => setTimeout(done, 200));
+    }
+    assert.equal(deleteAudit.length, 1); assert.equal(deleteAudit[0].actorUserId, dispUser.id);
+    assert.equal((await request(docPath, { method: 'DELETE', token: carrier.data.access_token })).status, 401);
+    pass('Delete an order document from the phone: removed with its file, one audit entry under the dispatcher');
+  } finally {
+    await db.document.deleteMany({ where: { id: doc.id } }).catch(() => {});
+    rmSync(diskFile, { force: true });
+  }
 
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;

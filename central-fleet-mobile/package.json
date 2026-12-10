@@ -53,6 +53,7 @@
     "check:backend": "node scripts/check-backend.mjs",
     "backend:init": "node scripts/local-backend.mjs init",
     "backend:serve": "node scripts/local-backend.mjs serve",
+    "backend:warm": "node scripts/warm-local-backend.mjs",
     "dev:local": "node scripts/dev-local.mjs",
     "dev:phone": "node scripts/dev-local.mjs --phone",
     "dev:real": "node scripts/dev-local.mjs --real",

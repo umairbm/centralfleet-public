@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 8 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp 8d43f4d4 (see end)
+Updated: 10 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp main b0d588d5 (see end)
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -1231,3 +1231,71 @@ Not done:
 - Physical-device checks of the new screens.
 Remaining staff items: accept on behalf of a carrier, prices/addresses/VIN,
 documents, invoices/POs, quotes/inquiries pricing, finance and expenses.
+
+ADMIN PORTAL PARITY PLAN - 10 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+[DONE] Gap analysis of the web admin (E:\central-revamp\central_fleet_rewamp at 118b1ff,
+       66 admin pages) against the staff app, and a phased plan:
+       docs/ADMIN-PORTAL-PARITY-PLAN.md (branch add/admin-portal).
+Findings: web is 15 commits past the backend patch base (8d43f4d4), incl. Shipment Room
+and quote exceptions. Cookie-only admin routes (document/PDF files, expenses, reports,
+email logs) need bearer support before the app can use them.
+Phases: 0 foundations (patch re-sync, bearer for cookie-only routes, staff hub, test
+harness on a production build), 1 order detail parity, 2 quotes and pricing,
+3 carrier/customer profiles, 4 exceptions centre/notifications/SMS, 5 finance and
+expenses, 6 insights, 7 review of web-only items.
+No code changed; nothing run against any database.
+
+ADMIN PORTAL PLAN - PHASE 0 (FOUNDATIONS) - 10 DECEMBER 2026
+PERMANENT RULE (repeated): do not push/write anything to the live database. Read/pull only.
+[DONE] Backend patch re-synced to web main b0d588d5 (was 8d43f4d4; 14 web commits, no
+       overlapping files). Patch regenerated: 59 files, git apply --check OK on b0d588d5.
+       The web's Shipment Room (118b1ff) is only on a local web branch (feat/shipment-room,
+       not on origin) and is NOT in the base; Phase 1 needs it merged first.
+       prisma generate run (no database contact). The 3 new web migrations added to the
+       real-copy list in scripts/local-backend.mjs (ADD COLUMN made idempotent there).
+[DONE] Phone sign-in for 6 web admin routes that took only the web cookie: order document
+       file and delete, carrier document file, invoice PDF, PO PDF, customer statement.
+       One helper, requireAdminCookieOrMobile (backend src/lib/admin-auth.ts): web cookie
+       unchanged; phone token must hold the route's permission (403 otherwise) and changes
+       are audited once. Expenses and reports already accepted the phone token; email
+       logs/templates stay web only.
+[DONE] Staff hub under More (features/staff/modules.ts, hub.tsx): the web admin modules a
+       person may open, by the web's page permissions, grouped (Operations, Accounts,
+       Finance and expenses, Insights). Each opens the web admin page (marked Web) until
+       its phase builds the app screen. Web links only to /admin on the API's own server.
+[DONE] Shared pieces: useStaffCan(), exported useStaffQuery/usePaged, staff file paths
+       (features/staff/file-paths.ts; only fixed shapes followed), OpenOnWeb/openWebAdmin.
+[DONE] Test harness: npm run backend:warm compiles every API route the app calls (73)
+       once, with a dummy token (nothing written), before the tests. A production build
+       was ruled out (test-only hooks are development-only by design). Keeping all routes
+       compiled (onDemandEntries) was tried and reverted: each upload under public/ then
+       rebuilt every route and the next request failed (carrier documents 500).
+[FIXED] Duplicate French key "Staff" (added by the 9 December UI update) broke the
+       typecheck; kept "Personnel", the text already shown.
+Web gap found (reported, not changed on the web): those file routes check only that a
+staff member is signed in, not the module permission (a dispatcher can open an invoice
+PDF by its address on the web). The phone path does check it.
+Validation actually run (local synthetic database central_fleet_mobile_2f63da2e4c18 on
+Docker 55432, server 127.0.0.1:3040, Expo web 8084; no live requests):
+- Typecheck and lint clean; unit tests 101/101 (new tests/staff-hub.test.ts, 6 tests:
+  hub by permission, groups, web link and file path rules incl. ../%2e%2e/host refusal).
+- Backend: changed files have no type errors; full-project count 174, all in files the
+  patch does not touch except the 15 known pre-existing ones (portal quotes/invoices,
+  upload-storage).
+- test:staff:local 24/24 (3 new: order document opens with the staff token, same bytes,
+  others 401; invoice/PO PDF 403 for the dispatcher, admin reaches the record; delete from
+  the phone with one audit entry under the dispatcher).
+- test:staff:browser 12/12 (admin hub shows all groups; dispatcher hub hides finance,
+  expenses and analytics), test:demo:browser 20/20, test:customer:browser 8/8 (second run;
+  the first timed out on first-time compiles), test:browser:local and
+  test:evidence:browser passed, test:backend, test:carrier:local 14/14 (without the
+  reverted keep-compiled setting), test:customer:local 25/25, test:evidence:local passed.
+Not done / limits:
+- First browser runs after a server start can still time out on routes the warm-up
+  does not reach (pages, or app paths built at run time); rerun once warm.
+- Statement route not called with the admin token locally (Zoho is off on the test
+  server); only refusals are tested.
+- No physical-device checks. Tab bar unchanged (proposal in the plan, client to confirm).
+Next: Phase 1 (order detail parity) once Shipment Room is merged on web main, or start
+with the parts that do not need it (prices, addresses/VIN, documents, BOL, invoice/PO).

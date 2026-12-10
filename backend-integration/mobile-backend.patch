@@ -1,3 +1,28 @@
+diff --git a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
+index 3a7f469..83abe0a 100644
+--- a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
++++ b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { formatPoId } from "@/lib/po-id";
+ import { prisma } from "@/lib/prisma";
+ import { renderPoPdf } from "@/lib/po-pdf";
+@@ -15,10 +15,8 @@ function toNumber(value: number | { toString(): string } | null | undefined): nu
+ }
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id } = await context.params;
+   const paymentId = Number(id);
 diff --git a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
 index bcbd248..4fed8dc 100644
 --- a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
@@ -19,6 +44,54 @@ index bcbd248..4fed8dc 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
+index d298d4d..e133f86 100644
+--- a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
++++ b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { readPublicUpload, uploadFileResponse } from "@/lib/upload-storage";
+ import { prisma } from "@/lib/prisma";
+ 
+@@ -10,10 +10,8 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function GET(_: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id: carrierId, docId } = await context.params;
+   const documentId = Number(docId);
+diff --git a/src/app/api/admin/customers/[id]/statement/route.ts b/src/app/api/admin/customers/[id]/statement/route.ts
+index 3f32146..c5c908e 100644
+--- a/src/app/api/admin/customers/[id]/statement/route.ts
++++ b/src/app/api/admin/customers/[id]/statement/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { buildBilingualStatement } from "@/lib/statement-of-account";
+ import { asciiFilename, buildStatementPackage, defaultStatementPeriod, isoDay, pdfResponse } from "@/lib/zoho-documents";
+ 
+@@ -12,8 +12,8 @@ type Params = { params: Promise<{ id: string }> };
+ // GET /api/admin/customers/:id/statement?from=&to=&download=1
+ // The "full package": Zoho statement of account + every unpaid invoice (Zoho PDFs).
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   const { id } = await context.params;
+   const url = new URL(request.url);
+   const def = defaultStatementPeriod();
 diff --git a/src/app/api/admin/exceptions/[id]/resolve/route.ts b/src/app/api/admin/exceptions/[id]/resolve/route.ts
 index 6be3048..dc66994 100644
 --- a/src/app/api/admin/exceptions/[id]/resolve/route.ts
@@ -190,6 +263,86 @@ index 0c9d62a..2fbd422 100644
  
    const exceptionId = toExceptionId();
    const activityId = `ACT-${Date.now()}`;
+diff --git a/src/app/api/admin/invoices/[id]/pdf/route.ts b/src/app/api/admin/invoices/[id]/pdf/route.ts
+index 1b23010..fb02ede 100644
+--- a/src/app/api/admin/invoices/[id]/pdf/route.ts
++++ b/src/app/api/admin/invoices/[id]/pdf/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { visibleInvoiceTaxLines } from "@/lib/invoice-amount";
+ import { invoicePdfHttpResponse, renderInvoicePdf } from "@/lib/invoice-pdf";
+ import { prisma } from "@/lib/prisma";
+@@ -18,10 +18,8 @@ function toNumber(value: number | { toString(): string } | null | undefined): nu
+ }
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id } = await context.params;
+   const invoice = await prisma.invoice.findUnique({
+diff --git a/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
+index 92f9211..abe6d95 100644
+--- a/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
++++ b/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { readPublicUpload, uploadFileResponse } from "@/lib/upload-storage";
+ 
+@@ -10,10 +10,8 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id: orderId, docId } = await context.params;
+   const documentId = Number(docId);
+diff --git a/src/app/api/admin/orders/[id]/documents/[docId]/route.ts b/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
+index fae1f11..ebf7477 100644
+--- a/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
++++ b/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
+@@ -3,7 +3,7 @@ import { unlink } from "fs/promises";
+ import { NextResponse } from "next/server";
+ 
+ import { auditDone, humanize, recordAdminRequest } from "@/lib/audit-log";
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { resolvePublicUploadPath } from "@/lib/upload-storage";
+ 
+@@ -13,11 +13,11 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function DELETE(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
+-  recordAdminRequest({
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
++  const { session } = auth;
++  // A phone request was already audited by requireAdminCookieOrMobile.
++  if (auth.via === "cookie") recordAdminRequest({
+     adminUserId: session.adminUserId,
+     method: "DELETE",
+     path: new URL(request.url).pathname,
 diff --git a/src/app/api/admin/orders/[id]/messages/route.ts b/src/app/api/admin/orders/[id]/messages/route.ts
 index a4618ff..9593883 100644
 --- a/src/app/api/admin/orders/[id]/messages/route.ts
@@ -1865,7 +2018,7 @@ index 0000000..49f1281
 +  return user?.name?.trim() || "Central Fleet";
 +}
 diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
-index f9a7b4c..c76f38f 100644
+index f9a7b4c..50b1e76 100644
 --- a/src/lib/admin-auth.ts
 +++ b/src/lib/admin-auth.ts
 @@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
@@ -1877,7 +2030,7 @@ index f9a7b4c..c76f38f 100644
  import { effectivePermissions, permissionForAdminApi } from "@/lib/permissions";
  import { loadPermissionSubject } from "@/lib/staff-access";
  
-@@ -15,13 +17,38 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
+@@ -15,24 +17,45 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
  }
  
  /**
@@ -1920,6 +2073,68 @@ index f9a7b4c..c76f38f 100644
  }
  
  /**
+- * Same as requireAdminAuth, but returns a ready-to-send 401 response on failure.
++ * The route's permission (permissionForAdminApi, from the x-admin-path header the middleware sets)
++ * and the audit record of a change. Returns a ready-to-send 403, or null when allowed.
+  */
+-export async function requireAdminAuthOrResponse(): Promise<
+-  { session: AdminAuthSession; error?: undefined } | { session?: undefined; error: NextResponse }
+-> {
+-  const session = await requireAdminAuth();
+-  if (!session) return { error: unauthorizedAdminJson() };
+-
++async function authorizeAdminRequest(session: AdminAuthSession): Promise<NextResponse | null> {
+   const headerStore = await headers();
+   const path = headerStore.get("x-admin-path");
+   const method = headerStore.get("x-admin-method") ?? "GET";
+@@ -47,15 +70,44 @@ export async function requireAdminAuthOrResponse(): Promise<
+         const actor = await loadPermissionSubject(session.adminUserId);
+         if (!actor || !effectivePermissions(actor).has(needed)) {
+           recordAdminRequest({ adminUserId: session.adminUserId, method, path, outcome: "denied", headers: headerStore });
+-          return {
+-            error: NextResponse.json({ ok: false, error: "You do not have permission to see this." }, { status: 403 }),
+-          };
++          return NextResponse.json({ ok: false, error: "You do not have permission to see this." }, { status: 403 });
+         }
+       }
+     }
+     // Audit log: who changed what (reads are not recorded).
+     recordAdminRequest({ adminUserId: session.adminUserId, method, path, outcome: "allowed", headers: headerStore });
+   }
++  return null;
++}
+ 
++/**
++ * Same as requireAdminAuth, but returns a ready-to-send 401 response on failure.
++ */
++export async function requireAdminAuthOrResponse(): Promise<
++  { session: AdminAuthSession; error?: undefined } | { session?: undefined; error: NextResponse }
++> {
++  const session = await requireAdminAuth();
++  if (!session) return { error: unauthorizedAdminJson() };
++  const denied = await authorizeAdminRequest(session);
++  if (denied) return { error: denied };
+   return { session };
+ }
++
++/**
++ * For admin routes that accepted only the web session cookie (files, PDFs, statements): the web
++ * cookie exactly as before (no permission check added for the web), or a mobile staff bearer token,
++ * which must also hold the route's permission (as every other admin route). `via` tells the route
++ * whether the request was already audited ("mobile") so it does not record it twice.
++ */
++export async function requireAdminCookieOrMobile(): Promise<
++  | { session: AdminAuthSession; via: "cookie" | "mobile"; error?: undefined }
++  | { session?: undefined; via?: undefined; error: NextResponse }
++> {
++  const cookie = await getSessionFromCookie();
++  if (cookie?.adminUserId) return { session: cookie as AdminAuthSession, via: "cookie" };
++  const session = await adminFromBearer();
++  if (!session) return { error: unauthorizedAdminJson() };
++  const denied = await authorizeAdminRequest(session);
++  if (denied) return { error: denied };
++  return { session, via: "mobile" };
++}
 diff --git a/src/lib/admin-order-assign-carrier.ts b/src/lib/admin-order-assign-carrier.ts
 index b4392ea..ced6d01 100644
 --- a/src/lib/admin-order-assign-carrier.ts

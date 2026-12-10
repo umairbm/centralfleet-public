@@ -1,6 +1,21 @@
 Central Fleet mobile backend integration
 
-Base backend commit: 8d43f4d4 (web main HEAD, 8 December 2026; was e2d8c1f3)
+Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
+
+Regenerated 10 December 2026 (59 files, git apply --check OK on b0d588d5), admin
+portal plan phase 0:
+- Rebased onto web main b0d588d5 (14 web commits: quote exceptions, hatchback/small
+  car manual rates, carrier runners/non-runners, call desk, connector). No file
+  overlaps the patch; nothing to port. The web's feat/shipment-room branch (118b1ff,
+  local only, not on origin) is NOT in the base.
+- New src/lib/admin-auth.ts helper requireAdminCookieOrMobile(): the web cookie as
+  before, or the mobile staff Bearer with the route's permission and audit. Used by
+  6 routes that took only the web cookie: order document file and delete, carrier
+  document file, invoice PDF, carrier payment (PO) PDF, customer statement.
+  The web's behaviour is unchanged. Permission checks moved into a shared
+  authorizeAdminRequest() used by requireAdminAuthOrResponse (same behaviour).
+- No schema change, no migration in the patch. The web's own 3 new migrations
+  (nullable columns) are part of the base.
 Source repository: https://github.com/ishwarkumar09/central_fleet_rewamp (local
 checkout E:\central-revamp\central_fleet_rewamp; earlier central-fleet/central_fleet)
 
