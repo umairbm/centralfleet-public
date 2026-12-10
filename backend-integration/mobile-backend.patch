@@ -1,3 +1,28 @@
+diff --git a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
+index 3a7f469..83abe0a 100644
+--- a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
++++ b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { formatPoId } from "@/lib/po-id";
+ import { prisma } from "@/lib/prisma";
+ import { renderPoPdf } from "@/lib/po-pdf";
+@@ -15,10 +15,8 @@ function toNumber(value: number | { toString(): string } | null | undefined): nu
+ }
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id } = await context.params;
+   const paymentId = Number(id);
 diff --git a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts b/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
 index bcbd248..4fed8dc 100644
 --- a/src/app/api/admin/carriers/[id]/contacts/[contactId]/set-password/route.ts
@@ -19,6 +44,54 @@ index bcbd248..4fed8dc 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
+index d298d4d..e133f86 100644
+--- a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
++++ b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { readPublicUpload, uploadFileResponse } from "@/lib/upload-storage";
+ import { prisma } from "@/lib/prisma";
+ 
+@@ -10,10 +10,8 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function GET(_: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id: carrierId, docId } = await context.params;
+   const documentId = Number(docId);
+diff --git a/src/app/api/admin/customers/[id]/statement/route.ts b/src/app/api/admin/customers/[id]/statement/route.ts
+index 3f32146..c5c908e 100644
+--- a/src/app/api/admin/customers/[id]/statement/route.ts
++++ b/src/app/api/admin/customers/[id]/statement/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { buildBilingualStatement } from "@/lib/statement-of-account";
+ import { asciiFilename, buildStatementPackage, defaultStatementPeriod, isoDay, pdfResponse } from "@/lib/zoho-documents";
+ 
+@@ -12,8 +12,8 @@ type Params = { params: Promise<{ id: string }> };
+ // GET /api/admin/customers/:id/statement?from=&to=&download=1
+ // The "full package": Zoho statement of account + every unpaid invoice (Zoho PDFs).
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   const { id } = await context.params;
+   const url = new URL(request.url);
+   const def = defaultStatementPeriod();
 diff --git a/src/app/api/admin/exceptions/[id]/resolve/route.ts b/src/app/api/admin/exceptions/[id]/resolve/route.ts
 index 6be3048..dc66994 100644
 --- a/src/app/api/admin/exceptions/[id]/resolve/route.ts
@@ -190,6 +263,159 @@ index 0c9d62a..2fbd422 100644
  
    const exceptionId = toExceptionId();
    const activityId = `ACT-${Date.now()}`;
+diff --git a/src/app/api/admin/invoices/[id]/pdf/route.ts b/src/app/api/admin/invoices/[id]/pdf/route.ts
+index 1b23010..fb02ede 100644
+--- a/src/app/api/admin/invoices/[id]/pdf/route.ts
++++ b/src/app/api/admin/invoices/[id]/pdf/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { visibleInvoiceTaxLines } from "@/lib/invoice-amount";
+ import { invoicePdfHttpResponse, renderInvoicePdf } from "@/lib/invoice-pdf";
+ import { prisma } from "@/lib/prisma";
+@@ -18,10 +18,8 @@ function toNumber(value: number | { toString(): string } | null | undefined): nu
+ }
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id } = await context.params;
+   const invoice = await prisma.invoice.findUnique({
+diff --git a/src/app/api/admin/orders/[id]/accept-carrier-quote/route.ts b/src/app/api/admin/orders/[id]/accept-carrier-quote/route.ts
+index 445616f..0458ad2 100644
+--- a/src/app/api/admin/orders/[id]/accept-carrier-quote/route.ts
++++ b/src/app/api/admin/orders/[id]/accept-carrier-quote/route.ts
+@@ -7,6 +7,8 @@ import { syncOrderFinance } from "@/lib/finance-sync";
+ import { notifyOrderStatusEmail } from "@/lib/lifecycle-emails";
+ import { createZohoPurchaseOrderForOrder } from "@/lib/services/zoho-sync-flow";
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
++import { adminActorName } from "@/lib/admin-actor";
++import { ORDER_CHANGED_BODY } from "@/lib/order-expected";
+ 
+ type Params = { params: Promise<{ id: string }> };
+ 
+@@ -17,8 +19,13 @@ type Body = {
+   include_customer_details?: boolean;
+   customer_name?: string | null;
+   customer_phone?: string | null;
++  /** Optional (mobile app): the carrier the person saw. A different carrier now: 409 ORDER_CHANGED. */
++  expected_carrier_id?: string | null;
+ };
+ 
++/** The order left "awaiting carrier acceptance" (or changed carrier) while the request was on its way. */
++class OrderChangedError extends Error {}
++
+ function parseAdminDateInput(input?: string | null): Date | null {
+   const raw = String(input ?? "").trim();
+   if (!raw) return null;
+@@ -95,8 +102,21 @@ export async function POST(request: Request, { params }: Params) {
+     }
+   }
+ 
++  const expectCarrier = body.expected_carrier_id !== undefined;
++  if (expectCarrier && existing.carrierId !== (body.expected_carrier_id || null)) {
++    return NextResponse.json({ ...ORDER_CHANGED_BODY, status: existing.status }, { status: 409 });
++  }
++  const actorName = await adminActorName(__adminAuth.session.adminUserId);
++
+   const now = new Date();
+-  const result = await prisma.$transaction(async (tx) => {
++  let result;
++  try {
++  result = await prisma.$transaction(async (tx) => {
++    // Row lock and re-check: the carrier may decline (or someone else accept) at the same moment.
++    const locked = await tx.$queryRaw<Array<{ status: string; carrier_id: string | null }>>`
++      SELECT status::text AS status, carrier_id FROM orders WHERE id = ${id} FOR UPDATE`;
++    const row = locked[0];
++    if (!row || row.status !== "carrier_pending_acceptance" || row.carrier_id !== existing.carrierId) throw new OrderChangedError();
+     const order = await tx.order.update({
+       where: { id },
+       data: {
+@@ -123,7 +143,7 @@ export async function POST(request: Request, { params }: Params) {
+         parentId: id,
+         eventType: "status_changed",
+         actorType: "admin",
+-        actorName: "Admin",
++        actorName,
+         description: "Carrier quote accepted by admin on behalf of carrier.",
+         metadata: {
+           kind: "carrier_accepted",
+@@ -142,6 +162,13 @@ export async function POST(request: Request, { params }: Params) {
+     maxWait: 10000,
+     timeout: 20000,
+   });
++  } catch (error) {
++    if (error instanceof OrderChangedError) {
++      const current = await prisma.order.findUnique({ where: { id }, select: { status: true } });
++      return NextResponse.json({ ...ORDER_CHANGED_BODY, status: current?.status ?? null }, { status: 409 });
++    }
++    throw error;
++  }
+ 
+   await createZohoPurchaseOrderForOrder(id, "dispatch");
+   await notifyOrderStatusEmail(id, "dispatched", {
+diff --git a/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
+index 92f9211..abe6d95 100644
+--- a/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
++++ b/src/app/api/admin/orders/[id]/documents/[docId]/file/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { readPublicUpload, uploadFileResponse } from "@/lib/upload-storage";
+ 
+@@ -10,10 +10,8 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function GET(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+ 
+   const { id: orderId, docId } = await context.params;
+   const documentId = Number(docId);
+diff --git a/src/app/api/admin/orders/[id]/documents/[docId]/route.ts b/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
+index fae1f11..ebf7477 100644
+--- a/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
++++ b/src/app/api/admin/orders/[id]/documents/[docId]/route.ts
+@@ -3,7 +3,7 @@ import { unlink } from "fs/promises";
+ import { NextResponse } from "next/server";
+ 
+ import { auditDone, humanize, recordAdminRequest } from "@/lib/audit-log";
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { resolvePublicUploadPath } from "@/lib/upload-storage";
+ 
+@@ -13,11 +13,11 @@ export const dynamic = "force-dynamic";
+ type Params = { params: Promise<{ id: string; docId: string }> };
+ 
+ export async function DELETE(request: Request, context: Params) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
+-    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+-  }
+-  recordAdminRequest({
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
++  const { session } = auth;
++  // A phone request was already audited by requireAdminCookieOrMobile.
++  if (auth.via === "cookie") recordAdminRequest({
+     adminUserId: session.adminUserId,
+     method: "DELETE",
+     path: new URL(request.url).pathname,
 diff --git a/src/app/api/admin/orders/[id]/messages/route.ts b/src/app/api/admin/orders/[id]/messages/route.ts
 index a4618ff..9593883 100644
 --- a/src/app/api/admin/orders/[id]/messages/route.ts
@@ -363,14 +589,33 @@ index 829c587..217c402 100644
    const content = `Update requested on ${order.id} (${vehicle || 'vehicle'}): where is the vehicle and when will it be delivered?${
      extra ? ` ${extra}` : ''
 diff --git a/src/app/api/admin/orders/[id]/route.ts b/src/app/api/admin/orders/[id]/route.ts
-index b0f941c..670f881 100644
+index b0f941c..547e1a3 100644
 --- a/src/app/api/admin/orders/[id]/route.ts
 +++ b/src/app/api/admin/orders/[id]/route.ts
-@@ -57,12 +57,14 @@ type UpdateOrderBody = {
+@@ -9,6 +9,7 @@ import { normalizeCarrierCostForOrder } from "@/lib/order-margin";
+ import { prisma } from "@/lib/prisma";
+ import { syncOrderFinance } from "@/lib/finance-sync";
+ import { createZohoPurchaseOrderForOrder, syncZohoInvoiceForOrder } from "@/lib/services/zoho-sync-flow";
++import { firstChangedField, ORDER_CHANGED_BODY, parseOrderExpectations, type ExpectedRow } from "@/lib/order-expected";
+ import { requireAdminAuthOrResponse } from "@/lib/admin-auth";
+ import { auditDone, auditNothingChanged, diffFields } from "@/lib/audit-log";
+ import {
+@@ -55,14 +56,25 @@ type UpdateOrderBody = {
+   live_tracking_enabled?: boolean;
+   vin?: string | null;
    transit_days?: string | null;
++  /**
++   * Optional (mobile app): the values the person saw for the fields they change. If any differs
++   * from the saved order, nothing is written and 409 ORDER_CHANGED is returned (lib/order-expected).
++   */
++  expected?: unknown;
  };
  
 -export async function GET(_: Request, { params }: Params) {
++class OrderChangedError extends Error {
++  constructor(readonly status: string | null) { super("ORDER_CHANGED"); }
++}
++
 +export async function GET(request: Request, { params }: Params) {
    const __adminAuth = await requireAdminAuthOrResponse();
    if (__adminAuth.error) return __adminAuth.error;
@@ -382,7 +627,7 @@ index b0f941c..670f881 100644
      const complianceTypes: ExceptionType[] = ["insurance_expired", "carrier_agreement_missing"];
  
      const [order, activityEvents, exceptions, notes, attachments, carriers, complianceExceptions, carrierPayments, invoices] = await Promise.all([
-@@ -126,27 +128,31 @@ export async function GET(_: Request, { params }: Params) {
+@@ -126,27 +138,31 @@ export async function GET(_: Request, { params }: Params) {
          where: { parentType: "order", parentId: id, status: { not: "replaced" } },
          orderBy: { uploadedAt: "desc" },
        }),
@@ -435,6 +680,53 @@ index b0f941c..670f881 100644
        prisma.carrierPayment.findMany({
          where: { orderId: id },
          orderBy: { createdAt: "desc" },
+@@ -385,6 +401,7 @@ export async function PATCH(request: Request, { params }: Params) {
+   try {
+     const { id } = await params;
+     const body = (await request.json().catch(() => ({}))) as UpdateOrderBody;
++    const expected = parseOrderExpectations(body.expected);
+     const customerPriceUpdated = typeof body.customer_price === "number";
+     const carrierCostUpdated = typeof body.carrier_cost === "number" || body.carrier_cost === null;
+ 
+@@ -556,6 +573,16 @@ export async function PATCH(request: Request, { params }: Params) {
+ 
+     let gradeDeferred: import("@/lib/delivery-promises").DeliveryPromiseDeferredRecompute | undefined;
+     const result = await prisma.$transaction(async (tx) => {
++      if (expected) {
++        // Row lock: a concurrent edit waits, then compares against the values it saved.
++        const locked = await tx.$queryRaw<Array<ExpectedRow & { status: string }>>`
++          SELECT status::text AS status, customer_price::float8 AS customer_price, carrier_cost::float8 AS carrier_cost, vin,
++            transport_type::text AS transport_type, pickup_address, pickup_city, pickup_province, delivery_address, delivery_city,
++            delivery_province, pickup_instructions, delivery_instructions, live_tracking_enabled
++          FROM orders WHERE id = ${id} FOR UPDATE`;
++        const row = locked[0];
++        if (!row || firstChangedField(row, expected)) throw new OrderChangedError(row?.status ?? null);
++      }
+       if (typeof data.carrierCost === "number") {
+         data.carrierCost = await normalizeCarrierCostForOrder(tx, id, data.carrierCost);
+       }
+@@ -670,6 +697,9 @@ export async function PATCH(request: Request, { params }: Params) {
+       finance_synced: result.financeSync.invoiceSynced || result.financeSync.poSynced,
+     });
+   } catch (error) {
++    if (error instanceof OrderChangedError) {
++      return NextResponse.json({ ...ORDER_CHANGED_BODY, status: error.status }, { status: 409 });
++    }
+     const message = error instanceof Error ? error.message : "Failed to update order.";
+     return NextResponse.json({ ok: false, error: message }, { status: 500 });
+   }
+diff --git a/src/app/api/admin/orders/[id]/send-invoice/route.ts b/src/app/api/admin/orders/[id]/send-invoice/route.ts
+index 166112a..6abcade 100644
+--- a/src/app/api/admin/orders/[id]/send-invoice/route.ts
++++ b/src/app/api/admin/orders/[id]/send-invoice/route.ts
+@@ -32,6 +32,7 @@ export async function POST(request: Request, { params }: Params) {
+ 
+   const result = await sendInvoiceEmailToCustomer({
+     orderId,
++    adminUserId: __adminAuth.session.adminUserId,
+     invoiceId: body.invoiceId ?? null,
+     to: body.emailData?.to,
+     cc: body.emailData?.cc,
 diff --git a/src/app/api/admin/orders/[id]/status/route.ts b/src/app/api/admin/orders/[id]/status/route.ts
 index f741766..e99e8fa 100644
 --- a/src/app/api/admin/orders/[id]/status/route.ts
@@ -1865,7 +2157,7 @@ index 0000000..49f1281
 +  return user?.name?.trim() || "Central Fleet";
 +}
 diff --git a/src/lib/admin-auth.ts b/src/lib/admin-auth.ts
-index f9a7b4c..c76f38f 100644
+index f9a7b4c..50b1e76 100644
 --- a/src/lib/admin-auth.ts
 +++ b/src/lib/admin-auth.ts
 @@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
@@ -1877,7 +2169,7 @@ index f9a7b4c..c76f38f 100644
  import { effectivePermissions, permissionForAdminApi } from "@/lib/permissions";
  import { loadPermissionSubject } from "@/lib/staff-access";
  
-@@ -15,13 +17,38 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
+@@ -15,24 +17,45 @@ export function unauthorizedAdminJson(message = "Unauthorized") {
  }
  
  /**
@@ -1920,6 +2212,68 @@ index f9a7b4c..c76f38f 100644
  }
  
  /**
+- * Same as requireAdminAuth, but returns a ready-to-send 401 response on failure.
++ * The route's permission (permissionForAdminApi, from the x-admin-path header the middleware sets)
++ * and the audit record of a change. Returns a ready-to-send 403, or null when allowed.
+  */
+-export async function requireAdminAuthOrResponse(): Promise<
+-  { session: AdminAuthSession; error?: undefined } | { session?: undefined; error: NextResponse }
+-> {
+-  const session = await requireAdminAuth();
+-  if (!session) return { error: unauthorizedAdminJson() };
+-
++async function authorizeAdminRequest(session: AdminAuthSession): Promise<NextResponse | null> {
+   const headerStore = await headers();
+   const path = headerStore.get("x-admin-path");
+   const method = headerStore.get("x-admin-method") ?? "GET";
+@@ -47,15 +70,44 @@ export async function requireAdminAuthOrResponse(): Promise<
+         const actor = await loadPermissionSubject(session.adminUserId);
+         if (!actor || !effectivePermissions(actor).has(needed)) {
+           recordAdminRequest({ adminUserId: session.adminUserId, method, path, outcome: "denied", headers: headerStore });
+-          return {
+-            error: NextResponse.json({ ok: false, error: "You do not have permission to see this." }, { status: 403 }),
+-          };
++          return NextResponse.json({ ok: false, error: "You do not have permission to see this." }, { status: 403 });
+         }
+       }
+     }
+     // Audit log: who changed what (reads are not recorded).
+     recordAdminRequest({ adminUserId: session.adminUserId, method, path, outcome: "allowed", headers: headerStore });
+   }
++  return null;
++}
+ 
++/**
++ * Same as requireAdminAuth, but returns a ready-to-send 401 response on failure.
++ */
++export async function requireAdminAuthOrResponse(): Promise<
++  { session: AdminAuthSession; error?: undefined } | { session?: undefined; error: NextResponse }
++> {
++  const session = await requireAdminAuth();
++  if (!session) return { error: unauthorizedAdminJson() };
++  const denied = await authorizeAdminRequest(session);
++  if (denied) return { error: denied };
+   return { session };
+ }
++
++/**
++ * For admin routes that accepted only the web session cookie (files, PDFs, statements): the web
++ * cookie exactly as before (no permission check added for the web), or a mobile staff bearer token,
++ * which must also hold the route's permission (as every other admin route). `via` tells the route
++ * whether the request was already audited ("mobile") so it does not record it twice.
++ */
++export async function requireAdminCookieOrMobile(): Promise<
++  | { session: AdminAuthSession; via: "cookie" | "mobile"; error?: undefined }
++  | { session?: undefined; via?: undefined; error: NextResponse }
++> {
++  const cookie = await getSessionFromCookie();
++  if (cookie?.adminUserId) return { session: cookie as AdminAuthSession, via: "cookie" };
++  const session = await adminFromBearer();
++  if (!session) return { error: unauthorizedAdminJson() };
++  const denied = await authorizeAdminRequest(session);
++  if (denied) return { error: denied };
++  return { session, via: "mobile" };
++}
 diff --git a/src/lib/admin-order-assign-carrier.ts b/src/lib/admin-order-assign-carrier.ts
 index b4392ea..ced6d01 100644
 --- a/src/lib/admin-order-assign-carrier.ts
@@ -2412,6 +2766,96 @@ index 4d66f31..ab7500d 100644
  export async function revokeRefreshToken(refreshToken: string) {
    const tokenHash = hashRefreshToken(refreshToken);
    await prisma.mobileRefreshToken.updateMany({
+diff --git a/src/lib/order-expected.test.ts b/src/lib/order-expected.test.ts
+new file mode 100644
+index 0000000..083f26d
+--- /dev/null
++++ b/src/lib/order-expected.test.ts
+@@ -0,0 +1,25 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { firstChangedField, parseOrderExpectations } from './order-expected';
++
++test('only known fields with plain values are guarded', () => {
++  assert.equal(parseOrderExpectations(undefined), null);
++  assert.equal(parseOrderExpectations([1]), null);
++  assert.equal(parseOrderExpectations({ status: 'x', customer_price: { a: 1 } }), null);
++  assert.deepEqual(parseOrderExpectations({ customer_price: 1000, carrier_cost: null, vin: 'abc', other: 1, live_tracking_enabled: false }),
++    { customer_price: 1000, carrier_cost: null, vin: 'abc', live_tracking_enabled: false });
++  assert.equal(parseOrderExpectations({ customer_price: Number.NaN }), null);
++});
++
++test('money compares to the cent, text ignores case and surrounding space, null is its own value', () => {
++  const row = { customer_price: 1000.004, carrier_cost: null, vin: '1HGCM82633A004352', pickup_city: 'Toronto', pickup_instructions: 'Gate 3\r\n' };
++  assert.equal(firstChangedField(row, { customer_price: 1000 }), null);
++  assert.equal(firstChangedField(row, { customer_price: 1000.01 }), 'customer_price');
++  assert.equal(firstChangedField(row, { carrier_cost: null }), null);
++  assert.equal(firstChangedField(row, { carrier_cost: 0 }), 'carrier_cost');
++  assert.equal(firstChangedField(row, { vin: '1hgcm82633a004352 ' }), null);
++  assert.equal(firstChangedField(row, { pickup_city: 'Ottawa' }), 'pickup_city');
++  assert.equal(firstChangedField(row, { pickup_instructions: 'Gate 3' }), null);
++  assert.equal(firstChangedField({ live_tracking_enabled: true }, { live_tracking_enabled: false }), 'live_tracking_enabled');
++  assert.equal(firstChangedField({ vin: null }, { vin: '' }), null);
++});
+diff --git a/src/lib/order-expected.ts b/src/lib/order-expected.ts
+new file mode 100644
+index 0000000..9049737
+--- /dev/null
++++ b/src/lib/order-expected.ts
+@@ -0,0 +1,53 @@
++// Stale-screen guard for order edits (mobile app). The app sends the values it showed for every field
++// it changes; if any differs from the saved order, nothing is written and 409 ORDER_CHANGED is returned.
++// The web does not send `expected`, so its behaviour is unchanged.
++
++export const ORDER_CHANGED_BODY = {
++  ok: false,
++  code: "ORDER_CHANGED",
++  error: "This order was changed by someone else since you opened it. Refresh it and check before trying again.",
++} as const;
++
++/** Fields an edit may guard, by their API names. */
++export const EXPECTABLE_FIELDS = [
++  "customer_price", "carrier_cost", "vin", "transport_type",
++  "pickup_address", "pickup_city", "pickup_province",
++  "delivery_address", "delivery_city", "delivery_province",
++  "pickup_instructions", "delivery_instructions", "live_tracking_enabled",
++] as const;
++export type ExpectableField = (typeof EXPECTABLE_FIELDS)[number];
++export type OrderExpectations = Partial<Record<ExpectableField, string | number | boolean | null>>;
++
++/** The current values, as the row lock query reads them (numbers as float8, text as text). */
++export type ExpectedRow = Partial<Record<ExpectableField, string | number | boolean | null>>;
++
++/** Only known fields with plain values; anything else is ignored (null = "no guard"). */
++export function parseOrderExpectations(raw: unknown): OrderExpectations | null {
++  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
++  const out: OrderExpectations = {};
++  for (const field of EXPECTABLE_FIELDS) {
++    if (!(field in raw)) continue;
++    const value = (raw as Record<string, unknown>)[field];
++    if (value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) out[field] = value;
++  }
++  return Object.keys(out).length ? out : null;
++}
++
++function same(saved: string | number | boolean | null | undefined, seen: string | number | boolean | null) {
++  if (typeof seen === "number" || typeof saved === "number") {
++    if (seen === null || saved === null || saved === undefined) return seen === null && (saved === null || saved === undefined);
++    return Math.round(Number(saved) * 100) === Math.round(Number(seen) * 100);
++  }
++  if (typeof seen === "boolean" || typeof saved === "boolean") return Boolean(saved) === Boolean(seen);
++  const text = (value: string | null | undefined) => (value ?? "").replace(/\r\n/g, "\n").trim();
++  return text(saved as string | null | undefined).toUpperCase() === text(seen).toUpperCase();
++}
++
++/** The first field whose saved value differs from what the person saw, or null when all match. */
++export function firstChangedField(row: ExpectedRow, expected: OrderExpectations): ExpectableField | null {
++  for (const field of EXPECTABLE_FIELDS) {
++    if (!(field in expected)) continue;
++    if (!same(row[field], expected[field] ?? null)) return field;
++  }
++  return null;
++}
 diff --git a/src/lib/order-status-change.ts b/src/lib/order-status-change.ts
 index feb0556..7ff6e57 100644
 --- a/src/lib/order-status-change.ts
@@ -2551,6 +2995,39 @@ index 0000000..7fa01ec
 +    return full ? [full] : [];
 +  });
 +}
+diff --git a/src/lib/send-invoice-email.ts b/src/lib/send-invoice-email.ts
+index a1bec28..f0e0eb5 100644
+--- a/src/lib/send-invoice-email.ts
++++ b/src/lib/send-invoice-email.ts
+@@ -44,6 +44,8 @@ function formatDueDate(value: Date | null | undefined) {
+ 
+ export type SendInvoiceEmailInput = {
+   orderId: string;
++  /** The signed-in staff member, from the route's requireAdminAuth (web cookie or mobile token). */
++  adminUserId?: number | null;
+   invoiceId?: string | null;
+   to?: unknown;
+   cc?: unknown;
+@@ -73,8 +75,8 @@ export type SendInvoiceEmailResult =
+ export async function sendInvoiceEmailToCustomer(
+   input: SendInvoiceEmailInput,
+ ): Promise<SendInvoiceEmailResult> {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) {
++  const adminUserId = input.adminUserId ?? (await getSessionFromCookie())?.adminUserId ?? null;
++  if (!adminUserId) {
+     return { ok: false, status: 401, error: "Unauthorized." };
+   }
+ 
+@@ -227,7 +229,7 @@ export async function sendInvoiceEmailToCustomer(
+   const sentEmails = targets.map((target) => target.email);
+ 
+   const adminUser = await prisma.user.findUnique({
+-    where: { id: session.adminUserId },
++    where: { id: adminUserId },
+     select: { name: true },
+   });
+   const actorName = adminUser?.name?.trim() || "Admin";
 diff --git a/src/lib/upload-storage.ts b/src/lib/upload-storage.ts
 index c88987d..1f4e384 100644
 --- a/src/lib/upload-storage.ts

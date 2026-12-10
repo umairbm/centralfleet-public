@@ -39,6 +39,8 @@ const config = (() => {
 })();
 /** Host shown in the account screen, e.g. 127.0.0.1:3040. */
 export const apiOrigin = config.url ? new URL(config.url).host : null;
+/** The website the app signs in to (it also serves the web admin), e.g. https://centralfleet.ca. */
+export const webBaseUrl = config.url ? new URL(config.url).origin : null;
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: {

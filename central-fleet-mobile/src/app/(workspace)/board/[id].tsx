@@ -9,14 +9,16 @@ import { AddNote, OrderActions, RequestUpdate } from '../../../features/staff/or
 import { ExceptionsSection } from '../../../features/staff/exceptions';
 import { moneyCad } from '../../../api/customer';
 import { can, exceptionTypeLabel, isClosed, MANAGE, staffStatusLabel, staffStatusTone, telHref, words, type Party, type StaffOrder } from '../../../api/staff';
+import { FINANCE_VIEW, orderTools } from '../../../api/staff-order';
 import { formatDateTime, formatDay, place, timeAgo, vehicleTitle } from '../../../lib/format';
 
 import { t, tn } from '../../../i18n';
 /**
  * One order for staff: status, both parties with one-tap call/email, both stops, money, exceptions, notes and activity.
  * Exceptions can be reported and resolved here (web playbooks).
- * With orders.manage: the web's status buttons, assign/change carrier, request update, dates and carrier notes,
- * customer messages and internal notes. The server re-checks every change.
+ * With orders.manage: the web's status buttons, assign/change carrier, accept for the carrier, request update, prices,
+ * addresses and VIN, dates and carrier notes, documents and BOL, customer messages and internal notes.
+ * The server re-checks every change.
  */
 export default function StaffOrderDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
@@ -34,6 +36,9 @@ export default function StaffOrderDetail() {
   const margin = order.customer_price != null && order.carrier_cost != null ? order.customer_price - order.carrier_cost : null;
   const specs = [words(order.vehicle_type), order.transport_type ? `${words(order.transport_type)} transport` : null].filter(Boolean).join(' · ');
   const sortedNotes = [...notes].sort((a, b) => Number(b.pinned) - Number(a.pinned)).slice(0, 5);
+  const tools = orderTools(order, me.data?.permissions ?? []);
+  const go = (screen: 'prices' | 'lane' | 'accept' | 'documents' | 'tracking') => router.push({ pathname: `/(workspace)/board/[id]/${screen}`, params: { id: order.id } });
+  const files = detail.data.attachments?.length ?? 0;
 
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={() => void detail.refetch()} tintColor={colors.brand} />}>
     <Stack.Screen options={{ title: order.id }} />
@@ -49,6 +54,10 @@ export default function StaffOrderDetail() {
     </Card>
 
     <PartyCard title={t('Customer')} party={customer} empty={t('No customer on this order')} onOpen={open} />
+    {tools.includes('accept_for_carrier') && <Notice tone="info" title={t('Waiting for {0} to accept', [order.carrier_name ?? t('the carrier')])}
+      message={t('If the carrier agreed by phone or email, you can accept for them.')}>
+      <Button compact title={t('Accept for the carrier')} icon="checkmark-done" onPress={() => go('accept')} />
+    </Notice>}
     {me.data && <OrderActions detail={detail.data} permissions={me.data.permissions} onRefresh={refresh} />}
     {me.data && <ExceptionsSection detail={detail.data} permissions={me.data.permissions} />}
 
@@ -75,7 +84,13 @@ export default function StaffOrderDetail() {
       {order.delivery_instructions && <AppText selectable><AppText style={{ fontWeight: '700' }}>{t('Delivery: ')}</AppText>{order.delivery_instructions}</AppText>}
     </Card>}
 
-    <Card style={{ gap: 4, paddingVertical: 6 }}>
+    <Card style={{ gap: 4, paddingVertical: 6 }} testID="order-tools">
+      {tools.includes('prices') && <ListRow icon="cash-outline" title={t('Prices')} subtitle={t('Customer price and carrier cost')} onPress={() => go('prices')} />}
+      {tools.includes('lane') && <ListRow icon="location-outline" title={t('Addresses and VIN')} subtitle={t('Pickup and delivery address, VIN')} onPress={() => go('lane')} />}
+      <ListRow icon="document-text-outline" title={t('Documents')}
+        subtitle={[files ? tn(files, '{0} file', '{0} files') : t('No files yet'), t('bill of lading'), can(me.data, FINANCE_VIEW) ? t('invoice and PO') : null].filter(Boolean).join(' · ')}
+        onPress={() => go('documents')} />
+      <ListRow icon="navigate-circle-outline" title={t('Live tracking')} subtitle={order.live_tracking_enabled ? t('Tracker position and trail') : t('Map of the trip')} onPress={() => go('tracking')} />
       {manage && !isClosed(order.status) && <ListRow icon="calendar-outline" title={t('Dates and carrier notes')} subtitle={t('Change planned pickup/delivery dates or the notes the carrier gets')}
         onPress={() => router.push({ pathname: '/(workspace)/board/[id]/edit', params: { id: order.id } })} />}
       <ListRow icon="chatbubbles-outline" title={t('Customer messages')} subtitle={manage ? t('Read and reply to the customer') : t('Read the conversation with the customer')}
@@ -98,7 +113,7 @@ export default function StaffOrderDetail() {
       {activity.length > 10 && <AppText tone="caption">{t('{0} older events are on the web admin.', [activity.length - 10])}</AppText>}</Card></>}
 
     {error && <Notice error message={error} />}
-    <AppText tone="caption" style={{ textAlign: 'center' }}>{manage ? t('Prices, addresses and documents are changed on the web admin.') : t('You can view this order. Changes need the "Manage orders" permission.')}</AppText>
+    <AppText tone="caption" style={{ textAlign: 'center' }}>{manage ? t('Odometer corrections and the carrier BOL review are on the web admin.') : t('You can view this order. Changes need the "Manage orders" permission.')}</AppText>
   </ScrollView>;
 }
 
