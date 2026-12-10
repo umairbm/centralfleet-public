@@ -12,7 +12,7 @@ const base = {
   delivery_contact_name: 'Demo delivery contact', delivery_contact_phone: null,
   delivery_instructions: 'Sample load. Delivery by appointment.',
   estimated_pickup_date: day(0), estimated_delivery_date: day(1),
-  updated_at: '2026-12-01T10:00:00.000Z', odometer_unit: 'km' as const,
+  updated_at: '2026-12-01T10:00:00.000Z', odometer_unit: 'km' as const, carrier_cost: 650,
 };
 export const demoLoads: Load[] = [
   { ...base, id: 'DEMO-1042', year: '2024', make: 'Toyota', model: 'RAV4', vin: 'DEMO ···· 1042', status: 'in_transit', estimated_pickup_date: day(-1), pickup_odometer: 48250 },
@@ -30,5 +30,9 @@ export function demoDetail(id: string): LoadDetail {
     ...(order.status !== 'carrier_pending_acceptance' ? [{ id: id + '-a', description: 'Load accepted by carrier (sample)', created_at: ago(order.status === 'delivered' ? 170 : 30) }] : []),
     { id: id + '-o', description: 'Load offered to Maple Transport (sample)', created_at: ago(order.status === 'delivered' ? 180 : 32) },
   ];
-  return { ok: true, order, activity, documents: [] };
+  if (order.status !== 'delivered') return { ok: true, order, activity, documents: [], invoices: [], payment: null, delivery_signed: null };
+  // The delivered sample: signed on the phone, invoice uploaded, PO made and not yet paid.
+  return { ok: true, order, activity, documents: [], delivery_signed: { by: 'Demo receiver', at: ago(120) },
+    invoices: [{ id: 1, filename: 'maple-invoice-1039.pdf', mime_type: 'application/pdf', uploaded_at: ago(100) }],
+    payment: { id: 3, po_number: 'PO-DEMO-3', status: 'pending', amount: 640, total: 723.2, amount_paid: null, balance_due: 723.2, paid_date: null } };
 }

@@ -35,15 +35,25 @@ export type Load = {
   delivery_odometer?: number | null;
   odometer_unit?: 'km' | 'mi';
   live_tracking_enabled?: boolean;
+  /** The carrier's own pay for this load, before tax (web: "Carrier pay (before tax)"). */
+  carrier_cost?: number | null;
+  condition?: string | null;
 };
-export type LoadSummary = Pick<Load, 'id' | 'status' | 'vin' | 'year' | 'make' | 'model' | 'pickup_city' | 'pickup_province' | 'delivery_city' | 'delivery_province' | 'estimated_pickup_date' | 'estimated_delivery_date' | 'updated_at'>;
+export type LoadSummary = Pick<Load, 'id' | 'status' | 'vin' | 'year' | 'make' | 'model' | 'pickup_city' | 'pickup_province' | 'delivery_city' | 'delivery_province' | 'estimated_pickup_date' | 'estimated_delivery_date' | 'updated_at'> & Partial<Pick<Load, 'carrier_cost'>>;
 export type LoadPage = { ok: true; orders: LoadSummary[]; next_cursor: string | null };
 export type LoadDetail = {
   ok: true;
   order: Load;
   activity: { id: string; description: string; created_at: string }[];
-  documents: { id: number; filename: string; label: string; url: string }[];
+  documents: { id: number; filename: string; label: string; url: string; document_type?: string; size_kb?: number | null; uploaded_at?: string | null }[];
+  /** The purchase order for this load, once accounting made one (GET /api/carriers/loads/:id). */
+  payment?: LoadPayment | null;
+  /** Invoices this carrier uploaded for this load (newest first). Their files are not opened from the app. */
+  invoices?: { id: number; filename: string; mime_type: string | null; uploaded_at: string | null }[];
+  /** The receiver signed on the phone at delivery: that is the proof of delivery. */
+  delivery_signed?: { by: string | null; at: string | null } | null;
 };
+export type LoadPayment = { id: number; po_number: string | null; status: string; amount: number; total?: number; amount_paid: number | null; balance_due: number | null; paid_date: string | null };
 export type EvidencePhoto = { id: number; phase: 'pickup' | 'delivery'; category: 'dash' | 'damage' | 'other'; upload_id: string; mime: string; size: number };
 export const statusLabel = (status: string) => ({
   carrier_pending_acceptance: t('Awaiting acceptance'), dispatched: t('Ready for pickup'),

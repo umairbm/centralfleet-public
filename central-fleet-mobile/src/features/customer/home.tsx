@@ -9,6 +9,7 @@ import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
 import { useCustomerHome } from './queries';
 import { OrderCard } from './components';
+import { moneyCad } from '../../api/customer';
 
 import { t, tn } from '../../i18n';
 /**
@@ -51,6 +52,17 @@ export function CustomerHome() {
       </Card>
       <Button title={t('Request transport')} icon="add-circle-outline" onPress={() => router.push('/(workspace)/book')} />
 
+      {(h?.invoices_overdue ?? 0) > 0 && <Notice tone="danger" title={t('Overdue')}
+        message={tn(h!.invoices_overdue!, '{0} invoice is overdue: {1}.', '{0} invoices are overdue: {1}.', [moneyCad(h!.overdue_owing ?? null)])}>
+        <View style={[styles.row, { gap: 8 }]}>
+          <Button compact title={t('Pay now')} icon="card-outline" onPress={() => router.push('/(workspace)/balance')} />
+          <Button compact variant="ghost" title={t('Invoices')} onPress={() => router.push('/(workspace)/invoices')} />
+        </View>
+      </Notice>}
+      {(h?.invoices_overdue ?? 0) === 0 && (h?.balance_owing ?? 0) > 0 && <Notice tone="info" title={t('Balance owing')}
+        message={tn(h!.invoices_open ?? 0, '{0} invoice to pay: {1}.', '{0} invoices to pay: {1}.', [moneyCad(h!.balance_owing ?? null)])}>
+        <Button compact variant="ghost" title={t('Pay now')} onPress={() => router.push('/(workspace)/balance')} />
+      </Notice>}
       {waiting > 0 && <Notice tone="warning" title={t('Prices ready for you')}
         message={tn(waiting, '{0} quote is waiting for your answer.', '{0} quotes are waiting for your answer.')}>
         <Button compact variant="ghost" title={t('Review quotes')} onPress={() => router.push({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'pending_response' } })} />

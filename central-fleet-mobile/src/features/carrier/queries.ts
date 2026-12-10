@@ -69,11 +69,14 @@ export function useTagAlerts() {
 export const useRateRequests = () => useCarrierQuery<RateRequests>(['rate-requests'], (api, signal) => api.get('/api/carriers/rate-requests', signal), demo.demoRateRequests);
 /** Paid purchase orders the phone shows; older ones stay on the web portal. Open ones always come in full (they make up "due"). */
 export const PAID_PAYMENTS_SHOWN = 50;
-export type PaymentList = { payments: Payment[]; olderPaid: number };
-export const usePayments = () => useCarrierQuery<PaymentList>(['payments'], async (api, signal) => {
-  const data = await api.get<{ payments: Payment[]; closed_total?: number; closed_shown?: number }>(`/api/carriers/payments?limit=${PAID_PAYMENTS_SHOWN}`, signal);
-  return { payments: data.payments ?? [], olderPaid: Math.max(0, (data.closed_total ?? 0) - (data.closed_shown ?? 0)) };
-}, () => ({ payments: demo.demoPayments(), olderPaid: 0 }));
+/** The server's cap for ?limit: past this many paid POs, the rest stay on the web portal. */
+export const PAID_PAYMENTS_MAX = 200;
+export type PaymentList = { payments: Payment[]; olderPaid: number; shownPaid: number };
+/** "Show more" raises the limit 50 at a time (open POs always come in full, so no page can drop or repeat one). */
+export const usePayments = (limit = PAID_PAYMENTS_SHOWN) => useCarrierQuery<PaymentList>(['payments', limit], async (api, signal) => {
+  const data = await api.get<{ payments: Payment[]; closed_total?: number; closed_shown?: number }>(`/api/carriers/payments?limit=${Math.min(limit, PAID_PAYMENTS_MAX)}`, signal);
+  return { payments: data.payments ?? [], shownPaid: data.closed_shown ?? 0, olderPaid: Math.max(0, (data.closed_total ?? 0) - (data.closed_shown ?? 0)) };
+}, () => ({ payments: demo.demoPayments(), olderPaid: 0, shownPaid: 1 }), { placeholder: true });
 export const usePayment = (id: string) => useCarrierQuery<Payment>(['payment', id], async (api, signal) => {
   const payment = (await api.get<{ payment: Omit<Payment, 'total'> & { total?: number } }>('/api/carriers/payments/' + enc(id), signal)).payment;
   // The detail route has no "total"; use the list's rule (subtotal before tax + tax), as on the PO.

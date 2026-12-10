@@ -1,5 +1,25 @@
 Central Fleet mobile backend integration
 
+10 December 2026: web-parity-2026-12-10.patch (5 files, separate from mobile-backend.patch)
+- Made with git diff against e2d8c1f3 in central-fleet-backend-mobile; git apply --check OK
+  on web HEAD e1f13035 (check only; nothing applied in the web folder).
+- mobile-backend.patch was NOT regenerated: it was built on 8d43f4d4 in another checkout
+  and holds 3 files this worktree does not have (src/lib/order-status-change.ts,
+  admin/exceptions routes). Merge this patch into it at the next regeneration there.
+- Overlap: invoices, quotes, customer/home and mobile loads are also in mobile-backend.patch
+  (this diff includes their earlier mobile changes; the 8 December version passes take: limit
+  directly). New in this patch, all optional parameters or extra fields, web unchanged:
+  * GET /api/portal/invoices: order_id (one order's invoice), offset (with limit).
+  * GET /api/portal/quotes: offset (with limit).
+  * GET /api/portal/orders: q, up to 5 words; each must match order number, VIN, year,
+    make, model, pickup or delivery city (case-insensitive contains).
+  * GET /api/mobile/v1/customer/home: invoices_open, invoices_overdue, balance_owing,
+    overdue_owing (sent/overdue invoices; overdue = status overdue or past due date, Toronto).
+  * GET /api/mobile/v1/loads: carrier_cost (the carrier's own pay before tax).
+- No Prisma schema change, no migration. Read-only queries only.
+- tsc: these files show the same 15 type errors with or without this change (the worktree's
+  generated Prisma client is out of step with the schema); no new errors.
+
 Base backend commit: 8d43f4d4 (web main HEAD, 8 December 2026; was e2d8c1f3)
 Source repository: https://github.com/ishwarkumar09/central_fleet_rewamp (local
 checkout E:\central-revamp\central_fleet_rewamp; earlier central-fleet/central_fleet)

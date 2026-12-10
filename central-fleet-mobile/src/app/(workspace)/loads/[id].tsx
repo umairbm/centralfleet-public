@@ -3,14 +3,14 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, CardSkeleton, EmptyState, ListRow, Notice, ProgressTracker, SectionHeader, StatusPill, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ProgressTracker, SectionHeader, StatusPill, styles } from '../../../components/ui';
 import type { Load } from '../../../api/contracts';
 import { useIsOnline, useLoadDetail } from '../../../features/loads/queries';
 import { errorMessage, useAuth } from '../../../features/auth/provider';
 import { colors } from '../../../design/theme';
 import { LoadActions } from '../../../features/loads/actions';
-import { openDocument } from '../../../features/loads/documents';
-import { LoadExtras } from '../../../features/carrier/load-extras';
+import { LoadDocuments, LoadExtras, LoadFinancials } from '../../../features/carrier/load-extras';
+import { DISPATCH_PHONE, telHref } from '../../../features/carrier/load-money';
 import { formatDay, relativeDay, timeAgo, vehicleTitle } from '../../../lib/format';
 
 import { t } from '../../../i18n';
@@ -18,15 +18,10 @@ type Stop = 'pickup' | 'delivery';
 
 export default function LoadDetail() {
   const params = useLocalSearchParams<{ id: string }>(); const id = typeof params.id === 'string' ? params.id : '';
-  const detail = useLoadDetail(id); const { session, api } = useAuth(); const online = useIsOnline();
-  const [error, setError] = useState<string | null>(null); const [opening, setOpening] = useState<number | null>(null);
+  const detail = useLoadDetail(id); const { session } = useAuth(); const online = useIsOnline();
+  const [error, setError] = useState<string | null>(null);
   const load = detail.data?.order;
   function open(url: string) { setError(null); void Linking.openURL(url).catch(e => setError(errorMessage(e))); }
-  async function openDoc(doc: { id: number; url: string; filename: string; label: string }) {
-    if (!api || opening) return;
-    setOpening(doc.id); setError(null);
-    try { await openDocument(api, id, doc); } catch (e) { setError(errorMessage(e)); } finally { setOpening(null); }
-  }
   const refresh = async () => { const result = await detail.refetch(); return result.isSuccess; };
 
   return <SafeAreaView edges={['bottom']} style={{ flex: 1 }}>
@@ -46,7 +41,7 @@ export default function LoadDetail() {
           <ProgressTracker status={load.status} />
         </Card>
         {session?.demo && <Notice tone="info" message={t('Sample load · Addresses and dates are illustrative.')} />}
-        <NextStep load={load} />
+        <NextStep load={load} onCall={() => open(telHref(DISPATCH_PHONE))} />
         <LoadActions key={load.id} load={load} refreshing={detail.isFetching} refresh={refresh} />
 
         <SectionHeader title={t('Route')} />
@@ -54,13 +49,9 @@ export default function LoadDetail() {
           {(['pickup', 'delivery'] as const).map((stop, index) => <StopRow key={stop} load={load} stop={stop} last={index === 1} demo={Boolean(session?.demo)} onOpen={open} />)}
         </Card>
 
-        <LoadExtras load={load} />
-
-        {Boolean(detail.data?.documents?.length) && <><SectionHeader title={t('Documents')} />
-          <Card style={{ gap: 0, paddingVertical: 6 }}>
-            {detail.data!.documents.map(doc => <ListRow key={doc.id} icon="document-text-outline" title={doc.label} subtitle={doc.filename} disabled={Boolean(opening) || session?.demo || !online}
-              onPress={() => void openDoc(doc)} right={opening === doc.id ? <AppText tone="caption">{t('Opening…')}</AppText> : undefined} />)}
-          </Card></>}
+        <LoadFinancials detail={detail.data!} />
+        <LoadDocuments detail={detail.data!} />
+        <LoadExtras detail={detail.data!} />
 
         <SectionHeader title={t('Recent activity')} />
         <Card style={{ gap: 14 }}>
@@ -80,10 +71,12 @@ export default function LoadDetail() {
   </SafeAreaView>;
 }
 
-function NextStep({ load }: { load: Load }) {
+function NextStep({ load, onCall }: { load: Load; onCall(): void }) {
   const stage = load.status === 'dispatched' ? 'pickup' : load.status === 'in_transit' ? 'delivery' : null;
   if (load.status === 'delivered') return <Notice tone="success" title={t('Delivered')} message={t('This load is complete. Thank you.')} />;
-  if (load.status === 'on_hold') return <Notice tone="warning" title={t('On hold')} message={t('Dispatch has paused this load. Wait for instructions before moving the vehicle.')} />;
+  if (load.status === 'on_hold') return <Notice tone="warning" title={t('On hold')} message={t('Dispatch has paused this load. Wait for instructions before moving the vehicle.')}>
+    <Button compact secondary icon="call-outline" title={t('Call dispatch')} onPress={onCall} />
+  </Notice>;
   if (load.status === 'cancelled') return <Notice error title={t('Cancelled')} message={t('This load was cancelled. Do not pick up the vehicle.')} />;
   if (!stage) return null;
   const city = load[`${stage}_city`]; const when = relativeDay(stage === 'pickup' ? load.estimated_pickup_date : load.estimated_delivery_date);

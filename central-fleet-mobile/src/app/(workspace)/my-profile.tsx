@@ -29,6 +29,16 @@ export default function MyProfile() {
 function Dealerships({ me }: { me: CustomerMe }) {
   const { switchOrganization } = useAuth(); const online = useIsOnline();
   const [target, setTarget] = useState<Organization | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<Organization | null>(null);
+  // Leaving is for a dealership that is not the active one: the phone's sign-in is tied to the active
+  // dealership, so the person makes another one active first (the server needs at least one left).
+  const leave = useCustomerWrite<string, { active_organization_id: string }>({
+    run: (api, id) => api.write('DELETE', `/api/portal/organizations/${encodeURIComponent(id)}/membership`),
+    invalidate: [['me'], ['orders'], ['quotes'], ['invoices'], ['counts'], ['preferences']], success: t('You left the dealership.') });
+  async function confirmLeave() {
+    if (!leaving) return;
+    await leave.submit(leaving.id); setLeaving(null);
+  }
   const orgs = me.accessible_organizations; const many = orgs.length > 1;
   async function confirm() {
     if (!target || busy) return;
@@ -43,11 +53,18 @@ function Dealerships({ me }: { me: CustomerMe }) {
       {orgs.map(org => { const active = org.id === me.active_organization_id;
         return <ListRow key={org.id} icon="business-outline" title={org.company_name} disabled={busy}
           subtitle={[org.role_label, org.is_primary ? t('Main') : null, many && !active ? t('Tap to make active') : null].filter(Boolean).join(' · ') || undefined}
-          right={active && many ? <Pill label={t('Active')} tone="success" /> : undefined}
+          right={active && many ? <Pill label={t('Active')} tone="success" /> : many ? <Button compact variant="ghost" title={t('Leave')} disabled={busy || leave.pending}
+            onPress={() => { setError(null); leave.reset(); setLeaving(org); }} /> : undefined}
           onPress={many && !active ? () => { setError(null); setTarget(org); } : undefined} />; })}
     </Card>
     {many && <AppText tone="caption">{t('Orders, quotes and invoices from every dealership appear together. The active dealership is used for new transport requests and your profile.')}</AppText>}
+    {many && <AppText tone="caption">{t('To leave the active dealership, make another one active first. To join another dealership, ask its admin to send you an invite.')}</AppText>}
     {error && <Notice error message={error} />}
+    {leave.error && <Notice error message={leave.error} />}
+    {leave.message && <Notice tone={leave.demo ? 'info' : 'success'} message={leave.message} />}
+    <ConfirmDialog visible={leaving !== null} destructive busy={leave.pending} title={t('Leave this dealership?')} confirmLabel={t('Leave')}
+      message={t('You will lose access to the orders and invoices of {0}.', [leaving?.company_name ?? ''])}
+      onCancel={() => setLeaving(null)} onConfirm={() => void confirmLeave()} />
     <ConfirmDialog visible={target !== null} busy={busy} title={t('Switch dealership?')} confirmLabel={t('Switch')}
       message={t('{0} becomes your active dealership. The app reloads its information.', [target?.company_name ?? ''])}
       onCancel={() => setTarget(null)} onConfirm={() => void confirm()} />

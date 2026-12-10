@@ -4,12 +4,13 @@ import type { CardBalance } from './card-payment';
 // Dates are relative to today so the demo always looks current. Nothing here is ever sent anywhere.
 import type {
   CustomerHomeSummary, CustomerMe, CustomerOrder, CustomerQuote, CustomerRequest, Invoice, InvoiceDetail, OrderCounts, OrderDetail,
-  OrderFilter, OrderMessage, OrderPage, Organization, QuoteFilter,
+  OrderFilter, OrderMessage, OrderPage, OrderSearch, Organization, QuoteFilter,
 } from '../../api/customer';
 import { localToday } from '../../lib/format';
 import type { LiveTracking } from '../../api/carrier';
 import { demoLiveTracking } from '../carrier/demo';
 import type { SavedLocation } from './booking';
+import type { ActivityEvent, LinkedInvoice } from './order-extras';
 
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return localToday(date); };
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
@@ -55,8 +56,11 @@ export function demoCounts(): OrderCounts {
     completed: demoOrders.filter(item => item.status === 'delivered').length,
   };
 }
-export function demoOrderPage(filter: OrderFilter): OrderPage {
-  const orders = demoOrders.filter(item => filter === 'all' || (filter === 'delivered' ? item.status === 'delivered' : !finished(item.status)));
+export function demoOrderPage(filter: OrderFilter, search: OrderSearch = {}): OrderPage {
+  const words = (search.q ?? '').toLowerCase().split(/\s+/).filter(word => word.length > 0);
+  const text = (item: CustomerOrder) => [item.id, item.vin, item.year, item.make, item.model, item.pickup_city, item.delivery_city].join(' ').toLowerCase();
+  const orders = demoOrders.filter(item => (filter === 'all' || (filter === 'delivered' ? item.status === 'delivered' : filter === 'cancelled' ? item.status === 'cancelled' : !finished(item.status)))
+    && (!search.organizationId || item.customer_id === search.organizationId) && words.every(word => text(item).includes(word)));
   return { ok: true, orders, page: 1, limit: 25, total: orders.length };
 }
 export function demoOrder(id: string): OrderDetail {
@@ -100,6 +104,7 @@ export function demoHome(): CustomerHomeSummary {
   return {
     ok: true, contact_name: 'Jordan Demo', organizations: demoOrganizations, active_organization_id: ORG, counts: demoCounts(),
     quotes_waiting: demoQuoteList('pending_response').length, latest_orders: active.slice(0, 3), active_total: active.length,
+    invoices_open: 2, invoices_overdue: 1, balance_owing: 1050.90, overdue_owing: 525.45,
   };
 }
 export const demoCustomerMe: CustomerMe = {
@@ -182,4 +187,25 @@ export function demoOrderTracking(id: string): LiveTracking {
   return { ...trip, live_tracking_enabled: item.live_tracking_enabled === true, active: moving,
     order: { ...trip.order, id, status: item.status },
     tag: moving ? trip.tag : null, device: moving ? trip.device : null, trail: moving ? trip.trail : [] };
+}
+
+/** Sample order documents (as /api/portal/orders/:id/documents answers). */
+export const demoOrderDocuments = (id: string) => ({ ok: true as const, documents: demoOrder(id).documents, release_not_required: false });
+/** Sample history of an order or a quote. */
+export function demoActivity(id: string): ActivityEvent[] {
+  const events: ActivityEvent[] = [
+    { id: `${id}-1`, event_type: 'created', actor_type: 'customer_portal', actor_name: 'Customer', description: 'Order placed.', created_at: ago(72) },
+    { id: `${id}-2`, event_type: 'dispatch_sent', actor_type: 'admin', actor_name: 'Central Fleet', description: 'A carrier was assigned.', created_at: ago(48) },
+  ];
+  const item = demoOrders.find(entry => entry.id === id);
+  if (item && ['in_transit', 'delivered'].includes(item.status)) events.push({ id: `${id}-3`, event_type: 'pickup_confirmed', actor_type: 'carrier', actor_name: 'Carrier', description: 'Vehicle picked up.', created_at: ago(20) });
+  if (item?.status === 'delivered') events.push({ id: `${id}-4`, event_type: 'delivery_confirmed', actor_type: 'carrier', actor_name: 'Carrier', description: 'Vehicle delivered.', created_at: ago(6) });
+  return events.reverse();
+}
+/** The sample invoice of an order, with Ontario HST, or null when it has none. */
+export function demoOrderInvoice(orderId: string): LinkedInvoice | null {
+  const found = demoInvoices.find(item => item.order_id === orderId);
+  if (!found) return null;
+  const hst = Math.round(found.amount * 0.13 * 100) / 100;
+  return { ...found, total_due: found.amount + hst, hst_amount: hst, hst_rate: 13 };
 }

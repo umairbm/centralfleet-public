@@ -6,11 +6,11 @@ import { AppText, Button, CardSkeleton, EmptyState, Notice, ScreenHeader, styles
 import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 import { useIsOnline } from '../../../features/loads/queries';
-import { CUSTOMER_LIST_LIMIT, useCustomerQuotes } from '../../../features/customer/queries';
+import { useCustomerQuotes } from '../../../features/customer/queries';
 import { FilterChips, QuoteCard } from '../../../features/customer/components';
 import { quoteFilterLabel, type QuoteFilter } from '../../../api/customer';
 
-import { t } from '../../../i18n';
+import { t, tn } from '../../../i18n';
 const filters = (Object.keys(quoteFilterLabel) as QuoteFilter[]).map(value => ({ value, label: quoteFilterLabel[value] }));
 const isFilter = (value: unknown): value is QuoteFilter => filters.some(item => item.value === value);
 const empty: Record<QuoteFilter, string> = {
@@ -40,7 +40,7 @@ export default function Quotes() {
     </View>}
     ListEmptyComponent={quotes.isPending ? <View style={{ gap: 14 }}><CardSkeleton /><CardSkeleton /></View>
       : !quotes.isError ? <EmptyState icon="pricetag-outline" title={t('No quotes here')} message={empty[filter]} /> : undefined}
-    ListFooterComponent={quotes.data && quotes.data.length >= CUSTOMER_LIST_LIMIT
-      ? <AppText tone="caption" style={{ textAlign: 'center' }}>{t('Showing the newest {0}. Older quotes are on the web portal.', [CUSTOMER_LIST_LIMIT])}</AppText> : undefined}
+    ListFooterComponent={quotes.hasNextPage ? <Button title={t('Load more')} secondary busy={quotes.isFetchingNextPage} onPress={() => void quotes.fetchNextPage()} />
+      : quotes.data && quotes.data.length > 3 ? <AppText tone="caption" style={{ textAlign: 'center' }}>{tn(quotes.data.length, '{0} quote · end of list', '{0} quotes · end of list')}</AppText> : undefined}
   /></SafeAreaView>;
 }

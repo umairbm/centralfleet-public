@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { StatementButton } from '../../../features/customer/statement';
+import { StatementPanel } from '../../../features/customer/statement';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
-import { CUSTOMER_LIST_LIMIT, useInvoices } from '../../../features/customer/queries';
+import { useInvoices } from '../../../features/customer/queries';
 import { invoiceStatusLabel, invoiceStatusTone, moneyCad } from '../../../api/customer';
 import { formatDay } from '../../../lib/format';
 
@@ -16,7 +16,7 @@ const isOpen = (status: string) => status === 'sent' || status === 'overdue';
 
 /** Customer invoices (newest 50): what is owed, what is overdue, what is paid. Drafts never reach customers. */
 export default function Invoices() {
-  const invoices = useInvoices(); const [filter, setFilter] = useState<Filter>('open');
+  const invoices = useInvoices(); const [filter, setFilter] = useState<Filter>('open'); const [statement, setStatement] = useState(false);
   const all = invoices.data ?? [];
   const list = all.filter(invoice => filter === 'all' || (filter === 'paid' ? invoice.status === 'paid' : isOpen(invoice.status)));
   const owed = all.filter(invoice => isOpen(invoice.status)).reduce((sum, invoice) => sum + (invoice.balance_due ?? 0), 0);
@@ -26,12 +26,13 @@ export default function Invoices() {
       <AppText tone="label" style={{ color: colors.onDeep }}>{t('Balance owing')}</AppText>
       <AppText tone="title" style={{ color: '#fff' }}>{invoices.data ? moneyCad(owed) : '—'}</AppText>
       <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{[overdue ? tn(overdue, '{0} invoice is overdue.', '{0} invoices are overdue.') : t('From invoices not yet paid, including tax.'),
-        all.length >= CUSTOMER_LIST_LIMIT ? t('Counts the newest {0} invoices only.', [CUSTOMER_LIST_LIMIT]) : ''].filter(Boolean).join(' ')}</AppText>
+        invoices.hasNextPage ? t('Counts the {0} newest invoices loaded so far.', [all.length]) : ''].filter(Boolean).join(' ')}</AppText>
     </Card>
     <View style={[styles.row, { gap: 10 }]}>
       {owed > 0 && <View style={{ flex: 1 }}><Button title={t('Pay by card')} icon="card-outline" onPress={() => router.push('/(workspace)/balance')} /></View>}
-      <View style={{ flex: 1 }}><StatementButton /></View>
+      <View style={{ flex: 1 }}><Button title={t('Statement PDF')} icon="document-text-outline" secondary onPress={() => setStatement(open => !open)} /></View>
     </View>
+    {statement && <StatementPanel onClose={() => setStatement(false)} />}
     <Segmented<Filter> label={t('Show invoices')} value={filter} onChange={setFilter} options={[{ value: 'all', label: t('All') }, { value: 'open', label: t('To pay') }, { value: 'paid', label: t('Paid') }]} />
     {invoices.isPending ? <><CardSkeleton /><CardSkeleton /></> : invoices.isError ? <Notice error message={errorMessage(invoices.error)} />
       : list.length === 0 ? <Card><EmptyState icon="receipt-outline" title={filter === 'open' ? t('Nothing to pay') : t('No invoices')} message={t('Invoices appear here after your vehicles are delivered.')} /></Card>
@@ -51,6 +52,6 @@ export default function Invoices() {
           </View>
         </Card>
       </Pressable>)}
-    {all.length >= CUSTOMER_LIST_LIMIT && <AppText tone="caption" style={{ textAlign: 'center' }}>{t('Showing the newest {0} invoices. Your full statement is on the web portal.', [CUSTOMER_LIST_LIMIT])}</AppText>}
+    {invoices.hasNextPage && <Button title={t('Load more')} secondary busy={invoices.isFetchingNextPage} onPress={() => void invoices.fetchNextPage()} />}
   </ScrollView>;
 }
