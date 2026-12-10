@@ -36,6 +36,8 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="invoices/[id]" options={{ title: t('Invoice') }} />
     <Stack.Screen name="book" options={{ title: t('Request transport') }} />
     <Stack.Screen name="my-profile" options={{ title: t('My profile') }} />
+    <Stack.Screen name="settings" options={{ title: t('Settings') }} />
+    <Stack.Screen name="estimator" options={{ title: t('Get an estimate') }} />
     <Stack.Screen name="board/[id]" options={{ title: t('Order') }} />
     <Stack.Screen name="staff-carriers/[id]" options={{ title: t('Carrier') }} />
   </Stack>;

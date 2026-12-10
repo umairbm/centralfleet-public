@@ -78,11 +78,17 @@ export function orderBanner(order: Pick<CustomerOrder, 'status' | 'estimated_pic
 }
 
 /** Order list filters. "Active" and "Delivered" are the portal's own filters; all is unfiltered. */
-export type OrderFilter = 'active' | 'delivered' | 'all';
-export function orderQuery(filter: OrderFilter, page: number) {
+export type OrderFilter = 'active' | 'delivered' | 'cancelled' | 'all';
+/** Narrowing of the orders list, like the web's filter bar: words (order number, VIN, vehicle or city) and one dealership. */
+export type OrderSearch = { q?: string; organizationId?: string | null };
+export function orderQuery(filter: OrderFilter, page: number, search: OrderSearch = {}) {
   // Always one bounded page and no per-order map lookups (map_coords=0): fast on any account size.
   const params = new URLSearchParams({ page: String(page), limit: '25', map_coords: '0' });
-  if (filter !== 'all') params.set('status', filter);
+  if (filter === 'cancelled') params.set('statuses', 'cancelled');
+  else if (filter !== 'all') params.set('status', filter);
+  const q = search.q?.trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (q && q.length >= 2) params.set('q', q);
+  if (search.organizationId) params.set('orgs', search.organizationId);
   return '/api/portal/orders?' + params.toString();
 }
 
@@ -154,6 +160,8 @@ export function addressShort(address: string | null) {
 export type CustomerHomeSummary = {
   ok: true; contact_name: string | null; organizations: Organization[]; active_organization_id: string;
   counts: OrderCounts; quotes_waiting: number; latest_orders: CustomerOrder[]; active_total: number;
+  /** Unpaid invoices (sent or overdue) and what is owed on them; missing from older servers. */
+  invoices_open?: number; invoices_overdue?: number; balance_owing?: number; overdue_owing?: number;
 };
 
 /** Order conversation with Central Fleet (/api/portal/orders/:id/messages). */

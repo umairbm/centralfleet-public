@@ -1,0 +1,196 @@
+diff --git a/src/app/api/mobile/v1/customer/home/route.ts b/src/app/api/mobile/v1/customer/home/route.ts
+new file mode 100644
+index 00000000..561a3493
+--- /dev/null
++++ b/src/app/api/mobile/v1/customer/home/route.ts
+@@ -0,0 +1,68 @@
++import { NextResponse } from 'next/server';
++import type { Prisma } from '@prisma/client';
++
++import { torontoTodayAsDateColumn } from '@/lib/business-day';
++import { getPortalDashboardColumnCounts } from '@/lib/portal-dashboard-aggregates';
++import { orgScopeWhere } from '@/lib/portal-dashboard-scope';
++import { requirePortalAuth } from '@/lib/portal-auth';
++import { mapPortalOrder } from '@/lib/portal-mappers';
++import { getAccessibleOrganizationsForContact } from '@/lib/portal-org-memberships';
++import { prisma } from '@/lib/prisma';
++
++/** How many active orders the phone's home screen lists. */
++const LATEST = 3;
++
++/**
++ * GET /api/mobile/v1/customer/home: everything the customer "Today" screen shows, in one request
++ * (the app previously needed four). Same scope as the web portal: every dealership the person
++ * belongs to. Read-only: unlike GET /api/portal/quotes, it does not mark old quotes expired; it
++ * simply does not count a quote whose valid-until day has passed.
++ */
++export async function GET(request: Request) {
++  const auth = await requirePortalAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++
++  const [{ organizations, activeOrganizationId }, contact] = await Promise.all([
++    getAccessibleOrganizationsForContact(auth.contactId, auth.customerId),
++    prisma.contact.findUnique({ where: { id: auth.contactId }, select: { name: true } }),
++  ]);
++  const orgIds = organizations.map((o) => o.id);
++  const active: Prisma.OrderWhereInput = { AND: [orgScopeWhere(orgIds), { status: { notIn: ['delivered', 'cancelled'] } }] };
++
++  const [counts, quotesWaiting, latest, activeTotal, openInvoices] = await Promise.all([
++    getPortalDashboardColumnCounts({ contactId: auth.contactId, customerId: auth.customerId, orgIds }),
++    orgIds.length === 0 ? 0 : prisma.quote.count({
++      where: {
++        organizationId: { in: orgIds }, status: 'sent_to_customer',
++        OR: [{ validUntil: null }, { validUntil: { gte: torontoTodayAsDateColumn() } }],
++      },
++    }),
++    prisma.order.findMany({ where: active, orderBy: { createdAt: 'desc' }, take: LATEST }),
++    prisma.order.count({ where: active }),
++    // Unpaid invoices (sent or overdue; drafts are never shown to customers), for "Needs you" and "Pay now".
++    orgIds.length === 0 ? [] : prisma.invoice.findMany({
++      where: { organizationId: { in: orgIds }, status: { in: ['sent', 'overdue'] } },
++      select: { status: true, dueDate: true, amount: true, totalDue: true, balanceDue: true },
++      take: 1000,
++    }),
++  ]);
++  // Same rules as the portal: a sent invoice past its due day (Toronto) is overdue; owed = balance, else total, else amount.
++  const today = torontoTodayAsDateColumn();
++  const owed = (invoice: (typeof openInvoices)[number]) => Number(invoice.balanceDue ?? invoice.totalDue ?? invoice.amount) || 0;
++  const overdue = openInvoices.filter((invoice) => invoice.status === 'overdue' || (invoice.dueDate != null && invoice.dueDate < today));
++
++  return NextResponse.json({
++    ok: true,
++    contact_name: contact?.name ?? null,
++    organizations,
++    active_organization_id: activeOrganizationId,
++    counts,
++    quotes_waiting: quotesWaiting,
++    latest_orders: latest.map((order) => mapPortalOrder(order)),
++    active_total: activeTotal,
++    invoices_open: openInvoices.length,
++    invoices_overdue: overdue.length,
++    balance_owing: Math.round(openInvoices.reduce((sum, invoice) => sum + owed(invoice), 0) * 100) / 100,
++    overdue_owing: Math.round(overdue.reduce((sum, invoice) => sum + owed(invoice), 0) * 100) / 100,
++  });
++}
+diff --git a/src/app/api/mobile/v1/loads/route.ts b/src/app/api/mobile/v1/loads/route.ts
+new file mode 100644
+index 00000000..3def8349
+--- /dev/null
++++ b/src/app/api/mobile/v1/loads/route.ts
+@@ -0,0 +1,27 @@
++import { NextResponse } from 'next/server';
++import { requireCarrierAuth } from '@/lib/carrier-auth';
++import { prisma } from '@/lib/prisma';
++import { parseMobileLoadList, mobileLoadCursor } from '@/lib/mobile-load-list';
++
++export async function GET(request: Request) {
++  const auth = await requireCarrierAuth(request);
++  if (!auth) return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
++  let query: ReturnType<typeof parseMobileLoadList>;
++  try { query = parseMobileLoadList(new URL(request.url), auth.carrierId); }
++  catch (error) { return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Invalid query' }, { status: 400 }); }
++  const rows = await prisma.order.findMany({
++    where: query.where, take: query.limit + 1, orderBy: { id: 'desc' },
++    select: { id: true, status: true, vin: true, year: true, make: true, model: true,
++      pickupCity: true, pickupProvince: true, deliveryCity: true, deliveryProvince: true,
++      estimatedPickupDate: true, estimatedDeliveryDate: true, updatedAt: true, carrierCost: true },
++  });
++  const page = rows.slice(0, query.limit);
++  return NextResponse.json({ ok: true, orders: page.map(row => ({
++    id: row.id, status: row.status, vin: row.vin, year: row.year, make: row.make, model: row.model,
++    pickup_city: row.pickupCity, pickup_province: row.pickupProvince, delivery_city: row.deliveryCity, delivery_province: row.deliveryProvince,
++    estimated_pickup_date: row.estimatedPickupDate?.toISOString() ?? null,
++    estimated_delivery_date: row.estimatedDeliveryDate?.toISOString() ?? null, updated_at: row.updatedAt.toISOString(),
++    // The carrier's own pay before tax (shown on the web load page too): Today adds up the active book.
++    carrier_cost: row.carrierCost == null ? null : Number(row.carrierCost),
++  })), next_cursor: rows.length > query.limit ? mobileLoadCursor(page[page.length - 1].id) : null });
++}
+diff --git a/src/app/api/portal/invoices/route.ts b/src/app/api/portal/invoices/route.ts
+index dc1c1545..5100f9cf 100644
+--- a/src/app/api/portal/invoices/route.ts
++++ b/src/app/api/portal/invoices/route.ts
+@@ -20,6 +20,12 @@ export async function GET(request: Request) {
+   const url = new URL(request.url);
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every invoice.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
++  // With a limit, the app can ask for the next page: offset = rows it already has (0 to 100,000).
++  const offset = limit ? Math.min(100_000, Math.max(0, Math.floor(Number(url.searchParams.get('offset')) || 0))) : 0;
++  // Optional: only the invoice(s) of one order (the app's order screen). The web portal sends none.
++  const orderId = url.searchParams.get('order_id')?.trim() || undefined;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -38,6 +44,7 @@ export async function GET(request: Request) {
+   const invoices = await prisma.invoice.findMany({
+     where: {
+       organizationId: { in: orgIds },
++      ...(orderId ? { orderId } : {}),
+       // Draft invoices are internal until sent; customers must not see them.
+       NOT: { status: 'draft' },
+       ...(status === 'overdue'
+@@ -66,6 +73,7 @@ export async function GET(request: Request) {
+       },
+     },
+     orderBy: [{ issuedAt: 'desc' }, { createdAt: 'desc' }],
++    ...(limit ? { take: limit, skip: offset } : {}),
+   });
+ 
+   return NextResponse.json({
+diff --git a/src/app/api/portal/orders/route.ts b/src/app/api/portal/orders/route.ts
+index 8d8a2542..f7944bff 100644
+--- a/src/app/api/portal/orders/route.ts
++++ b/src/app/api/portal/orders/route.ts
+@@ -57,6 +57,28 @@ export async function GET(request: Request) {
+     where = { AND: [where, { status: { in: ['delivered'] } }] };
+   }
+ 
++  // Optional text search for the mobile app (the web portal filters in the browser and sends none):
++  // order number, VIN, year/make/model or either city. Words must all match, each in any of those fields.
++  const words = (url.searchParams.get('q') ?? '').trim().slice(0, 100).split(/\s+/).filter((word) => word.length > 0).slice(0, 5);
++  if (words.length > 0) {
++    where = {
++      AND: [
++        where,
++        ...words.map((word) => ({
++          OR: [
++            { id: { contains: word, mode: 'insensitive' as const } },
++            { vin: { contains: word, mode: 'insensitive' as const } },
++            { year: { contains: word } },
++            { make: { contains: word, mode: 'insensitive' as const } },
++            { model: { contains: word, mode: 'insensitive' as const } },
++            { pickupCity: { contains: word, mode: 'insensitive' as const } },
++            { deliveryCity: { contains: word, mode: 'insensitive' as const } },
++          ],
++        })),
++      ],
++    };
++  }
++
+   const statusList = parseMulti(url.searchParams.get('statuses'));
+   if (statusList.length > 0 && !isPortalDashboardStage(statusFilter)) {
+     where = { AND: [where, { status: { in: statusList } }] };
+diff --git a/src/app/api/portal/quotes/route.ts b/src/app/api/portal/quotes/route.ts
+index 0b76f05d..17005ca6 100644
+--- a/src/app/api/portal/quotes/route.ts
++++ b/src/app/api/portal/quotes/route.ts
+@@ -23,6 +23,10 @@ export async function GET(request: Request) {
+   const status = url.searchParams.get('status');
+   const orgsParam = parseMulti(url.searchParams.get('orgs'));
+   const mapCoords = url.searchParams.get('map_coords') === '1';
++  // Optional page size for the mobile app (newest first); the web portal sends none and gets every quote.
++  const limit = url.searchParams.has('limit') ? Math.min(100, Math.max(1, Number(url.searchParams.get('limit')) || 25)) : undefined;
++  // With a limit, the app can ask for the next page: offset = rows it already has (0 to 100,000).
++  const offset = limit ? Math.min(100_000, Math.max(0, Math.floor(Number(url.searchParams.get('offset')) || 0))) : 0;
+ 
+   const { organizations } = await getAccessibleOrganizationsForContact(
+     auth.contactId,
+@@ -64,6 +68,7 @@ export async function GET(request: Request) {
+     where,
+     include: { quoteVehicles: true },
+     orderBy: { createdAt: 'desc' },
++    ...(limit ? { take: limit, skip: offset } : {}),
+   });
+ 
+   const mapped = quotes.map((quote) => ({

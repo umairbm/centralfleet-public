@@ -1,23 +1,29 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 11 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp main b0d588d5 (see end)
+Updated: 11 December 2026 (Asia/Karachi), merge of umair (carrier/customer web parity, 10 December) into add/admin-portal (web sync to central_fleet_rewamp main b0d588d5; admin order screen). See the 10–11 December notes at the end.
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
 Code status by account type (local isolated backend; no physical-device testing):
 - Carrier: code complete for the planned carrier scope, including (7 December)
   fleet equipment editing, read-only offline start with saved loads, photo
-  re-upload on reconnect and safe resend of accept/decline/ETA. Remaining:
+  re-upload on reconnect and safe resend of accept/decline/ETA. 10 December
+  web parity: load financials, signed BOL upload, call dispatch, today payments
+  and value of active loads, older paid purchase orders. Remaining:
   push notifications (blocked: APNs/FCM accounts + device-token storage),
   device checks. Onboarding stays on the web (invitation link); the app says so.
 - Customer: phase 2 done 4 December; release form per vehicle (web 3-6
   December) and, 7 December, card payments, statement PDF, saved addresses,
-  quote documents (release per car) and the live tracking map. Remaining:
-  device checks; card checkout and statement not run end to end locally.
+  quote documents (release per car) and the live tracking map. 10 December
+  web parity: estimator, order documents, activity, pricing, quote decline
+  reasons, settings, leave dealership, order search, overdue pay-now, statement
+  PDF options. Remaining: device checks; the on-the-road map; card checkout
+  and statement not run end to end locally.
 - Staff: phase 1 (read-only board, order detail, carriers) and, 8 December,
   phase 5 staff writes: assign/change carrier, status buttons, reopen, dates
   and carrier notes, request update, internal notes, customer replies, and
   report/resolve exceptions (done 8 December, see EXCEPTIONS below).
-  Remaining: accept on behalf of carrier, prices/addresses,
+  11 December order screen: accept for the carrier, prices, addresses and VIN,
+  documents, BOL, invoice/PO, live tracking, list filters. Remaining:
   quotes/inquiries pricing, finance screens, device checks.
 - Local copy of the real database for sign-in testing: start-real.cmd (see
   REAL DATA COPY below). Only carriers whose company is active can open the app.
@@ -1338,3 +1344,109 @@ Limits: a real invoice email was not sent locally (the test server has no SMTP l
 that email path); BOL make/email and uploads from the phone were not exercised against
 the server (same endpoints as the web; upload uses the existing multipart helper).
 Next: Phase 2 (quotes and pricing); Shipment Room when the web branch merges.
+WEB COMPARISON AUDIT: CARRIER AND CUSTOMER - 10 DECEMBER 2026
+Client feedback: carrier and customer are not complete compared with the web.
+Compared the app with the web checkout D:\xamp\htdocs\Central-fleet-final
+(HEAD e1f13035, 15 commits after the last sync 8d43f4d4). Read-only: the
+web folder and databases were not changed. Nothing is built yet; these are pending.
+The newer web commits are mostly admin/call-desk; vehicle types for customer
+booking (no hatchback/small car on the portal) still match the app.
+CARRIER - pending (web has it, app does not):
+ C1 Pickup needs 4 photos on the web (front, rear, driver side, passenger side);
+    the app asks for dashboard + damage photos only. Server rule to check too.
+ C2 Load detail "Financials": carrier pay before tax, invoice status, paid
+    amount and paid date, list of uploaded invoices / upload another one.
+ C3 Upload a signed BOL / add a paper BOL after delivery.
+ C4 "Call dispatcher" button on the load (web: Central Fleet dispatch phone).
+ C5 Today screen: payments summary and value of active loads (web dashboard).
+ C6 Paid purchase orders: app shows the latest only; older ones say "web portal".
+ Known/intended: push notifications (accounts needed); onboarding stays on web.
+CUSTOMER - pending (web has it, app does not):
+ U1 Estimator ("Get an estimate": rates by vehicle type for a lane;
+    /api/portal/estimator/cities and /rates). Not in the app at all.
+ U2 Order documents upload: release form and other documents on an ORDER
+    (app has this for quotes only; order documents are view-only).
+ U3 Order Activity history (/api/portal/orders/:id/activity).
+ U4 Quote Activity history (/api/portal/quotes/:id/activity).
+ U5 Order pricing breakdown: taxes, total, credit applied, balance due,
+    invoice number/status and "view invoice" (app shows transport price only).
+ U6 Quote detail: valid until, transit estimate, decline reason choices
+    (price, timing, requirements, other provider, other); app has free text.
+ U7 Notification preferences (email/SMS per event: quote ready, picked up,
+    delivered, invoice sent, payment due) via /api/portal/preferences.
+ U8 Default booking preferences (default dealership, pickup and delivery
+    location) that pre-fill Request transport.
+ U9 Leave an organization (dealership) from My profile.
+ U10 Orders search/filter: VIN, route city, vehicle and status choices
+    (app: All/Active/Delivered chips only); quotes and invoices lists stop at
+    the newest N with "older ones on the web portal".
+ U11 Today: overdue invoices / "Pay now" and a map of vehicles on the road.
+ U12 Statement PDF options: date range, dealership and language.
+
+WEB PARITY WORK: CARRIER AND CUSTOMER - 10 DECEMBER 2026 (follows the audit above)
+Built against the web checkout D:\xamp\htdocs\Central-fleet-final (read-only, nothing
+changed there). No live database, live API or live service was used. Exports are not builds.
+CUSTOMER - done in the app:
+ U1 More > Get an estimate: lane cities with suggestions (accents ignored), province
+    chips, rates per vehicle type (0 or less = price on request), "Custom route review"
+    / "No instant pricing" like the web; Request quote opens Request transport with
+    the cities and provinces filled in.
+ U2 Order documents: upload (Document / Release form / Bill of lading / Inspection
+    report), PDF/JPG/PNG up to 10 MB checked before sending, release-form notice
+    until pickup, hidden on cancelled orders.
+ U3/U4 Order and quote activity (loaded on demand, newest first).
+ U5 Order pricing: transport, tax line (HST 13% / GST + QST...), total, credit
+    applied, balance due, invoice status and number, View invoice (web arithmetic).
+ U6 Quote: valid until, transit estimate, decline reason = one of the web's 5 codes.
+ U7/U8 More > Settings: email/SMS per event (one event sent per change, reverted on
+    failure), default dealership / pickup / delivery (dealership change clears the
+    addresses), email language. Request transport pre-fills once from the defaults.
+ U9 My profile: leave a dealership that is not the active one (phone sign-in is tied
+    to the active dealership; the server needs one left), with confirmation.
+ U10 Orders: search (VIN, vehicle, city, order number; 2+ letters, debounced),
+    Cancelled filter, dealership filter; quotes and invoices page with Load more.
+ U11 Today: overdue invoices notice with Pay now, otherwise balance owing (counts
+    from the server, not just the loaded page).
+ U12 Invoices > Statement PDF: From/To (default 1 Jan to today, start not after end),
+    dealership (when several) and English/French.
+CARRIER - done in the app:
+ C1 Correction: NOT a gap. The live web pickup is the simple flow (dashboard photo,
+    damage or no damage, other photos) because LIVE_TRACKING_ENABLED is false; the
+    4-photo grid is unused there. The app already matches the live flow.
+ C2 Load "Financials": carrier pay before tax, invoice status (web wording: Not
+    submitted / Awaiting your invoice / Invoice received · payment pending / Partly
+    paid / Paid...), paid amount and date, Open PO, list of uploaded invoices
+    (names only: their files are /uploads paths, not API links, so not opened).
+ C3 Documents: signed BOL upload (camera, photo or file; photo/PDF up to 10 MB) from
+    dispatched to delivered; "Delivery signed by ..." when signed on the phone,
+    "Signed BOL needed" when delivered without signature or BOL.
+ C4 Call dispatch on every load (and on the On hold notice). Number = the web's
+    public default; EXPO_PUBLIC_DISPATCH_PHONE overrides it per build.
+ C5 Today: still to be paid (same rule as Payments) and value of active loads
+    (before tax; counts the loaded active loads).
+ C6 Payments: "Show older paid purchase orders" raises the page 50 at a time up to
+    the server cap of 200; past that the web portal note shows.
+ Problem types already matched the web (same 9 types, same two hold the load).
+Backend (central-fleet-backend-mobile, uncommitted; optional params/fields only, no
+schema change): portal invoices order_id + offset, quotes offset, orders q, mobile
+customer home invoice totals, mobile loads carrier_cost. See
+backend-integration/web-parity-2026-12-10.patch and README.txt. mobile-backend.patch was
+not regenerated (it was built in another checkout on 8d43f4d4 with 3 files this
+worktree lacks): merge the new patch at the next regeneration.
+Also: duplicate "Staff" key in src/i18n/fr.ts removed (it broke tsc); 132 new French texts.
+Validation (10 December): npx tsc --noEmit OK; npx expo lint OK (0 problems); npm test
+102/102 pass, including new tests/web-parity.test.ts (7 tests: pricing, order files,
+orders query, estimator, settings, statement, carrier money/BOL) and French coverage.
+Backend tsc: no new errors in the 5 changed files (same 15 pre-existing errors with
+the original files; generated Prisma client out of step in this worktree).
+Local HTTP (isolated backend 127.0.0.1:3040, synthetic DB localhost:55432 only):
+test:customer:local 25/25 and test:carrier:local 14/14 pass; a one-off read-only check
+of the new parameters passed (orders q and cancelled, invoices offset pages and order_id
+own-only, quotes offset, customer home totals, preferences, estimator cities, carrier
+loads carrier_cost, load detail payment/invoices/delivery_signed, empty BOL refused,
+customer token refused on carrier load). NOT yet done: device check of the new screens.
+Still pending / decided to leave on the web:
+ - Customer map of vehicles on the road (U11 remainder).
+ - API access / partner credentials (web Settings) stay web-only for now.
+ - Carrier-uploaded invoice files cannot be opened in the app (no API file route).
+ - Push notifications and carrier onboarding: unchanged (see earlier notes).

@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage, useAuth } from '../../../features/auth/provider';
-import { PAID_PAYMENTS_SHOWN, usePayments } from '../../../features/carrier/queries';
+import { PAID_PAYMENTS_MAX, PAID_PAYMENTS_SHOWN, usePayments } from '../../../features/carrier/queries';
 import { paymentTone, paymentLabel } from '../../../features/carrier/payment';
 import { money } from '../../../api/carrier';
 import { formatDay, vehicleTitle } from '../../../lib/format';
@@ -13,7 +13,7 @@ import { formatDay, vehicleTitle } from '../../../lib/format';
 import { t } from '../../../i18n';
 type Filter = 'open' | 'paid' | 'all';
 export default function Payments() {
-  const { session } = useAuth(); const payments = usePayments();
+  const { session } = useAuth(); const [limit, setLimit] = useState(PAID_PAYMENTS_SHOWN); const payments = usePayments(limit);
   const [filter, setFilter] = useState<Filter>('open');
   const all = payments.data?.payments; const olderPaid = payments.data?.olderPaid ?? 0;
   const list = (all ?? []).filter(p => filter === 'all' || (filter === 'paid' ? p.status === 'paid' : p.status === 'pending' || p.status === 'disputed'));
@@ -42,7 +42,10 @@ export default function Payments() {
           </View>
         </Card>
       </Pressable>)}
-    {filter !== 'open' && olderPaid > 0 && <AppText tone="caption" style={{ textAlign: 'center' }}>
-      {t('Showing the latest {0} paid purchase orders. {1} older ones are on the web portal.', [PAID_PAYMENTS_SHOWN, olderPaid])}</AppText>}
+    {filter !== 'open' && olderPaid > 0 && (limit < PAID_PAYMENTS_MAX
+      ? <Button title={t('Show older paid purchase orders')} secondary busy={payments.isFetching && payments.isPlaceholderData} disabled={payments.isFetching}
+        onPress={() => setLimit(current => Math.min(PAID_PAYMENTS_MAX, current + PAID_PAYMENTS_SHOWN))} />
+      : <AppText tone="caption" style={{ textAlign: 'center' }}>
+        {t('Showing the latest {0} paid purchase orders. {1} older ones are on the web portal.', [payments.data?.shownPaid ?? limit, olderPaid])}</AppText>)}
   </ScrollView>;
 }

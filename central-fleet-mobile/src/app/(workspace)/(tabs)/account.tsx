@@ -47,9 +47,11 @@ export default function More() {
     { icon: 'navigate-circle-outline', title: t('Coverage and equipment'), subtitle: t('Where you drive and what you haul'), href: '/(workspace)/coverage' },
   ];
   const customerItems: Item[] = [
+    { icon: 'calculator-outline', title: t('Get an estimate'), subtitle: t('Instant rates by vehicle type for a route'), href: '/(workspace)/estimator' },
     { icon: 'receipt-outline', title: t('Invoices'), subtitle: t('What is owed, overdue and paid'), href: '/(workspace)/invoices' },
     { icon: 'location-outline', title: t('Saved addresses'), subtitle: t('Your lots, for quicker transport requests'), href: '/(workspace)/addresses' },
     { icon: 'person-circle-outline', title: t('My profile'), subtitle: t('Name, phone, dealerships and password'), href: '/(workspace)/my-profile' },
+    { icon: 'notifications-outline', title: t('Settings'), subtitle: t('Notifications, booking defaults and email language'), href: '/(workspace)/settings' },
   ];
   const rows = (items: Item[]) => <Card style={{ gap: 0, paddingVertical: 6 }}>
     {items.map(item => <ListRow key={item.title} icon={item.icon} title={item.title} subtitle={item.subtitle} onPress={() => router.push(item.href)} />)}

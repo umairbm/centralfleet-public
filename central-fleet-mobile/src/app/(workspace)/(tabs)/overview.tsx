@@ -6,7 +6,9 @@ import { BrandBar } from '../../../components/brand-logo';
 import { colors, radius } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 import { useCarrier, useIsOnline, useLoads, type LoadFilter } from '../../../features/loads/queries';
-import { useRateRequests } from '../../../features/carrier/queries';
+import { usePayments, useRateRequests } from '../../../features/carrier/queries';
+import { carrierMoney } from '../../../features/carrier/load-money';
+import { money } from '../../../api/carrier';
 import { requestBucket } from '../../../features/carrier/quote';
 import { LoadCard } from '../../../features/loads/components';
 import { terminalStatus } from '../../../api/contracts';
@@ -23,7 +25,7 @@ export default function Overview() {
 }
 
 function CarrierOverview() {
-  const { session } = useAuth(); const carrier = useCarrier(); const loads = useLoads(); const online = useIsOnline(); const requests = useRateRequests();
+  const { session } = useAuth(); const carrier = useCarrier(); const loads = useLoads(); const online = useIsOnline(); const requests = useRateRequests(); const payments = usePayments();
   const active = (loads.data ?? []).filter(load => !terminalStatus(load.status));
   const awaiting = active.filter(load => load.status === 'carrier_pending_acceptance');
   // Work in pickup order: the soonest stop first, undated loads last.
@@ -31,10 +33,11 @@ function CarrierOverview() {
     .sort((a, b) => (a.estimated_pickup_date ?? '9999').localeCompare(b.estimated_pickup_date ?? '9999'));
   const firstName = carrier.data?.contact_name?.split(' ')[0];
   const waitingRequests = (requests.data?.batches.length ?? 0) + (requests.data?.route_requests.filter(r => requestBucket(r) === 'waiting').length ?? 0);
+  const cash = carrierMoney(active, payments.data?.payments ?? []);
   const showLoads = (filter: LoadFilter) => router.push({ pathname: '/(workspace)/(tabs)/loads', params: { filter } });
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={loads.isRefetching} onRefresh={() => { void loads.refetch(); void carrier.refetch(); void requests.refetch(); }} tintColor={colors.brand} enabled={session?.accountType === 'carrier'} />}>
+    <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={loads.isRefetching} onRefresh={() => { void loads.refetch(); void carrier.refetch(); void requests.refetch(); void payments.refetch(); }} tintColor={colors.brand} enabled={session?.accountType === 'carrier'} />}>
       <BrandBar account={session?.accountType === 'carrier' ? 'Carrier' : session?.accountType === 'customer' ? 'Customer' : 'Admin'} />
       <ScreenHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`}
         subtitle={carrier.data?.company_name ?? (carrier.isPending && session?.accountType === 'carrier' ? ' ' : t('Your Central Fleet workspace'))} />
@@ -66,6 +69,25 @@ function CarrierOverview() {
         {waitingRequests > 0 && <Notice tone="info" title={t('Price requests waiting')} message={tn(waitingRequests, 'Central Fleet asked for your price on {0} route.', 'Central Fleet asked for your price on {0} routes.')}>
           <Button compact variant="ghost" title={t('Answer requests')} onPress={() => router.push('/(workspace)/(tabs)/requests')} />
         </Notice>}
+
+        <SectionHeader title={t('Payments')} />
+        <View style={[styles.row, { alignItems: 'stretch', gap: 10 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('{0} still to be paid. Open payments', [payments.data ? money(cash.owed) : t('Loading')])}
+            onPress={() => router.push('/(workspace)/payments')} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}>
+            <Card style={{ gap: 2, flex: 1 }}>
+              <AppText tone="subheading">{payments.data ? money(cash.owed) : '—'}</AppText>
+              <AppText tone="caption">{cash.owedCount ? tn(cash.owedCount, 'Still to be paid · {0} order', 'Still to be paid · {0} orders') : t('Still to be paid')}</AppText>
+            </Card>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('{0} value of active loads. Show loads', [loads.data ? money(cash.book) : t('Loading')])}
+            onPress={() => showLoads('active')} style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.85 }]}>
+            <Card style={{ gap: 2, flex: 1 }}>
+              <AppText tone="subheading">{loads.data ? money(cash.book) : '—'}</AppText>
+              <AppText tone="caption">{t('Value of active loads (before tax)')}</AppText>
+            </Card>
+          </Pressable>
+        </View>
+        {payments.isError && <AppText tone="caption">{t('Payments could not be refreshed. Pull down to try again.')}</AppText>}
 
         {loads.data && <SectionHeader title={t('Up next')} action={upcoming.length > 3 ? <Button compact variant="ghost" title={t('See all')} onPress={() => showLoads('active')} /> : undefined} />}
         {loads.data && !active.length && <Card><EmptyState icon="checkmark-done-circle-outline" title={t('All clear')} message={t('No active loads are assigned to you right now. Pull down to check again.')} /></Card>}

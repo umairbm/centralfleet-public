@@ -1,13 +1,14 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText, Button, Card, CardSkeleton, ConfirmDialog, IconButton, Notice, SectionHeader, Segmented, StepTitle, TextField, styles } from '../../components/ui';
 import { DateField } from '../../components/date-field';
 import { colors } from '../../design/theme';
 import { errorMessage, useAuth } from '../../features/auth/provider';
 import { useIsOnline } from '../../features/loads/queries';
-import { useCustomerHome, useCustomerWrite, useSavedLocations } from '../../features/customer/queries';
+import { useCustomerHome, useCustomerPreferences, useCustomerWrite, useSavedLocations } from '../../features/customer/queries';
+import { prefillDealership, prefillStops } from '../../features/customer/preferences';
 import { demoPricePreview } from '../../features/customer/demo';
 import { FilterChips } from '../../features/customer/components';
 import { appendFile, fileSize, pickFile, type PickedFile } from '../../features/carrier/pick-file';
@@ -35,10 +36,28 @@ const RELEASE_MAX_BYTES = 10 * 1024 * 1024;
 export default function Book() {
   const { session, api } = useAuth(); const online = useIsOnline(); const home = useCustomerHome();
   const orgs = home.data?.organizations ?? [];
-  const [form, setForm] = useState<BookingForm>(() => ({ organizationId: '', pickup: emptyStop(), delivery: emptyStop(), vehicles: [emptyVehicle()],
-    pickupDate: '', deliveryDate: '' }));
+  // From "Get an estimate": both cities (and provinces) come filled in.
+  const params = useLocalSearchParams<{ pickupCity?: string; pickupProvince?: string; deliveryCity?: string; deliveryProvince?: string }>();
+  const [form, setForm] = useState<BookingForm>(() => ({ organizationId: '', pickup: fromParams(params.pickupCity, params.pickupProvince),
+    delivery: fromParams(params.deliveryCity, params.deliveryProvince), vehicles: [emptyVehicle()], pickupDate: '', deliveryDate: '' }));
   const organizationId = form.organizationId || home.data?.active_organization_id || '';
   const locations = useSavedLocations(organizationId);
+  // Booking defaults (Settings): the default dealership, then its default pickup/delivery addresses, filled
+  // in once and only into empty fields, like the web. A failed preferences read just leaves the form empty.
+  const prefs = useCustomerPreferences(); const [prefilled, setPrefilled] = useState({ org: false, stops: false });
+  if (!prefilled.org && (prefs.isError || (prefs.data && home.data))) {
+    setPrefilled(current => ({ ...current, org: true, stops: current.stops || prefs.isError }));
+    const id = prefs.data ? prefillDealership(prefs.data.booking_defaults, orgs) : null;
+    if (id) setForm(current => current.organizationId ? current : { ...current, organizationId: id });
+  }
+  if (prefilled.org && !prefilled.stops && prefs.data && (locations.data || locations.isError)) {
+    setPrefilled(current => ({ ...current, stops: true }));
+    const found = prefillStops(prefs.data.booking_defaults, organizationId, locations.data ?? []);
+    const blank = (stop: StopForm) => !stop.address.trim() && !stop.city.trim() && !stop.savedLocationId;
+    if (found.pickup || found.delivery) setForm(current => ({ ...current,
+      pickup: found.pickup && blank(current.pickup) ? stopFromLocation(found.pickup) : current.pickup,
+      delivery: found.delivery && blank(current.delivery) ? stopFromLocation(found.delivery) : current.delivery }));
+  }
   // Release form files by vehicle key (the form state keeps only the choice and the file name).
   const [releases, setReleases] = useState<Record<string, PickedFile>>({});
   const [attempted, setAttempted] = useState(false); const [fileErrors, setFileErrors] = useState<Record<string, string>>({});
@@ -216,6 +235,14 @@ export default function Book() {
         onCancel={() => setConfirming(false)} onConfirm={() => void send()} />
     </ScrollView>
   </KeyboardAvoidingView>;
+}
+
+/** A stop with only the city and province from the estimator (anything unexpected is ignored). */
+function fromParams(city?: string, province?: string): StopForm {
+  const stop = emptyStop();
+  const cleanCity = typeof city === 'string' ? city.trim().slice(0, 100) : '';
+  const cleanProvince = typeof province === 'string' && (PROVINCES as readonly string[]).includes(province) ? province : stop.province;
+  return cleanCity ? { ...stop, city: cleanCity, province: cleanProvince } : stop;
 }
 
 function StopFields({ title, number, stop, attempted, locations, onChange }: {

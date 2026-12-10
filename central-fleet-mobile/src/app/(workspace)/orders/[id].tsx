@@ -3,12 +3,12 @@ import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { AppText, Button, Card, CardSkeleton, EmptyState, ListRow, Notice, Pill, SectionHeader, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
-import { errorMessage, useAuth } from '../../../features/auth/provider';
-import { useCustomerOrder } from '../../../features/customer/queries';
+import { errorMessage } from '../../../features/auth/provider';
+import { useCustomerOrder, useOrderActivity } from '../../../features/customer/queries';
+import { ActivitySection, OrderDocumentsSection, OrderPricingCard } from '../../../features/customer/order-extras-section';
 import { OrderSteps } from '../../../features/customer/components';
-import { openFile } from '../../../features/loads/documents';
 import {
-  canRequestChange, customerDocumentPath, documentTypeLabel, moneyCad, orderBanner, orderStatusLabel, orderStatusTone, type CustomerOrder, type OrderDocument,
+  canRequestChange, orderBanner, orderStatusLabel, orderStatusTone, type CustomerOrder,
 } from '../../../api/customer';
 import { formatDay, place, vehicleTitle } from '../../../lib/format';
 
@@ -18,26 +18,21 @@ const words = (value: string | null) => value ? value.replace(/_/g, ' ').replace
 /** One order as the customer sees it on the web portal: status, vehicle, both stops, price and documents. */
 export default function OrderDetail() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { api, session } = useAuth(); const detail = useCustomerOrder(id);
-  const [error, setError] = useState<string | null>(null); const [opening, setOpening] = useState<number | null>(null);
+  const detail = useCustomerOrder(id);
+  const [error, setError] = useState<string | null>(null); const [showActivity, setShowActivity] = useState(false);
+  const activity = useOrderActivity(id, showActivity);
   function call(phone: string) { setError(null); void Linking.openURL('tel:' + phone.replace(/[^+\d]/g, '')).catch(e => setError(errorMessage(e))); }
-  async function open(doc: OrderDocument) {
-    if (session?.demo) { setError(t('Demo preview: documents open when you sign in.')); return; }
-    if (!api || opening !== null) return;
-    setError(null); setOpening(doc.id);
-    try { await openFile(api, customerDocumentPath(doc.file_url), { filename: doc.filename, label: documentTypeLabel(doc.document_type) }); }
-    catch (e) { setError(errorMessage(e)); } finally { setOpening(null); }
-  }
+  function refresh() { void detail.refetch(); if (showActivity) void activity.refetch(); }
 
   if (detail.isPending) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Order') }} /><CardSkeleton /><CardSkeleton /></ScrollView>;
   if (detail.isError || !detail.data) return <ScrollView contentContainerStyle={styles.page}><Stack.Screen options={{ title: t('Order') }} />
     <EmptyState icon="alert-circle-outline" title={t('Order not available')} message={detail.error ? errorMessage(detail.error) : t('This order could not be found.')}
       action={<Button compact variant="ghost" title={t('Try again')} onPress={() => void detail.refetch()} />} /></ScrollView>;
 
-  const { order, documents } = detail.data;
+  const { order } = detail.data;
   const banner = orderBanner(order, formatDay);
   const specs = [words(order.vehicle_type), words(order.condition), order.transport_type ? `${words(order.transport_type)} transport` : null].filter(Boolean).join(' · ');
-  return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={() => void detail.refetch()} tintColor={colors.brand} />}>
+  return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={detail.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
     <Stack.Screen options={{ title: order.id }} />
     <Notice tone={banner.tone} title={banner.title} message={banner.message} />
     <Card style={{ gap: 10 }}>
@@ -45,6 +40,7 @@ export default function OrderDetail() {
       <AppText tone="heading">{vehicleTitle(order)}</AppText>
       {order.vin && <AppText selectable>{t('VIN {0}', [order.vin])}</AppText>}
       {specs.length > 0 && <AppText tone="muted">{specs}</AppText>}
+      {order.condition === 'non_running' && <View style={styles.row}><Pill label={t('Non-running')} tone="danger" /></View>}
       <OrderSteps status={order.status} />
     </Card>
 
@@ -55,17 +51,9 @@ export default function OrderDetail() {
     <Stop title={t('Pickup')} order={order} kind="pickup" onCall={call} />
     <Stop title={t('Delivery')} order={order} kind="delivery" onCall={call} />
 
-    {order.customer_price != null && <Card style={[styles.row, { justifyContent: 'space-between' }]}>
-      <AppText tone="label">{t('Transport price')}</AppText><AppText tone="subheading">{moneyCad(order.customer_price)}</AppText>
-    </Card>}
-
-    <SectionHeader title={t('Documents')} />
-    <Card style={{ gap: 0, paddingVertical: 6 }}>
-      {documents.length === 0 ? <AppText tone="muted" style={{ padding: 10 }}>{t('The bill of lading and inspection report appear here once available.')}</AppText>
-        : documents.map(doc => <ListRow key={doc.id} icon="document-text-outline" title={documentTypeLabel(doc.document_type)}
-          subtitle={opening === doc.id ? t('Opening…') : `${doc.filename} · ${formatDay(doc.uploaded_at)}`} disabled={opening !== null} onPress={() => void open(doc)} />)}
-    </Card>
     {error && <Notice error message={error} />}
+    <OrderPricingCard order={order} />
+    <OrderDocumentsSection order={order} />
 
     <SectionHeader title={t('Questions and changes')} />
     <Card style={{ gap: 0, paddingVertical: 6 }}>
@@ -74,6 +62,7 @@ export default function OrderDetail() {
       {canRequestChange(order.status) && <ListRow icon="create-outline" title={t('Change or cancel')} subtitle={t('Ask us to change dates or details, or to cancel')}
         onPress={() => router.push({ pathname: '/(workspace)/orders/[id]/change', params: { id: order.id } })} />}
     </Card>
+    <ActivitySection query={activity} open={showActivity} onOpen={() => setShowActivity(true)} />
     <AppText tone="caption" style={{ textAlign: 'center' }}>{t('Ordered {0} · Or email orders@centralfleet.ca with the order number.', [formatDay(order.created_at)])}</AppText>
   </ScrollView>;
 }
