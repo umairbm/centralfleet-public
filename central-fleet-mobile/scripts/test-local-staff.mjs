@@ -161,7 +161,43 @@ try {
   assert.equal(edited.estimatedDeliveryDate.toISOString().slice(0, 10), ymd(7)); assert.equal(edited.deliveryInstructions, 'Synthetic: call first');
   pass('Dates and carrier notes: a past date refused; the new delivery date (reschedule) and the delivery note saved');
 
-  const cancel = await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'cancelled', reason: 'Synthetic test', expected_status: 'carrier_pending_acceptance' } });
+  // ---- Admin portal phase 1: prices, lane, VIN with the stale-screen guard; accept for the carrier; send invoice ----
+  const laneOf = id => db.order.findUnique({ where: { id }, select: { customerPrice: true, deliveryAddress: true, pickupCity: true, vin: true, status: true } });
+  const stalePrice = await request(at(orderA), { method: 'PATCH', token: tok, body: { customer_price: 600, expected: { customer_price: 999 } } });
+  assert.equal(stalePrice.status, 409); assert.equal(stalePrice.data.code, 'ORDER_CHANGED'); assert.equal(Number((await laneOf(orderA)).customerPrice), 520);
+  const price = await request(at(orderA), { method: 'PATCH', token: tok, body: { customer_price: 600, expected: { customer_price: 520 } } });
+  assert.equal(price.status, 200, JSON.stringify(price.data)); assert.equal(Number((await laneOf(orderA)).customerPrice), 600);
+  pass('Prices: an edit based on an old price is refused (409 ORDER_CHANGED, nothing written); with the price the screen showed it is saved');
+
+  const laneBody = { pickup_address: '1 Synthetic Lot', pickup_city: 'Toronto', pickup_province: 'ON', delivery_address: '9 Synthetic Road', delivery_city: 'Ottawa', delivery_province: 'ON' };
+  const laneSeen = { pickup_address: '1 Synthetic Lot', pickup_city: 'Toronto', pickup_province: 'ON', delivery_address: '2 Synthetic Lot', delivery_city: 'Ottawa', delivery_province: 'ON' };
+  const staleLane = await request(at(orderA), { method: 'PATCH', token: tok, body: { ...laneBody, expected: { ...laneSeen, pickup_city: 'Hamilton' } } });
+  assert.equal(staleLane.status, 409); assert.equal((await laneOf(orderA)).deliveryAddress, '2 Synthetic Lot');
+  const laneEdit = await request(at(orderA), { method: 'PATCH', token: tok, body: { ...laneBody, expected: laneSeen } });
+  assert.equal(laneEdit.status, 200, JSON.stringify(laneEdit.data)); assert.equal((await laneOf(orderA)).deliveryAddress, '9 Synthetic Road');
+  assert.equal((await request(at(orderA), { method: 'PATCH', token: tok, body: { vin: '1HGCM82633A00435O', expected: { vin: null } } })).status, 400);
+  const vin = await request(at(orderA), { method: 'PATCH', token: tok, body: { vin: '1HGCM82633A004352', expected: { vin: null } } });
+  assert.equal(vin.status, 200, JSON.stringify(vin.data)); assert.equal((await laneOf(orderA)).vin, '1HGCM82633A004352');
+  pass('Addresses and VIN: stale lane refused; both stops saved; a VIN with O refused and a valid VIN saved');
+
+  const wrongCarrier = await request(at(orderA) + '/accept-carrier-quote', { method: 'POST', token: tok, body: { expected_carrier_id: 'MOB-OTHER' } });
+  assert.equal(wrongCarrier.status, 409); assert.equal(wrongCarrier.data.code, 'ORDER_CHANGED'); assert.equal((await laneOf(orderA)).status, 'carrier_pending_acceptance');
+  const accepted = await request(at(orderA) + '/accept-carrier-quote', { method: 'POST', token: tok, body: { expected_carrier_id: 'MOB-CARRIER', note: 'Synthetic: confirmed by phone' } });
+  assert.equal(accepted.status, 200, JSON.stringify(accepted.data)); assert.equal((await laneOf(orderA)).status, 'dispatched');
+  const acceptEvent = await db.activityEvent.findFirst({ where: { parentType: 'order', parentId: orderA, description: 'Carrier quote accepted by admin on behalf of carrier.' }, orderBy: { createdAt: 'desc' } });
+  assert.equal(acceptEvent?.actorName, dispUser.name, 'the activity names the staff member, not "Admin"');
+  assert.equal((await request(at(orderA) + '/accept-carrier-quote', { method: 'POST', token: tok, body: { expected_carrier_id: 'MOB-CARRIER' } })).status, 409);
+  pass('Accept for the carrier: wrong carrier refused (409); accepted once under the dispatcher’s name; a second accept is refused');
+
+  // No recipients: the server's own check answers (400) after the sign-in, so nothing is sent. The local
+  // server has no SMTP login for invoice emails, so a real send is not exercised here.
+  const invoiceSend = await request(at(orderA) + '/send-invoice', { method: 'POST', token: tok, body: { emailData: { to: [] } } });
+  assert.equal(invoiceSend.status, 400, 'the phone sign-in is accepted (it was web-cookie only): ' + JSON.stringify(invoiceSend.data));
+  assert.match(invoiceSend.data.error, /recipient/);
+  assert.equal((await request(at(orderA) + '/send-invoice', { method: 'POST', token: carrier.data.access_token, body: {} })).status, 401);
+  pass('Send invoice accepts the phone sign-in for staff (reaches the recipient check); a carrier token is refused');
+
+  const cancel = await request(at(orderA) + '/status', { method: 'PATCH', token: tok, body: { status: 'cancelled', reason: 'Synthetic test', expected_status: 'dispatched' } });
   assert.equal(cancel.status, 200); assert.equal((await orderOf(orderA)).status, 'cancelled');
   const reopen = await request(at(orderA) + '/reopen', { method: 'POST', token: tok, body: { reason: 'Synthetic test' } });
   assert.equal(reopen.status, 200, JSON.stringify(reopen.data)); assert.equal((await orderOf(orderA)).status, 'needs_carrier');

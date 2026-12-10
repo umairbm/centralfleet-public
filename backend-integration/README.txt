@@ -2,6 +2,18 @@ Central Fleet mobile backend integration
 
 Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
 
+Regenerated 11 December 2026 (64 files, git apply --check OK on b0d588d5), admin
+portal plan phase 1 (order screen):
+- PATCH /api/admin/orders/[id]: optional "expected" values (new src/lib/order-expected.ts,
+  unit test order-expected.test.ts) checked under a row lock (SELECT ... FOR UPDATE);
+  a difference answers 409 ORDER_CHANGED and writes nothing. The web does not send it.
+- accept-carrier-quote: status and carrier re-checked under a row lock inside the
+  transaction (fixes a race with a carrier decline, for the web too); optional
+  expected_carrier_id; the activity names the staff member (was the fixed "Admin").
+- send-invoice: the helper took the staff member from the web cookie only, so the phone
+  got 401; the route now passes the signed-in staff id (cookie unchanged for the web).
+- No schema change, no migration.
+
 Regenerated 10 December 2026 (59 files, git apply --check OK on b0d588d5), admin
 portal plan phase 0:
 - Rebased onto web main b0d588d5 (14 web commits: quote exceptions, hatchback/small

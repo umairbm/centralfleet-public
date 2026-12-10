@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 10 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp main b0d588d5 (see end)
+Updated: 11 December 2026 (Asia/Karachi), web sync to central_fleet_rewamp main b0d588d5 (see end)
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -1299,3 +1299,42 @@ Not done / limits:
 - No physical-device checks. Tab bar unchanged (proposal in the plan, client to confirm).
 Next: Phase 1 (order detail parity) once Shipment Room is merged on web main, or start
 with the parts that do not need it (prices, addresses/VIN, documents, BOL, invoice/PO).
+
+ADMIN PORTAL PLAN - PHASE 1: ORDER SCREEN (11 December 2026)
+Same endpoints as the web order page; details in docs/MOBILE-API-CONTRACT.txt.
+[DONE] Prices (board/[id]/prices): customer price and carrier cost, margin preview, only
+       changed prices sent with the values the screen showed (stale screen: 409, nothing
+       written, "Refresh this order").
+[DONE] Addresses and VIN (board/[id]/lane): both stops with city and province, as the web
+       lane editor (copied to the linked quote); an unchanged stop keeps its map position;
+       VIN cleaned and checked like the server. Contacts and year/make/model are not
+       editable on the web order page, so not here either.
+[DONE] Accept for the carrier (board/[id]/accept, banner on the order while it waits):
+       dates, note, optional pickup contact for the dispatch email; confirm dialog.
+[DONE] Documents (board/[id]/documents): open files (staff token), add a photo (camera
+       or library) or file to a web section, delete with confirm; BOL open / make or
+       remake / email to customer; invoice and PO open (finance.view), make invoice or
+       PO and send invoice (also orders.manage) with editable recipients.
+[DONE] Live tracking (board/[id]/tracking): map, trail, tracker, battery; once a minute
+       while open.
+[DONE] Order list filters: transport, pickup and delivery city, created dates (the web
+       list has no sort; newest first).
+[DONE] Backend (patch regenerated, 64 files, applies on b0d588d5): PATCH order "expected"
+       guard under a row lock; accept-on-behalf re-checks status and carrier under a lock
+       (race fix for the web too) and names the staff member; send-invoice accepts the
+       phone sign-in. No schema change.
+[DONE] French for all new texts; demo: sample files, BOL, invoice/PO and tracking.
+[BLOCKED] Shipment Room: only on the web branch feat/shipment-room (not on web main).
+Validation actually run (local synthetic database on Docker 55432, server 127.0.0.1:3040;
+no live requests). Kept lean as asked:
+- Typecheck and lint clean; unit tests 109/109 (new tests/staff-order.test.ts, 8 tests).
+- Backend: no type errors in the changed files; order-expected unit test 2/2.
+- test:staff:local 28/28 (4 new: stale price refused then saved; stale lane refused, lane
+  and VIN saved, bad VIN refused; accept for the carrier: wrong carrier 409, accepted under
+  the dispatcher's name, second accept 409; send-invoice accepts the phone token, carrier
+  token 401).
+Not run this phase: browser walkthroughs, carrier/customer regressions, device checks.
+Limits: a real invoice email was not sent locally (the test server has no SMTP login for
+that email path); BOL make/email and uploads from the phone were not exercised against
+the server (same endpoints as the web; upload uses the existing multipart helper).
+Next: Phase 2 (quotes and pricing); Shipment Room when the web branch merges.

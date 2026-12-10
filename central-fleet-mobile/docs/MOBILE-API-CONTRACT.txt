@@ -321,3 +321,30 @@ permissions; a module opens its app screen once built, otherwise the web admin p
 Web gap reported, not changed: on the web these file routes check only that a staff
 member is signed in, not the module permission (e.g. a dispatcher can open an invoice
 PDF by its address).
+
+ADMIN PORTAL PLAN - PHASE 1 (order screen parity, 11 December 2026)
+Same endpoints as the web order page; the phone sends the staff Bearer token.
+  PATCH  /api/admin/orders/:id                         orders.manage
+         customer_price, carrier_cost (null clears), vin (17, no I/O/Q), lane: pickup_* and
+         delivery_* address/city/province (+lat/lng) together, as the web lane editor.
+         NEW optional "expected": { field: value the screen showed } for customer_price,
+         carrier_cost, vin, transport_type, pickup/delivery address/city/province,
+         pickup/delivery_instructions, live_tracking_enabled. Compared under a row lock
+         (money to the cent, text ignoring case and spaces); any difference: 409
+         { code: "ORDER_CHANGED", status } and nothing written. The web does not send it.
+  POST   /api/admin/orders/:id/accept-carrier-quote    orders.manage
+         { estimated_pickup_date?, estimated_delivery_date?, note?, include_customer_details,
+         customer_name?, customer_phone?, expected_carrier_id? (NEW) }. Now re-checks the
+         status and carrier under a row lock (a carrier decline at the same moment wins:
+         409 ORDER_CHANGED); the activity names the staff member (was "Admin").
+  POST   /api/admin/orders/:id/attachments             orders.manage, multipart files[] +
+         section vehicle_photos | release_form | carrier_bol | other_documents (10 MB, PDF/photo)
+  GET/POST /api/admin/orders/:id/bol, POST .../bol/send  view / orders.manage
+  POST   /api/admin/orders/:id/finance-docs {kind}      orders.manage (app also needs finance.view)
+  POST   /api/admin/orders/:id/send-invoice             orders.manage; NOW accepts the phone
+         token (was web cookie only: the helper read the cookie). Body { invoiceId,
+         emailData: { to[], subject } }; the server fills the template.
+  GET    /api/admin/orders/:id/live-tracking            orders.view (once a minute while open)
+  GET    /api/admin/orders?...&transport_type&pickup_city&delivery_city&date_from&date_to
+         (created dates; the server counts the whole "to" day). No server sort: newest first.
+

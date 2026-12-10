@@ -188,7 +188,13 @@ Done when: patch applies on `118b1ff`, all existing suites pass (unit, `test:sta
 `test:staff:browser`, carrier/customer regressions), and a bearer request to a file route works
 locally with the right 401/403s.
 
-### Phase 1 – Finish the order (L)
+### Phase 1 – Finish the order (L) – done 11 December 2026 except Shipment Room (see `PROGRESS.txt`)
+
+As built: prices (customer price, carrier cost, margin preview; "bonus" and "customer fee" on the
+web tracking panel are fixed demo text, not fields), lane addresses and VIN (contacts and
+year/make/model are not editable on the web order page either), accept for the carrier, files,
+BOL (open, make/remake, email), invoice and PO (open, make, send invoice), live tracking, list
+filters (no server sort exists: newest first). Shipment Room waits for the web branch to merge.
 
 Order detail parity, the screen dispatchers use most.
 

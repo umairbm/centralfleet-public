@@ -1,8 +1,12 @@
 import { useInfiniteQuery, useQuery, type QueryKey } from '@tanstack/react-query';
 import type { ApiClient } from '../../api/client';
-import { assignableCarrierQuery, boardQuery, can, carrierQuery, routeMatchQuery, type BoardCounts, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
+import { assignableCarrierQuery, boardQuery, can, carrierQuery, routeMatchQuery, type BoardCounts, type BoardFilters, type BoardPage, type BoardStage, type CarrierPage, type RouteMatch, type StaffMe,
   type ExceptionTypeOptions, type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
 import { EXCEPTION_TYPE_GROUPS } from '../../api/staff';
+import { bolPath, trackingPath, type BolState } from '../../api/staff-order';
+import type { LiveTracking } from '../../api/carrier';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useAuth } from '../auth/provider';
 import { useCarrierWrite } from '../carrier/queries';
 import * as demo from './demo';
@@ -14,11 +18,11 @@ const enc = encodeURIComponent;
  * Account-scoped query for staff accounts only (never cached across sign-ins). The demo answers with sample data.
  * Building block for every staff module: new screens add their query here with a demo sample.
  */
-export function useStaffQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number } = {}) {
+export function useStaffQuery<T>(key: QueryKey, run: (api: ApiClient, signal: AbortSignal) => Promise<T>, sample: () => T, options: { enabled?: boolean; staleTime?: number; refetchInterval?: number | false } = {}) {
   const { session, api } = useAuth();
   return useQuery({
     queryKey: [session?.key, 'staff', ...key], enabled: session?.accountType === 'admin' && (session.demo || Boolean(api)) && (options.enabled ?? true),
-    staleTime: options.staleTime, queryFn: ({ signal }) => session?.demo ? Promise.resolve(sample()) : run(api!, signal),
+    staleTime: options.staleTime, refetchInterval: options.refetchInterval, queryFn: ({ signal }) => session?.demo ? Promise.resolve(sample()) : run(api!, signal),
   });
 }
 
@@ -58,8 +62,9 @@ export function usePaged<P extends { page: number; limit: number; total: number 
 }
 
 /** One board column, 25 per page, newest first; search covers order number, VIN, customer and city like the web. */
-export const useBoard = (stage: BoardStage, q: string, carrierId?: string) =>
-  usePaged<BoardPage, BoardPage['orders'][number]>(['board', stage, q, carrierId ?? ''], page => boardQuery(stage, page, { q, carrierId }), page => page.orders, () => demo.demoBoard(stage, q, carrierId));
+export const useBoard = (stage: BoardStage, q: string, carrierId?: string, filters?: BoardFilters) =>
+  usePaged<BoardPage, BoardPage['orders'][number]>(['board', stage, q, carrierId ?? '', filters ?? null], page => boardQuery(stage, page, { q, carrierId, filters }), page => page.orders,
+    () => demo.demoBoard(stage, q, carrierId, undefined, filters));
 
 /** One order. ?carriers=0 skips the web's assignable-carrier list, which the phone does not use. */
 export const useStaffOrder = (id: string) => useStaffQuery<StaffOrderDetail>(['order', id],
@@ -98,3 +103,17 @@ export const useExceptionTypes = () => useStaffQuery<ExceptionTypeOptions>(['exc
     const answer = await api.get<ExceptionTypeOptions>('/api/admin/exception-types?scope=order', signal);
     return answer.options?.some(group => group.items.length > 0) ? answer : { ok: true, options: EXCEPTION_TYPE_GROUPS };
   }, () => ({ ok: true, options: EXCEPTION_TYPE_GROUPS }), { staleTime: 10 * 60_000 });
+
+/** What the bill of lading shows and whether it was made (web BOL panel). */
+export const useOrderBol = (id: string, enabled = true) => useStaffQuery<BolState>(['bol', id],
+  (api, signal) => api.get(bolPath(id), signal), () => demo.demoBol(id), { enabled: enabled && Boolean(id) });
+
+/** Seconds between position refreshes on the staff tracking screen (only while it is open). */
+export const STAFF_TRACKING_REFRESH_MS = 60_000;
+/** Live position of the order's tracker (web LiveOrderTrackingPanel): loaded only while the screen is focused, once a minute at most. */
+export function useStaffOrderTracking(id: string) {
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  return useStaffQuery<LiveTracking>(['tracking', id], (api, signal) => api.get(trackingPath(id), signal), () => demo.demoStaffTracking(id),
+    { enabled: focused && Boolean(id), staleTime: 30_000, refetchInterval: focused ? STAFF_TRACKING_REFRESH_MS : false });
+}
