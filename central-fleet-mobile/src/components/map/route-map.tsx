@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { colors, radius } from '../../design/theme';
 import { pinColors, pinLabels, regionFor, type RouteMapProps } from './model';
 import { MapEmpty } from './map-empty';
+import { t } from '../../i18n';
+
+// Google Maps on Android aborts the whole app when no API key was built in, so never mount it then.
+const mapsAvailable = Platform.OS !== 'android' || Constants.expoConfig?.extra?.androidMapsKey === true;
 
 const padding = { top: 56, right: 48, bottom: 56, left: 48 };
 /**
@@ -20,6 +25,7 @@ export function RouteMap({ pins, links = [], trail = [], height = 280, onPinPres
     const coordinates = signature.split('|').filter(Boolean).map(pair => { const [latitude, longitude] = pair.split(',').map(Number); return { latitude, longitude }; });
     if (coordinates.length > 1) map.current?.fitToCoordinates(coordinates, { edgePadding: padding, animated: false });
   }, [signature]);
+  if (!mapsAvailable) return <MapEmpty height={height} message={t('The map is not available in this test build.')} />;
   if (!initial) return <MapEmpty height={height} />;
   return <View testID={testID} accessible accessibilityLabel={accessibilityLabel} style={[styles.frame, { height }]}>
     <MapView ref={map} style={StyleSheet.absoluteFill} initialRegion={initial} toolbarEnabled={false}

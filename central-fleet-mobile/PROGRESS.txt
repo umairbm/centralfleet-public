@@ -1555,3 +1555,25 @@ Still pending / decided to leave on the web:
  - API access / partner credentials (web Settings) stay web-only for now.
  - Carrier-uploaded invoice files cannot be opened in the app (no API file route).
  - Push notifications and carrier onboarding: unchanged (see earlier notes).
+
+ANDROID TEST APK - 11 DECEMBER 2026
+- New: npm run build:apk (scripts/build-apk.mjs) and build-apk.cmd in mobile-app-plan. Local build on
+  this PC (expo prebuild + gradlew assembleRelease); no Expo account, nothing uploaded. guide.md explains
+  building, where the APK is saved (central-fleet-mobile/builds/), installing and troubleshooting.
+- Safety: demo by default (no server address, .env not read); --api accepts HTTPS only and refuses
+  centralfleet.ca, so a test build cannot sign in to live. One build at a time (builds/.build.lock).
+- Windows fix: CMake 3.31.6 installed in the Android SDK (ninja 1.12 handles long paths); the script
+  writes android/local.properties with cmake.dir. Phone ABIs only (arm64-v8a, armeabi-v7a).
+- First APK: builds/central-fleet-0.1.0-demo-20261211-0015.apk, 47.6 MB, package ca.centralfleet.mobile
+  0.1.0 (versionCode 1). apksigner verify OK (v2), signed with the DEBUG key: for testers only, not for
+  Google Play. Demo mode only (sample data). Not yet installed/checked on a phone.
+- android/, ios/ and builds/ are git-ignored (generated).
+- Pending for real sign-in in an APK: an HTTPS staging server with its own database (never live).
+- Fix (11 Dec, evening): the tester reported the app would not open after sharing it by WhatsApp. Found
+  that without GOOGLE_MAPS_ANDROID_API_KEY the Google Maps SDK aborts the app as soon as a map mounts
+  (Map tab, load/order tracking). app.config.js now stores only extra.androidMapsKey (true/false, never
+  the key) and RouteMap shows "The map is not available in this test build." instead of mounting
+  MapView on Android without a key. tsc, lint and npm test pass.
+- Second APK: builds/central-fleet-0.1.0-demo-20261211-1939.apk, 47.6 MB, apksigner verify OK,
+  embedded extra.androidMapsKey=false. Install advice given (save from WhatsApp, open from Files,
+  allow unknown apps, Play Protect "Install anyway"). Still not confirmed working on a phone.

@@ -1789,6 +1789,7 @@ export const fr: Record<string, string> = {
   "Statement plus all unpaid invoices, one PDF": "État de compte et toutes les factures impayées, en un PDF",
   "Preparing the statement. This can take up to two minutes.": "Préparation de l’état de compte. Cela peut prendre jusqu’à deux minutes.",
   "Download PDF": "Télécharger le PDF",
+  'The map is not available in this test build.': 'La carte n’est pas offerte dans cette version d’essai.',
   // Admin portal phase 2: staff quotes
   "Shopping": "Recherche de prix",
   "Quoted": "Soumis",
