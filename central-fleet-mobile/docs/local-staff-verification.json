@@ -29,6 +29,11 @@
     "Order document opens with the staff token (same bytes); no token, bad, carrier and customer tokens refused (401)",
     "Invoice and PO PDFs need finance on the phone (dispatcher 403, admin reaches the record); carrier documents and statements refuse other accounts",
     "Delete an order document from the phone: removed with its file, one audit entry under the dispatcher",
+    "Quotes list (open stage, search, counts) and quote detail with the staff token; a customer token is refused",
+    "Quote status from the phone: a stale screen is refused (409 QUOTE_CHANGED, nothing written); with the status it showed it moves to Shopping",
+    "Quote exception: empty refused; reported (on hold, moving it is refused); resolved and open again",
+    "Pricing from the phone: manual carrier rate chosen (carrier cost 410), customer price saved, quote sent without an email (Quoted)",
+    "Confirm acceptance, then convert: one order with the customer price and the chosen carrier; a second convert creates nothing",
     "Without \"Manage orders\" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works"
   ]
 }

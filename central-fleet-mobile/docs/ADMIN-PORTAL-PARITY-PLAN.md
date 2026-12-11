@@ -211,7 +211,12 @@ Backend: stale-screen guard (`expected_*`) on `PATCH orders/[id]` for prices/add
 status/assign. Tests: unit rules + `test:staff:local` cases per action (allowed, 403 by role,
 409 stale, validation 400) + browser walkthrough.
 
-### Phase 2 – Quotes and pricing (L)
+### Phase 2 – Quotes and pricing (L) – part 1 done 11 December 2026 (see `PROGRESS.txt`)
+
+Part 1 as built: quotes list and detail, step buttons, manual carrier rate, choose/exclude carrier,
+send quote with customer prices, confirm acceptance, convert, cancel/reopen, quote exceptions.
+Part 2 left: new quote (single / multi-vehicle), price finder, editing vehicles and the lane,
+notes and attachments on the quote. "Request rates" from many carriers stays web (route sourcing).
 
 - Quote list (stages, "waiting on a price" badge, search) and detail (vehicles, lane, notes,
   attachments).

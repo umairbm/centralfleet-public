@@ -2,7 +2,13 @@ Central Fleet mobile backend integration
 
 Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
 
-Regenerated 11 December 2026 (64 files, git apply --check OK on b0d588d5), admin
+Regenerated 11 December 2026 (65 files, git apply --check OK on b0d588d5), admin portal
+plan phase 2 part 1 (quotes):
+- PATCH /api/admin/inquiries/[id]: optional expected_status; the status change is a
+  conditional update (updateMany on id + status), so a quote someone else moved answers
+  409 QUOTE_CHANGED and nothing is written. The web does not send it. No schema change.
+
+Earlier the same day (64 files, git apply --check OK on b0d588d5), admin
 portal plan phase 1 (order screen):
 - PATCH /api/admin/orders/[id]: optional "expected" values (new src/lib/order-expected.ts,
   unit test order-expected.test.ts) checked under a row lock (SELECT ... FOR UPDATE);

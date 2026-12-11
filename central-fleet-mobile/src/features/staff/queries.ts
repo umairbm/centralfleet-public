@@ -4,6 +4,8 @@ import { assignableCarrierQuery, boardQuery, can, carrierQuery, routeMatchQuery,
   type ExceptionTypeOptions, type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
 import { EXCEPTION_TYPE_GROUPS } from '../../api/staff';
 import { bolPath, trackingPath, type BolState } from '../../api/staff-order';
+import { quotePath, quotesQuery, type QuoteDetailResponse, type QuotePage, type QuoteStage } from '../../api/staff-quotes';
+import * as quoteDemo from './quote-demo';
 import type { LiveTracking } from '../../api/carrier';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -117,3 +119,9 @@ export function useStaffOrderTracking(id: string) {
   return useStaffQuery<LiveTracking>(['tracking', id], (api, signal) => api.get(trackingPath(id), signal), () => demo.demoStaffTracking(id),
     { enabled: focused && Boolean(id), staleTime: 30_000, refetchInterval: focused ? STAFF_TRACKING_REFRESH_MS : false });
 }
+
+/** Staff quotes list (web /admin/quotes): one stage, search, 25 a page; counts come with every page. */
+export const useQuotes = (stage: QuoteStage, search: string) =>
+  usePaged<QuotePage, QuotePage['inquiries'][number]>(['quotes', stage, search], page => quotesQuery(stage, page, search), page => page.inquiries, () => quoteDemo.demoQuotePage(stage, search));
+/** One quote with its vehicles and carrier rates (web quote page). */
+export const useQuote = (id: string) => useStaffQuery<QuoteDetailResponse>(['quote', id], (api, signal) => api.get(quotePath(id), signal), () => quoteDemo.demoQuote(id), { enabled: Boolean(id) });

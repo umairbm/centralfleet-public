@@ -348,3 +348,22 @@ Same endpoints as the web order page; the phone sends the staff Bearer token.
   GET    /api/admin/orders?...&transport_type&pickup_city&delivery_city&date_from&date_to
          (created dates; the server counts the whole "to" day). No server sort: newest first.
 
+ADMIN PORTAL PLAN - PHASE 2 PART 1 (staff quotes, 11 December 2026)
+Same endpoints as the web quote pages; inquiries.view to read, inquiries.manage to change.
+  GET    /api/admin/inquiries?status=open|new|shopping|quoted|accepted|converted|declined|all
+         &search&page&limit=25  -> inquiries[], counts, global_counts (waiting on a price =
+         new + shopping), total. Newest first.
+  GET    /api/admin/inquiries/:id                       vehicles, rate_quotes, exception, totals
+  PATCH  /api/admin/inquiries/:id { status, expected_status }  NEW optional expected_status:
+         saved only while the quote still has it (conditional update), else 409
+         { code: "QUOTE_CHANGED", status }, nothing written. The web does not send it.
+  POST   /api/admin/inquiries/:id/build-route { status_on_success: "shopping" }
+  POST   /api/admin/inquiries/:id/rate-quotes { carrier_id, received_via: "manual",
+         carrier_rate_<type>, transit_estimate?, notes?, selected }  (one per carrier: replaces)
+  PATCH  /api/admin/inquiries/:id/rate-quotes/:rateId { selected: true }  (locked once accepted)
+  POST   /api/admin/inquiries/:id/exclude-carrier { carrier_id }
+  PATCH  /api/admin/inquiries/:id/vehicles/:vehicleId { quoted_price }
+  POST   /api/admin/inquiries/:id/send-quote { notify_customer }
+  POST   /api/admin/inquiries/:id/convert { notify_customer, notify_carrier }  (server claims
+         the quote first: a second convert creates nothing)
+  POST   /api/admin/inquiries/:id/exception { reason }, .../exception/resolve { resolution }

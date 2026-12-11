@@ -1344,6 +1344,33 @@ Limits: a real invoice email was not sent locally (the test server has no SMTP l
 that email path); BOL make/email and uploads from the phone were not exercised against
 the server (same endpoints as the web; upload uses the existing multipart helper).
 Next: Phase 2 (quotes and pricing); Shipment Room when the web branch merges.
+ADMIN PORTAL PLAN - PHASE 2 PART 1: QUOTES (11 December 2026)
+Done (staff app, same endpoints and rules as the web /admin/quotes pages):
+ - Quotes list (staff-quotes/index.tsx): stages Open/New/Shopping/Quoted/Accepted/
+   Converted/Cancelled/All with counts, "waiting on a price" notice (new + shopping),
+   search, 25 a page. Staff hub "Quotes" now opens it (was web only).
+ - Quote detail (staff-quotes/[id].tsx): status and the web's next-step text, customer
+   call/email, lane, vehicles with prices and VIN, totals and margin, carrier rates
+   (chosen first, then cheapest; excluded hidden) with Choose and Exclude, and the web's
+   step buttons: build route, start shopping, send/resend, confirm acceptance, convert
+   to orders (notify customer/carrier ticks), cancel, reopen, report/resolve exception.
+ - Send quote ([id]/send.tsx): customer price per vehicle (only changed prices saved),
+   email tick. Log a carrier rate ([id]/rate.tsx): active carrier search, rate per
+   vehicle type, transit, note, choose now. Exception ([id]/exception.tsx).
+ - Rules in src/api/staff-quotes.ts; synthetic demo quotes in features/staff/quote-demo.ts.
+ - Backend: PATCH /api/admin/inquiries/[id] takes optional expected_status; the status
+   change is a conditional update, a moved quote answers 409 QUOTE_CHANGED and writes
+   nothing. Web unchanged. mobile-backend.patch regenerated (65 files, applies on b0d588d).
+ - 128 new French texts.
+Validation: tsc OK; lint OK; npm test 121/121 (new tests/staff-quotes.test.ts, 5);
+test:staff:local 33/33 against the local server and synthetic DB only (5 new: list and
+detail, stale status 409, exception hold/resolve, manual rate + price + send without
+email, accept + convert once with the chosen carrier and price).
+Not done: browser walkthrough and device check of the quote screens.
+Part 2 left: new quote (single / multi-vehicle), price finder, editing vehicles and the
+lane, quote notes and attachments, delete quote. "Request rates" from many carriers stays
+on the web (route sourcing).
+
 WEB COMPARISON AUDIT: CARRIER AND CUSTOMER - 10 DECEMBER 2026
 Client feedback: carrier and customer are not complete compared with the web.
 Compared the app with the web checkout D:\xamp\htdocs\Central-fleet-final

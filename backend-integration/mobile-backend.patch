@@ -263,6 +263,83 @@ index 0c9d62a..2fbd422 100644
  
    const exceptionId = toExceptionId();
    const activityId = `ACT-${Date.now()}`;
+diff --git a/src/app/api/admin/inquiries/[id]/route.ts b/src/app/api/admin/inquiries/[id]/route.ts
+index 682a7bc..f97e4ba 100644
+--- a/src/app/api/admin/inquiries/[id]/route.ts
++++ b/src/app/api/admin/inquiries/[id]/route.ts
+@@ -103,8 +103,20 @@ type UpdateInquiryBody = {
+     delivery_lat?: number | null;
+     delivery_lng?: number | null;
+     transit_days?: string | null;
++    /**
++     * Optional (mobile app): the status the person saw. The save only happens while the quote
++     * still has it; otherwise 409 QUOTE_CHANGED and nothing is written. The web does not send it.
++     */
++    expected_status?: string;
+ };
+ 
++const QUOTE_CHANGED_BODY = {
++    ok: false,
++    code: "QUOTE_CHANGED",
++    error: "This quote was changed by someone else since you opened it. Refresh it and check before trying again.",
++} as const;
++class QuoteChangedError extends Error {}
++
+ function toVarCharId(prefix: string) {
+     return `${prefix}-${Date.now()}`;
+ }
+@@ -338,19 +350,31 @@ export async function PATCH(request: Request, { params }: Params) {
+ 
+     // Avoid long interactive transactions on Neon poolers (P2028).
+     // Only use a transaction when route pricing must be seeded atomically with the update.
+-    if (!shouldSeedRoutePricing) {
+-        await prisma.inquiry.update({
+-            where: { id },
+-            data: data as Prisma.InquiryUpdateInput,
++    const expectedStatus = typeof body.expected_status === "string" ? body.expected_status : null;
++    if (expectedStatus && existing.status !== expectedStatus) {
++        return NextResponse.json({ ...QUOTE_CHANGED_BODY, status: existing.status }, { status: 409 });
++    }
++    // Conditional write: a concurrent change of status in between makes it match nothing.
++    const guardedUpdate = async (db: Prisma.TransactionClient | typeof prisma) => {
++        if (!expectedStatus) {
++            await db.inquiry.update({ where: { id }, data: data as Prisma.InquiryUpdateInput });
++            return;
++        }
++        const saved = await db.inquiry.updateMany({
++            where: { id, deletedAt: null, status: expectedStatus as never },
++            data: data as Prisma.InquiryUncheckedUpdateManyInput,
+         });
++        if (saved.count !== 1) throw new QuoteChangedError();
++    };
++
++    try {
++    if (!shouldSeedRoutePricing) {
++        await guardedUpdate(prisma);
+     } else {
+         const runSeededUpdate = async () => {
+             await prisma.$transaction(
+                 async (tx) => {
+-                    await tx.inquiry.update({
+-                        where: { id },
+-                        data: data as Prisma.InquiryUpdateInput,
+-                    });
++                    await guardedUpdate(tx);
+                     const vehicles = await tx.inquiryVehicle.findMany({
+                         where: { inquiryId: id },
+                         select: { vehicleType: true },
+@@ -374,6 +398,11 @@ export async function PATCH(request: Request, { params }: Params) {
+             await runSeededUpdate();
+         }
+     }
++    } catch (error) {
++        if (!(error instanceof QuoteChangedError)) throw error;
++        const current = await prisma.inquiry.findFirst({ where: { id }, select: { status: true } });
++        return NextResponse.json({ ...QUOTE_CHANGED_BODY, status: current?.status ?? null }, { status: 409 });
++    }
+     }
+ 
+     if (resolvedLane) {
 diff --git a/src/app/api/admin/invoices/[id]/pdf/route.ts b/src/app/api/admin/invoices/[id]/pdf/route.ts
 index 1b23010..fb02ede 100644
 --- a/src/app/api/admin/invoices/[id]/pdf/route.ts
