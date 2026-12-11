@@ -303,3 +303,8 @@ migrations, login tests, uploads or deployments are authorized.
 **Testing on a real phone**
 - Why pending: the app, including French, has only been tested in the PC browser and with build checks. It has not been tried on a real iPhone or Android phone.
 - Required: a test build of the app (an Expo/EAS account) and the client's iPhone and Android phones.
+
+## Build an Android test APK
+
+From this folder: `build-apk.cmd` (cmd) or `.\build-apk.cmd` (PowerShell). The APK is saved in
+`central-fleet-mobile\builds\`. Details, options and installing on a phone: `central-fleet-mobile\guide.md`.

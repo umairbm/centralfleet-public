@@ -1634,4 +1634,5 @@ export const fr: Record<string, string> = {
   "To": "Au",
   "Preparing the statement. This can take up to two minutes.": "Préparation de l’état de compte. Cela peut prendre jusqu’à deux minutes.",
   "Download PDF": "Télécharger le PDF",
+  'The map is not available in this test build.': 'La carte n’est pas offerte dans cette version d’essai.',
 };
