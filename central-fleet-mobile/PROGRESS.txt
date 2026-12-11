@@ -1391,6 +1391,25 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - SCOPE DECISION (12 December 2026)
+The client reviewed the remaining phases:
+ - Not in the app: finance and expenses (the old Phase 5), My numbers and reports, and the web-only
+   items not asked for. Tracked in docs/NOT-IN-APP.md (with the reason for each).
+ - Remaining work, now in docs/ADMIN-PORTAL-PARITY-PLAN.md:
+   Phase 5  Create and edit carriers and customers: fix the website's carrier notes box (never
+            saved), new carrier, complete new-customer form, customer profile edits, customer
+            contacts and addresses, carrier contacts, carrier document upload.
+   Phase 6  Quote and order extras: attach files on the new-quote form; read a release form
+            from a photo.
+   Phase 7  Insights: Today totals (orders and revenue today / this week); analytics charts
+            (volume, revenue, margin).
+   Phase 8  Admin tools: routes and rate database, zones, users and access, email templates,
+            email logs, audit log, SMS campaigns.
+ - Still waiting: Shipment Room (web branch merge), push notifications (APNs/FCM accounts).
+ - Staff tab bar agreed: Today, Orders, Quotes, Carriers, More (can change later if needed).
+ - Not changed yet: the staff hub under More still lists Finance, Expenses, Expense approvals,
+   My numbers and Reports as links to the web admin.
+
 ADMIN PORTAL PLAN - PHASE 4: EXCEPTIONS CENTRE, NOTIFICATIONS, TEXT MESSAGES (11 December 2026)
 Done (staff app, same endpoints and rules as the web):
  - Exceptions centre (staff-exceptions.tsx, More > Exceptions): Open / Critical / Resolved /
