@@ -1391,6 +1391,36 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - PHASE 4: EXCEPTIONS CENTRE, NOTIFICATIONS, TEXT MESSAGES (11 December 2026)
+Done (staff app, same endpoints and rules as the web):
+ - Exceptions centre (staff-exceptions.tsx, More > Exceptions): Open / Critical / Resolved /
+   All with counts, Orders / Carriers / Routes split, most urgent first; tapping one opens
+   its order, where it is resolved with the existing flow; carrier link when there is one.
+ - Notifications (staff-notifications.tsx, More > Notifications and Today): the web feed
+   (last 30 days) by category with unread counts; tapping marks it read and opens the order,
+   quote, customer or carrier in the app (other links open the web admin); mark all read.
+   Notification titles come from the server in English (as on the web).
+ - Text messages (staff-messages/, More > Text messages and Today): conversations with the
+   web filters (all, unread, waiting on us, mine, customers, carriers, leads) and search;
+   conversation with photos (open with the staff sign-in), marked read when opened, reply
+   from the same line. The server refuses a reply if a text came in after the newest one shown.
+ - Today: Notifications (n) and Texts (n) buttons.
+ - Backend: exceptions GET takes support=0 (skips the web form lists); the SMS conversation,
+   reply, unread and media routes now also accept the mobile staff token (web cookie
+   unchanged). Patch regenerated (74 files, applies on b0d588d).
+ - Rules in src/api/staff-inbox.ts; synthetic demo in features/staff/inbox-demo.ts; 51 new
+   French texts.
+Validation: tsc OK; lint OK; npm test 133/133 (new tests/staff-inbox.test.ts, 3);
+test:staff:local 49/49 against the local server and synthetic DB only (3 new: exceptions
+centre with support=0 while the web still gets its lists; notifications read one and all;
+a synthetic text conversation listed, opened and marked read, a reply refused because
+sending is off on the local server, nothing sent; customer and carrier tokens refused).
+The synthetic conversation and the test's notification read marks are removed after the run.
+Not done: browser walkthrough and device check; a real text was not sent (sending only
+works on the live server with RingCentral).
+Not done: starting a new text conversation, lead stage / owner / do-not-text, campaigns,
+photo replies; push notifications (still needs the APNs/FCM accounts and device-token table).
+
 ADMIN PORTAL PLAN - PHASE 3 PART 2: CUSTOMERS (11 December 2026)
 Done (staff app, same endpoints and rules as the web /admin/customers):
  - More > Customers now opens the phone list (staff-customers/index.tsx): search by name,

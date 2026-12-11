@@ -11,6 +11,11 @@ import {
 import * as quoteDemo from './quote-demo';
 import * as carrierDemo from './carrier-demo';
 import * as customerDemo from './customer-demo';
+import * as inboxDemo from './inbox-demo';
+import {
+  chatListPath, chatPath, exceptionsCentrePath, NOTIFICATIONS_PATH, SMS_UNREAD_PATH,
+  type ChatFilter, type ChatPage, type ChatThread, type ExceptionCentrePage, type ExceptionFilter, type NotificationFeed,
+} from '../../api/staff-inbox';
 import {
   customerActivityPath, customerListPath, customerPath, type CustomerEvent, type CustomerListPage, type CustomerProfileResponse, type CustomerType,
 } from '../../api/staff-customers';
@@ -58,7 +63,7 @@ export const useBoardGlance = (stage: BoardStage, limit = 5) => useStaffQuery<Bo
   (api, signal) => api.get(boardQuery(stage, 1, { limit }), signal), () => demo.demoBoard(stage, '', undefined, limit), { staleTime: 30_000 });
 
 /** A paged staff list (page/limit/total answers), rows de-duplicated across pages; for every staff list screen. */
-export function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
+export function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string | number }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
   const { session, api } = useAuth();
   const query = useInfiniteQuery({
     queryKey: [session?.key, 'staff', ...key], enabled: session?.accountType === 'admin' && (session.demo || Boolean(api)) && enabled,
@@ -175,3 +180,16 @@ export const useCustomerProfile = (id: string) => useStaffQuery<CustomerProfileR
   () => customerDemo.demoCustomerProfile(id), { enabled: Boolean(id) });
 export const useCustomerActivity = (id: string) => useStaffQuery<{ ok: true; events: CustomerEvent[]; nextCursor: string | null }>(['customer', id, 'activity'],
   (api, signal) => api.get(customerActivityPath(id), signal), () => ({ ok: true, events: customerDemo.demoCustomerActivity(), nextCursor: null }), { enabled: Boolean(id) });
+
+// ---- Inbox screens (admin plan phase 4): exceptions centre, notifications, text messages ----
+export const useExceptionsCentre = (filter: ExceptionFilter) => useStaffQuery<ExceptionCentrePage>(['exceptions-centre', filter],
+  (api, signal) => api.get(exceptionsCentrePath(filter), signal), () => inboxDemo.demoExceptionsCentre(filter));
+export const useStaffNotifications = (refetchInterval?: number) => useStaffQuery<NotificationFeed>(['notifications'],
+  (api, signal) => api.get(NOTIFICATIONS_PATH, signal), () => inboxDemo.demoNotifications(), { refetchInterval });
+export const useChats = (filter: ChatFilter, search: string) =>
+  usePaged<ChatPage, ChatPage['conversations'][number]>(['chats', filter, search], page => chatListPath(page, filter, search), page => page.conversations,
+    () => inboxDemo.demoChats(filter, search));
+export const useChat = (id: number) => useStaffQuery<ChatThread>(['chat', id], (api, signal) => api.get(chatPath(id), signal), () => inboxDemo.demoChat(id),
+  { enabled: Number.isInteger(id) && id > 0, refetchInterval: 30_000 });
+export const useSmsUnread = () => useStaffQuery<{ ok: true; unread: number }>(['sms-unread'], (api, signal) => api.get(SMS_UNREAD_PATH, signal),
+  () => ({ ok: true, unread: 1 }), { refetchInterval: 60_000 });

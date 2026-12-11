@@ -43,5 +43,9 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="staff-customers/index" options={{ title: t('Customers') }} />
     <Stack.Screen name="staff-customers/[id]" options={{ title: t('Customer') }} />
     <Stack.Screen name="staff-customers/new" options={{ title: t('New customer') }} />
+    <Stack.Screen name="staff-exceptions" options={{ title: t('Exceptions') }} />
+    <Stack.Screen name="staff-notifications" options={{ title: t('Notifications') }} />
+    <Stack.Screen name="staff-messages/index" options={{ title: t('Text messages') }} />
+    <Stack.Screen name="staff-messages/[id]" options={{ title: t('Conversation') }} />
   </Stack>;
 }

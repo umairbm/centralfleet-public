@@ -2,8 +2,15 @@ Central Fleet mobile backend integration
 
 Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
 
-Regenerated 11 December 2026 (69 files, git apply --check OK on b0d588d5), admin portal
-plan phase 3 part 1 (carrier profile):
+Regenerated 11 December 2026 (74 files, git apply --check OK on b0d588d5), admin portal
+plan phase 4 (exceptions centre, notifications, text messages):
+- GET /api/admin/exceptions: optional support=0 leaves out the web page's form lists (carriers,
+  rates, customers, contacts, orders; up to 5,000 rows each). The web never sends it.
+- SMS routes (conversations list, conversation GET/PATCH, reply, unread, media): accepted only
+  the web session cookie; now requireAdminCookieOrMobile, so the mobile staff token works too.
+  The web cookie path is unchanged. Sending still needs SMS_SENDING=on and RingCentral.
+
+Earlier the same day (69 files), admin portal plan phase 3 part 1 (carrier profile):
 - PATCH /api/admin/carriers/[id]/status: optional expected_status; the change applies only
   while the carrier still has that status (conditional update), else 409 CARRIER_CHANGED and
   nothing is written. The web does not send it.

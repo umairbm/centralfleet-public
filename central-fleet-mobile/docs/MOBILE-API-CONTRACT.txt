@@ -412,3 +412,17 @@ can view customers but not change them). No backend changes.
   GET    /api/admin/invoices/:id/pdf  invoice PDF
   POST   /api/admin/customers  new customer (web /admin/customers/new body; main contact,
          optional address, terms, send_portal_access + sendInvite)
+
+ADMIN PORTAL PLAN - PHASE 4 (exceptions centre, notifications, text messages, 11 December 2026)
+  GET   /api/admin/exceptions?filter=open|critical|resolved|all&support=0   (orders.view)
+        NEW optional support=0: leaves out the web page's carrier, rate, customer, contact and
+        order lists (up to 5,000 rows each); the web never sends it.
+  GET   /api/admin/notifications?limit=100   any staff sign-in
+  POST  /api/admin/notifications { action: "read_one", key } | { action: "read_all" }
+  GET   /api/admin/sms/conversations?page=&limit=25&filter=&search=
+  GET   /api/admin/sms/conversations/:id    PATCH { read: true }
+  POST  /api/admin/sms/conversations/:id/reply { text, lastSeenMessageId }  (409 new_messages
+        if a text came in after the newest one shown; 503 sending_off where sending is off)
+  GET   /api/admin/sms/unread, /api/admin/sms/media/:file
+        CHANGED: these SMS routes accepted only the web cookie; they now also accept the mobile
+        staff token (web cookie unchanged; any staff member, as on the web).

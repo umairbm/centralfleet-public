@@ -228,7 +228,7 @@ web (user decision, 11 December 2026). "Request rates" from many carriers stays 
 
 Permissions: `inquiries.view` / `inquiries.manage`.
 
-### Phase 3 – Carrier and customer profiles (M–L) – part 1 (carriers) done 11 December 2026
+### Phase 3 – Carrier and customer profiles (M–L) – done 11 December 2026
 
 Part 1 as built: carrier profile (status and insurance, numbers, summary, favourite, activate /
 suspend / reinstate, contacts with call / email / portal invite / reset link, documents, grades and
@@ -249,7 +249,13 @@ access and deleting stay on the web.
 
 Permissions: `carriers.*`, `customers.*`. Set-password, delete, API credentials stay on the web.
 
-### Phase 4 – Exceptions centre, notifications, messages (M)
+### Phase 4 – Exceptions centre, notifications, messages (M) – done 11 December 2026 except push
+
+As built: exceptions centre (web tabs and order / carrier / route split, opens the order to
+resolve); notification centre (categories, mark one or all read, opens the app screen or the
+web); text messages (filters, search, conversation, mark read, reply with the server's
+new-message guard); counts on the staff Today screen. Not built: new conversations, lead
+stage / owner / do-not-text, campaigns, photo replies; push (still waiting on APNs/FCM).
 
 - Exceptions centre: all open exceptions with filters, opening the existing resolve flow.
 - Notifications inbox (also the in-app target for push later).

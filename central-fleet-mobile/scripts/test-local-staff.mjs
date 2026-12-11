@@ -34,6 +34,7 @@ const sessions = [];
 const staffOrders = [];
 const staffQuotes = [];
 const carrierNotes = [];
+let chatId = null; let inboxStart = null;
 let creditBefore = null; let createdCustomer = null; let createdContactEmail = null;
 let carrierBefore = null;
 let roleSwapped = false;
@@ -501,6 +502,53 @@ try {
   assert.equal((await request('/api/admin/customers', { method: 'POST', token: atok, body: { company_name: 'x', customer_type: 'dealership', primary_contact: { name: 'x' } } })).status, 400);
   pass('New customer from the phone: created with its contact and address, no invite sent when not asked; missing fields refused (400)');
 
+  // ---- Admin portal phase 4: exceptions centre, notifications, text messages (synthetic chat removed below) ----
+  const p4Centre = await request('/api/admin/exceptions?filter=open&support=0', { token: tok });
+  assert.equal(p4Centre.status, 200); assert.ok(Array.isArray(p4Centre.data.exceptions)); assert.equal(typeof p4Centre.data.counts.Open, 'number');
+  assert.deepEqual(p4Centre.data.support.customers, []); assert.deepEqual(p4Centre.data.support.orders, []);
+  assert.ok(p4Centre.data.exceptions.every(e => e.status === 'open'));
+  const p4CentreWeb = await request('/api/admin/exceptions?filter=open', { token: tok });
+  assert.ok(p4CentreWeb.data.support.customers.length > 0, 'the web still gets its lists');
+  assert.equal((await request('/api/admin/exceptions?filter=open&support=0', { token: customer.data.access_token })).status, 401);
+  pass('Exceptions centre: open exceptions with counts; support=0 leaves out the web form lists (the web still gets them); other tokens refused');
+
+  inboxStart = new Date();
+  const p4Feed = await request('/api/admin/notifications?limit=100', { token: tok });
+  assert.equal(p4Feed.status, 200); assert.ok(Array.isArray(p4Feed.data.items)); assert.equal(typeof p4Feed.data.unread_total, 'number');
+  const p4Unread = p4Feed.data.items.find(i => !i.read && !i.resolved);
+  if (p4Unread) {
+    const p4One = await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_one', key: p4Unread.id, limit: 100 } });
+    assert.equal(p4One.status, 200); assert.equal(p4One.data.items.find(i => i.id === p4Unread.id).read, true);
+  }
+  assert.equal((await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_one', limit: 100 } })).status, 400);
+  const p4All = await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_all', limit: 100 } });
+  assert.equal(p4All.status, 200); assert.equal(p4All.data.unread_total, 0);
+  assert.equal((await request('/api/admin/notifications?limit=100', { token: carrier.data.access_token })).status, 401);
+  pass(`Notifications with the staff token: ${p4Feed.data.items.length} items, one marked read, then all; a carrier token refused`);
+
+  const p4Phone = '+15555550' + String(Date.now()).slice(-3);
+  const p4Chat = await db.smsConversation.create({ data: { threadKey: 'mobile-test-' + Date.now(), phone: p4Phone, displayName: 'Synthetic Texter', company: 'Synthetic Co',
+    messageCount: 2, inboundCount: 1, firstMessageAt: new Date(Date.now() - 120000), lastMessageAt: new Date(Date.now() - 60000), lastDirection: 'inbound',
+    lastPreview: 'Synthetic question about a pickup', lastInboundAt: new Date(Date.now() - 60000), lastOutboundAt: new Date(Date.now() - 120000) } });
+  chatId = p4Chat.id;
+  await db.smsMessage.create({ data: { conversationId: p4Chat.id, fingerprint: 'mt-out-' + p4Chat.id + '-' + Date.now(), direction: 'outbound', body: 'Synthetic hello', sentAt: new Date(Date.now() - 120000), source: 'app', status: 'Delivered' } });
+  const p4Inbound = await db.smsMessage.create({ data: { conversationId: p4Chat.id, fingerprint: 'mt-in-' + p4Chat.id + '-' + Date.now(), direction: 'inbound', body: 'Synthetic question about a pickup', sentAt: new Date(Date.now() - 60000), source: 'app', status: 'Received' } });
+  const p4Chats = await request('/api/admin/sms/conversations?page=1&limit=25&filter=unread&search=Synthetic%20Texter', { token: tok });
+  assert.equal(p4Chats.status, 200, JSON.stringify(p4Chats.data)); assert.ok(p4Chats.data.conversations.some(c => c.id === p4Chat.id && c.unread === 1));
+  const p4One = await request(`/api/admin/sms/conversations/${p4Chat.id}`, { token: tok });
+  assert.equal(p4One.status, 200); assert.equal(p4One.data.messages.length, 2);
+  assert.equal((await request(`/api/admin/sms/conversations/${p4Chat.id}`, { method: 'PATCH', token: tok, body: { read: true } })).status, 200);
+  assert.ok((await db.smsConversation.findUnique({ where: { id: p4Chat.id } })).lastReadAt);
+  assert.equal((await request('/api/admin/sms/unread', { token: tok })).status, 200);
+  const p4Sent = await request(`/api/admin/sms/conversations/${p4Chat.id}/reply`, { method: 'POST', token: tok, body: { text: 'Synthetic reply', lastSeenMessageId: p4Inbound.id } });
+  assert.equal(p4Sent.status, 503); assert.equal(p4Sent.data.code, 'sending_off');
+  assert.equal(await db.smsMessage.count({ where: { conversationId: p4Chat.id } }), 2);
+  for (const p4Other of [customer.data.access_token, carrier.data.access_token]) {
+    assert.equal((await request('/api/admin/sms/conversations?page=1&limit=25', { token: p4Other })).status, 401);
+    assert.equal((await request(`/api/admin/sms/conversations/${p4Chat.id}/reply`, { method: 'POST', token: p4Other, body: { text: 'x' } })).status, 401);
+  }
+  pass('Text messages with the staff token: list (unread filter and search), conversation, marked read, unread count; a reply is refused on this server (sending off, nothing sent); other tokens refused');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
   assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
@@ -523,6 +571,11 @@ try {
   // Test orders are closed so they do not fill the board's open columns on later runs.
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   // Test quotes are soft-deleted (as the web's Delete quote does) so they leave the quotes list.
+  if (chatId) { await db.smsMessage.deleteMany({ where: { conversationId: chatId } }).catch(() => {}); await db.smsConversation.delete({ where: { id: chatId } }).catch(() => {}); }
+  if (inboxStart) {
+    const disp = await db.user.findUnique({ where: { email: DISPATCHER }, select: { id: true } });
+    if (disp) await db.adminNotificationRead.deleteMany({ where: { userId: disp.id, readAt: { gte: inboxStart } } }).catch(() => {});
+  }
   if (creditBefore) await db.organization.update({ where: { id: 'MOB-CUSTOMER' }, data: { creditStatus: creditBefore } }).catch(() => {});
   if (createdCustomer) {
     const contactIds = (await db.orgMembership.findMany({ where: { organizationId: createdCustomer }, select: { contactId: true } }).catch(() => [])).map(m => m.contactId);
