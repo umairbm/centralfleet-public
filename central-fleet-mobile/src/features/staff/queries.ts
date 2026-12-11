@@ -9,6 +9,11 @@ import {
   type CustomerLocation, type QuoteAttachment, type QuoteDetailResponse, type QuoteNote, type QuotePage, type QuoteStage, type StaffCustomerPick,
 } from '../../api/staff-quotes';
 import * as quoteDemo from './quote-demo';
+import * as carrierDemo from './carrier-demo';
+import {
+  carrierActivityPath, carrierContactsPath, carrierDocumentsPath, carrierGradesPath, carrierLateCarsPath, carrierNotesPath, carrierProfilePath,
+  type CarrierContact, type CarrierDocument, type CarrierEvent, type CarrierNote, type CarrierProfileResponse, type LateCar, type Paged, type RouteGrade,
+} from '../../api/staff-carrier-profile';
 import type { LiveTracking } from '../../api/carrier';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -140,3 +145,20 @@ export const useCustomerPick = (q: string, enabled: boolean) => useStaffQuery<{ 
 /** A customer's saved addresses (web: "Use a saved address"). */
 export const useCustomerLocations = (customerId: string) => useStaffQuery<{ ok: true; locations: CustomerLocation[] }>(['customer-locations', customerId],
   (api, signal) => api.get(customerLocationsPath(customerId), signal), () => ({ ok: true, locations: quoteDemo.demoLocations(customerId) }), { enabled: Boolean(customerId), staleTime: 60_000 });
+
+// ---- Carrier profile (admin plan phase 3): the web carrier page's own calls ----
+const carrierKey = (id: string, part: string) => ['carrier-profile', id, part];
+export const useCarrierProfile = (id: string) => useStaffQuery<CarrierProfileResponse>(carrierKey(id, 'main'), (api, signal) => api.get(carrierProfilePath(id), signal),
+  () => carrierDemo.demoCarrierProfile(id), { enabled: Boolean(id) });
+export const useCarrierContacts = (id: string) => useStaffQuery<Paged<'contacts', CarrierContact>>(carrierKey(id, 'contacts'), (api, signal) => api.get(carrierContactsPath(id), signal),
+  () => ({ ok: true, contacts: carrierDemo.demoCarrierContacts(id), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierDocuments = (id: string) => useStaffQuery<Paged<'documents', CarrierDocument>>(carrierKey(id, 'documents'), (api, signal) => api.get(carrierDocumentsPath(id), signal),
+  () => ({ ok: true, documents: carrierDemo.demoCarrierDocuments(), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierGrades = (id: string) => useStaffQuery<{ ok: true; route_grades: RouteGrade[] }>(carrierKey(id, 'grades'), (api, signal) => api.get(carrierGradesPath(id), signal),
+  () => ({ ok: true, route_grades: carrierDemo.demoCarrierGrades() }), { enabled: Boolean(id) });
+export const useCarrierLateCars = (id: string) => useStaffQuery<{ ok: true; late_cars: LateCar[] }>(carrierKey(id, 'late'), (api, signal) => api.get(carrierLateCarsPath(id), signal),
+  () => ({ ok: true, late_cars: carrierDemo.demoCarrierLateCars() }), { enabled: Boolean(id) });
+export const useCarrierNotes = (id: string) => useStaffQuery<Paged<'notes', CarrierNote>>(carrierKey(id, 'notes'), (api, signal) => api.get(carrierNotesPath(id), signal),
+  () => ({ ok: true, notes: carrierDemo.demoCarrierNotes(), total: 1, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierActivity = (id: string) => useStaffQuery<Paged<'events', CarrierEvent>>(carrierKey(id, 'activity'), (api, signal) => api.get(carrierActivityPath(id), signal),
+  () => ({ ok: true, events: carrierDemo.demoCarrierActivity(), total: 2, nextCursor: null }), { enabled: Boolean(id) });

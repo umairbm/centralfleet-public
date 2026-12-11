@@ -40,6 +40,10 @@
     "Pickup and delivery edited from the phone; an empty address is refused (400)",
     "Quote note from the phone is saved under the staff member's name (was \"Admin\"); an empty note is refused",
     "Delete quote from the phone: removed from the list (soft delete, 404 after); a converted quote cannot be deleted (409)",
+    "Carrier profile with the staff token: profile, contacts, documents, notes, activity, grades and late cars; customer and carrier tokens refused",
+    "Carrier status from the phone: a stale screen is refused (409 CARRIER_CHANGED, nothing written); suspend and reinstate apply",
+    "Favourite toggled; a carrier note is saved under the staff member's name and listed (an empty one refused)",
+    "Portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent); approving an unsigned agreement is refused",
     "Without \"Manage orders\" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works"
   ]
 }

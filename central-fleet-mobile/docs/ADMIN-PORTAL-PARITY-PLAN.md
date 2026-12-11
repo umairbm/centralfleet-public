@@ -228,7 +228,13 @@ web (user decision, 11 December 2026). "Request rates" from many carriers stays 
 
 Permissions: `inquiries.view` / `inquiries.manage`.
 
-### Phase 3 – Carrier and customer profiles (M–L)
+### Phase 3 – Carrier and customer profiles (M–L) – part 1 (carriers) done 11 December 2026
+
+Part 1 as built: carrier profile (status and insurance, numbers, summary, favourite, activate /
+suspend / reinstate, contacts with call / email / portal invite / reset link, documents, grades and
+late cars, notes, recent activity, agreement approval). Coverage, locations, route prices,
+requests, analytics and editing company details stay on the web for now (linked from the screen).
+Part 2: customers.
 
 - Carrier profile: overview, status change, grades, late cars, contacts (call / email / send
   portal invite / reset link), documents (view), onboarding review for pending carriers,

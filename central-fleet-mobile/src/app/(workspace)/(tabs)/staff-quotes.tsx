@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, CardSkeleton, EmptyState, IconButton, Notice, Pill, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, IconButton, Notice, Pill, ScreenHeader, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { FilterChips } from '../../../features/customer/components';
 import { RouteLine } from '../../../features/loads/components';
@@ -13,7 +14,7 @@ import { moneyCad } from '../../../api/customer';
 import { place, relativeDay, timeAgo } from '../../../lib/format';
 
 import { t, tn } from '../../../i18n';
-/** Staff quotes (web /admin/quotes): stages with counts, "waiting on a price", search, 25 a page, newest first. */
+/** Staff quotes tab (web /admin/quotes): stages with counts, "waiting on a price", search, 25 a page, newest first. Shown to staff with "View quotes". */
 export default function StaffQuotes() {
   const online = useIsOnline(); const me = useStaffMe(); const manage = (me.data?.permissions ?? []).includes(QUOTES_MANAGE);
   const [stage, setStage] = useState<QuoteStage>('open');
@@ -24,10 +25,10 @@ export default function StaffQuotes() {
   const waiting = waitingOnPrice(counts);
   const options = QUOTE_STAGES.map(item => { const count = debounced ? null : stageCount(counts, item.value); return { value: item.value, label: count != null && item.value !== 'all' ? `${t(item.label)} ${count}` : t(item.label) }; });
 
-  return <FlatList testID="staff-quotes" style={{ flex: 1 }} contentContainerStyle={[styles.page, { gap: 14 }]} data={quotes.data ?? []} keyExtractor={item => item.id}
+  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><FlatList testID="staff-quotes" style={{ flex: 1 }} contentContainerStyle={[styles.page, { gap: 14 }]} data={quotes.data ?? []} keyExtractor={item => item.id}
     refreshing={quotes.isRefetching} onRefresh={() => void quotes.refetch()} renderItem={({ item }) => <QuoteCard quote={item} />} keyboardShouldPersistTaps="handled"
     ListHeaderComponent={<View style={{ gap: 14 }}>
-      <Stack.Screen options={{ title: t('Quotes') }} />
+      <ScreenHeader eyebrow={t('Sales')} title={t('Quotes')} />
       {manage && <Button title={t('New quote')} icon="add" onPress={() => router.push('/(workspace)/staff-quotes/new')} />}
       {!online && <Notice tone="warning" message={t('You are offline. The list may be out of date.')} />}
       {waiting > 0 && <Pressable accessibilityRole="button" onPress={() => setStage('shopping')}>
@@ -49,7 +50,7 @@ export default function StaffQuotes() {
         message={debounced ? t('Try the quote number, the customer or a city.') : t('Pull down to refresh.')}
         action={debounced ? <Button compact variant="ghost" title={t('Clear search')} onPress={() => setSearch('')} /> : undefined} /> : undefined}
     ListFooterComponent={quotes.hasNextPage ? <Button title={t('Load more')} secondary busy={quotes.isFetchingNextPage} onPress={() => void quotes.fetchNextPage()} /> : undefined}
-  />;
+  /></SafeAreaView>;
 }
 
 function QuoteCard({ quote }: { quote: QuoteListItem }) {

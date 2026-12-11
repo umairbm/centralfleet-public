@@ -2,8 +2,15 @@ Central Fleet mobile backend integration
 
 Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
 
-Regenerated 11 December 2026 (67 files, git apply --check OK on b0d588d5), admin portal
-plan phase 2 part 2 (new quote, quote editing):
+Regenerated 11 December 2026 (69 files, git apply --check OK on b0d588d5), admin portal
+plan phase 3 part 1 (carrier profile):
+- PATCH /api/admin/carriers/[id]/status: optional expected_status; the change applies only
+  while the carrier still has that status (conditional update), else 409 CARRIER_CHANGED and
+  nothing is written. The web does not send it.
+- New POST /api/admin/carriers/[id]/notes { content }: saves a carrier note under the
+  signed-in staff member's name (the web carrier page's note box never saved its notes).
+
+Earlier the same day (67 files), admin portal plan phase 2 part 2 (new quote, quote editing):
 - New GET /api/admin/inquiries/[id]/attachments/[attachmentId]/file: a quote file with the
   staff cookie or phone sign-in (inquiries.view); only that quote's documents, and a note
   file only from the quote's own upload folder.

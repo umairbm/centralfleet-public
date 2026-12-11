@@ -71,9 +71,10 @@ try {
   pass('Carrier search and a carrier\'s orders');
 
   await page.goBack(); await page.locator('::-p-text(More)').click(); await text('Staff account'); await page.waitForNetworkIdle();
-  // Only the tab bar: the staff hub below lists web modules such as Quotes on purpose.
+  // Only the tab bar. The admin may view quotes, so the staff Quotes tab shows (admin plan phase 2); no carrier
+  // or customer tabs (Loads, Requests, the customer's own quotes come from a different screen).
   const tabs = await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent).join(' '));
-  assert.ok(tabs.includes('More') && !tabs.includes('Loads') && !tabs.includes('Quotes'), 'no carrier or customer tabs for staff: ' + tabs);
+  assert.ok(tabs.includes('More') && tabs.includes('Quotes') && !tabs.includes('Loads') && !tabs.includes('Requests'), 'staff tabs: ' + tabs);
   // Staff hub (admin plan phase 0): the admin sees every module group; modules not yet in the app are marked Web.
   for (const label of ['Operations', 'Accounts', 'Finance and expenses', 'Insights', 'Exceptions', 'Customers', 'Expense approvals', 'Items marked Web'])
     await text(label);

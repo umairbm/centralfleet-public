@@ -1391,6 +1391,40 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - PHASE 3 PART 1: CARRIER PROFILE (11 December 2026)
+Done (staff app, same endpoints and rules as the web /admin/carriers/[id]):
+ - Tapping a carrier now opens its profile (staff-carriers/[id].tsx); its orders moved to
+   staff-carriers/[id]/orders.tsx ("Orders" button). Profile: status, DOT/MC, insurance
+   expiry note, last active, portal access, summary (loads now, delivered, routes, grade,
+   paid out, not paid yet, insurance and agreement on file), call/email, favourite,
+   Activate / Suspend / Reinstate (web menu rules), agreement approval when one is waiting,
+   contacts (call, email, send portal invite, send reset link), documents (open with the
+   staff sign-in), grades by route and late / broken-promise cars, internal notes (read and
+   add), recent activity.
+ - Backend: carrier status PATCH takes optional expected_status (409 CARRIER_CHANGED, nothing
+   written); new POST carrier notes (staff name). Patch regenerated (69 files, applies on b0d588d).
+ - Website bug found: the web carrier page's "Internal notes" box only adds a note on screen;
+   it is never saved. Not fixed on the web (the new POST endpoint makes it a small fix).
+ - Rules in src/api/staff-carrier-profile.ts; synthetic demo in features/staff/carrier-demo.ts;
+   85 new French texts.
+Validation: tsc OK; lint OK; npm test 127/127 (new tests/staff-carrier-profile.test.ts, 3);
+test:staff:local 43/43 against the local server and synthetic DB only (4 new: profile and its
+lists with the staff token, other tokens refused; stale status 409, suspend and reinstate;
+favourite and note under the staff name; invite/reset/approve server checks, nothing sent).
+MOB-OTHER's status and favourite are restored and the test note deleted after the run.
+Not done: browser walkthrough and device check of the profile; real invite/reset emails not
+sent in the checks (only the server's refusals were exercised).
+Part 2 left: customers (list, profile, contacts, locations, invoices and statement, activity,
+short new-customer form).
+
+QUOTES ENTRY POINT FIX (11 December 2026)
+Reported: no quote option in the staff app. Causes: Quotes was only under More > Operations
+(on the web it is a main menu item), and the staff demo profile had no quotes permission, so
+the demo never showed it. Fix: Quotes is now a staff tab (Today, Orders, Quotes, Carriers,
+More) for anyone with "View quotes"; the list moved to (tabs)/staff-quotes.tsx; the hub
+entry opens the tab; the staff demo has inquiries.view/manage and customers.view.
+test-local-staff-browser.mjs now expects the Quotes tab for the admin (not re-run yet).
+
 WEB COMPARISON AUDIT: CARRIER AND CUSTOMER - 10 DECEMBER 2026
 Client feedback: carrier and customer are not complete compared with the web.
 Compared the app with the web checkout D:\xamp\htdocs\Central-fleet-final

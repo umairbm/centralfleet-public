@@ -384,3 +384,17 @@ ADMIN PORTAL PLAN - PHASE 2 PART 2 (new quote and quote editing, 11 December 202
   DELETE /api/admin/inquiries/:id   soft delete; 409 when converted.
   GET    /api/admin/customers?q&limit=20 (customers.view), /api/admin/customers/:id/locations,
          /api/admin/vin/decode?vin
+
+ADMIN PORTAL PLAN - PHASE 3 PART 1 (carrier profile, 11 December 2026)
+carriers.view to read, carriers.manage to change (same rules as the web carrier page).
+  GET    /api/admin/carriers/:id  -> carrier, summary (loads, delivered, routes, grade, unpaid,
+         insurance/agreement on file, agreement awaiting approval)
+  GET    .../contacts?limit=50, .../documents?limit=25 (file: .../documents/:docId/file),
+         .../notes?limit=25, .../activity?limit=10, .../grades, .../late-cars
+  PATCH  .../status { status, expected_status }  NEW optional expected_status: applied only
+         while the carrier still has it, else 409 { code: "CARRIER_CHANGED", status }.
+  PUT    /api/admin/carriers/:id { preferred }   favourite
+  POST   .../notes { content }  NEW: saves a carrier note under the staff member's name (the
+         web carrier page's note box only adds it on screen; it was never saved).
+  POST   .../contacts/:contactId/send-portal-access, .../reset-password  (emails)
+  POST   .../onboarding { action: "approve" }  countersign a submitted agreement

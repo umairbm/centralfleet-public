@@ -69,6 +69,74 @@ index d298d4d..e133f86 100644
  
    const { id: carrierId, docId } = await context.params;
    const documentId = Number(docId);
+diff --git a/src/app/api/admin/carriers/[id]/notes/route.ts b/src/app/api/admin/carriers/[id]/notes/route.ts
+index 42f2fc2..8b2c68e 100644
+--- a/src/app/api/admin/carriers/[id]/notes/route.ts
++++ b/src/app/api/admin/carriers/[id]/notes/route.ts
+@@ -59,3 +59,25 @@ export async function GET(request: Request, { params }: Params) {
+     nextCursor: rows.length > limit && last ? encodeListCursor(last.createdAt, last.id) : null,
+   });
+ }
++
++/**
++ * Add an internal note to a carrier (the phone). Saved under the signed-in staff member's name.
++ * The web carrier page's note box currently only adds the note on screen; this saves it.
++ */
++export async function POST(request: Request, { params }: Params) {
++  const auth = await requireAdminAuthOrResponse();
++  if (auth.error) return auth.error;
++  const { id } = await params;
++  const body = (await request.json().catch(() => null)) as { content?: unknown } | null;
++  const content = typeof body?.content === "string" ? body.content.trim() : "";
++  if (!content) return NextResponse.json({ ok: false, error: "Write the note first." }, { status: 400 });
++  if (content.length > 2000) return NextResponse.json({ ok: false, error: "Keep the note under 2000 characters." }, { status: 400 });
++  const carrier = await prisma.carrier.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
++  if (!carrier) return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
++  const user = await prisma.user.findUnique({ where: { id: auth.session.adminUserId }, select: { name: true } });
++  const note = await prisma.note.create({
++    data: { id: `N-${Date.now()}${Math.floor(Math.random() * 1000).toString().padStart(3, "0")}`, parentType: "carrier", parentId: id,
++      content, author: user?.name?.trim() || "Admin", pinned: false },
++  });
++  return NextResponse.json({ ok: true, note: mapNoteToApi(note) }, { status: 201 });
++}
+diff --git a/src/app/api/admin/carriers/[id]/status/route.ts b/src/app/api/admin/carriers/[id]/status/route.ts
+index f476e43..71952aa 100644
+--- a/src/app/api/admin/carriers/[id]/status/route.ts
++++ b/src/app/api/admin/carriers/[id]/status/route.ts
+@@ -18,13 +18,28 @@ export async function PATCH(request: Request, { params }: Params) {
+     return NextResponse.json({ ok: false, error: "Invalid status." }, { status: 400 });
+   }
+ 
++  // Optional (the phone sends it, the web does not): the status the screen showed. The change applies
++  // only while the carrier still has it, so a carrier someone else just suspended is not reactivated.
++  const expectedStatus = typeof body.expected_status === "string" && body.expected_status ? body.expected_status : null;
++
+   try {
+     const before = await prisma.carrier.findUnique({ where: { id }, select: { status: true } });
+-    const carrier = await prisma.carrier.update({
+-      where: { id },
+-      data: { status },
+-      select: { id: true, status: true, companyName: true },
+-    });
++    if (expectedStatus) {
++      const claimed = await prisma.carrier.updateMany({ where: { id, status: expectedStatus as never }, data: { status } });
++      if (claimed.count !== 1) {
++        const now = await prisma.carrier.findUnique({ where: { id }, select: { status: true } });
++        if (!now) return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
++        return NextResponse.json({ ok: false, code: "CARRIER_CHANGED", status: now.status,
++          error: "This carrier was changed by someone else since you opened it. Refresh it and check before trying again." }, { status: 409 });
++      }
++    }
++    const carrier = expectedStatus
++      ? (await prisma.carrier.findUniqueOrThrow({ where: { id }, select: { id: true, status: true, companyName: true } }))
++      : await prisma.carrier.update({
++          where: { id },
++          data: { status },
++          select: { id: true, status: true, companyName: true },
++        });
+     if (before?.status !== carrier.status) {
+       await auditDone({
+         adminUserId: __adminAuth.session.adminUserId,
 diff --git a/src/app/api/admin/customers/[id]/statement/route.ts b/src/app/api/admin/customers/[id]/statement/route.ts
 index 3f32146..c5c908e 100644
 --- a/src/app/api/admin/customers/[id]/statement/route.ts

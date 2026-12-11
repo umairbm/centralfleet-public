@@ -33,6 +33,8 @@ const login = email => request('/api/mobile/auth/login', { method: 'POST', body:
 const sessions = [];
 const staffOrders = [];
 const staffQuotes = [];
+const carrierNotes = [];
+let carrierBefore = null;
 let roleSwapped = false;
 const ORDERS = '/api/admin/orders?page=1&limit=2&map_coords=0&include_carriers=0';
 
@@ -420,6 +422,43 @@ try {
   assert.equal((await request(qat, { method: 'DELETE', token: tok })).status, 409);
   pass('Delete quote from the phone: removed from the list (soft delete, 404 after); a converted quote cannot be deleted (409)');
 
+  // ---- Admin portal phase 3 part 1: carrier profile from the phone (MOB-OTHER; restored below) ----
+  const cat = '/api/admin/carriers/MOB-OTHER';
+  carrierBefore = await db.carrier.findUnique({ where: { id: 'MOB-OTHER' }, select: { status: true, preferred: true } });
+  const prof = await request(cat, { token: tok });
+  assert.equal(prof.status, 200); assert.equal(prof.data.carrier.id, 'MOB-OTHER'); assert.equal(typeof prof.data.summary.active_loads, 'number');
+  for (const part of ['/contacts?limit=50', '/documents?limit=25', '/notes?limit=25', '/activity?limit=10', '/grades', '/late-cars'])
+    assert.equal((await request(cat + part, { token: tok })).status, 200, part);
+  assert.equal((await request(cat, { token: customer.data.access_token })).status, 401);
+  assert.equal((await request(cat, { token: carrier.data.access_token })).status, 401);
+  pass('Carrier profile with the staff token: profile, contacts, documents, notes, activity, grades and late cars; customer and carrier tokens refused');
+
+  const shown = carrierBefore.status;
+  const otherStatus = shown === 'suspended' ? 'active' : 'suspended';
+  const staleCarrier = await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: otherStatus, expected_status: shown === 'pending' ? 'invited' : 'pending' } });
+  assert.equal(staleCarrier.status, 409); assert.equal(staleCarrier.data.code, 'CARRIER_CHANGED');
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, shown);
+  assert.equal((await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: 'suspended', expected_status: shown } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, 'suspended');
+  assert.equal((await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: 'active', expected_status: 'suspended' } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, 'active');
+  pass('Carrier status from the phone: a stale screen is refused (409 CARRIER_CHANGED, nothing written); suspend and reinstate apply');
+
+  assert.equal((await request(cat, { method: 'PUT', token: tok, body: { preferred: !carrierBefore.preferred } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).preferred, !carrierBefore.preferred);
+  const cnote = await request(cat + '/notes', { method: 'POST', token: tok, body: { content: 'Synthetic carrier note from the phone' } });
+  assert.equal(cnote.status, 201); assert.equal(cnote.data.note.author, dispUser.name);
+  assert.equal((await request(cat + '/notes', { method: 'POST', token: tok, body: { content: ' ' } })).status, 400);
+  assert.ok((await request(cat + '/notes?limit=25', { token: tok })).data.notes.some(n => n.id === cnote.data.note.id));
+  carrierNotes.push(cnote.data.note.id);
+  pass('Favourite toggled; a carrier note is saved under the staff member\'s name and listed (an empty one refused)');
+
+  assert.equal((await request(cat + '/contacts/abc/send-portal-access', { method: 'POST', token: tok })).status, 400);
+  assert.equal((await request(cat + '/contacts/999999999/reset-password', { method: 'POST', token: tok })).status, 404);
+  const approveEarly = await request(cat + '/onboarding', { method: 'POST', token: tok, body: { action: 'approve' } });
+  assert.ok([404, 409].includes(approveEarly.status), JSON.stringify(approveEarly.data));
+  pass('Portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent); approving an unsigned agreement is refused');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
   assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
@@ -442,6 +481,8 @@ try {
   // Test orders are closed so they do not fill the board's open columns on later runs.
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   // Test quotes are soft-deleted (as the web's Delete quote does) so they leave the quotes list.
+  if (carrierBefore) await db.carrier.update({ where: { id: 'MOB-OTHER' }, data: carrierBefore }).catch(() => {});
+  if (carrierNotes.length) await db.note.deleteMany({ where: { id: { in: carrierNotes } } }).catch(() => {});
   if (staffQuotes.length) await db.inquiry.updateMany({ where: { id: { in: staffQuotes } }, data: { deletedAt: new Date() } }).catch(() => {});
   // Files the quote checks uploaded (backend worktree public/uploads, git-ignored).
   for (const id of staffQuotes) if (/^[A-Za-z0-9_-]+$/.test(id)) rmSync(resolve(mobile, '../central-fleet-backend-mobile/public/uploads/inquiries', id), { recursive: true, force: true });
