@@ -234,7 +234,12 @@ Part 1 as built: carrier profile (status and insurance, numbers, summary, favour
 suspend / reinstate, contacts with call / email / portal invite / reset link, documents, grades and
 late cars, notes, recent activity, agreement approval). Coverage, locations, route prices,
 requests, analytics and editing company details stay on the web for now (linked from the screen).
-Part 2: customers.
+Part 2 (customers) done 11 December 2026: list with search and type filter; profile with
+account figures, credit hold, contacts (call, email, portal invite, reset link), saved
+addresses, recent orders, invoices (PDF), statement of account (PDF, English or French), notes
+and activity; short new-customer form (main contact, optional address, terms, portal invite).
+Editing details, terms, contacts and addresses, billing and extra contacts on create, API
+access and deleting stay on the web.
 
 - Carrier profile: overview, status change, grades, late cars, contacts (call / email / send
   portal invite / reset link), documents (view), onboarding review for pending carriers,

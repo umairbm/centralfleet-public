@@ -34,6 +34,7 @@ const sessions = [];
 const staffOrders = [];
 const staffQuotes = [];
 const carrierNotes = [];
+let creditBefore = null; let createdCustomer = null; let createdContactEmail = null;
 let carrierBefore = null;
 let roleSwapped = false;
 const ORDERS = '/api/admin/orders?page=1&limit=2&map_coords=0&include_carriers=0';
@@ -459,6 +460,47 @@ try {
   assert.ok([404, 409].includes(approveEarly.status), JSON.stringify(approveEarly.data));
   pass('Portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent); approving an unsigned agreement is refused');
 
+  // ---- Admin portal phase 3 part 2: customers from the phone (MOB-CUSTOMER credit restored; created customer removed below) ----
+  const cus = '/api/admin/customers/MOB-CUSTOMER';
+  const clist = await request('/api/admin/customers?page=1&limit=25', { token: tok });
+  assert.equal(clist.status, 200); assert.ok(clist.data.customers.some(c => c.id === 'MOB-CUSTOMER')); assert.equal(typeof clist.data.total, 'number');
+  const csearch = await request('/api/admin/customers?page=1&limit=25&q=MOB-CUSTOMER&type=all', { token: tok });
+  assert.equal(csearch.status, 200); assert.ok(csearch.data.customers.some(c => c.id === 'MOB-CUSTOMER'));
+  const cprof = await request(cus, { token: tok });
+  assert.equal(cprof.status, 200); assert.equal(cprof.data.customer.id, 'MOB-CUSTOMER'); assert.ok(Array.isArray(cprof.data.customer.invoices));
+  assert.equal((await request(cus + '/activity?limit=10', { token: tok })).status, 200);
+  for (const other of [customer.data.access_token, carrier.data.access_token]) {
+    assert.equal((await request('/api/admin/customers?page=1&limit=25', { token: other })).status, 401);
+    assert.equal((await request(cus + '/statement?lang=en', { token: other })).status, 401);
+  }
+  pass('Customers with the staff token: list, search, profile and activity; customer and carrier tokens refused (statement too)');
+
+  const atok = admin.data.access_token;
+  assert.equal((await request(cus, { method: 'PUT', token: tok, body: { credit_status: 'on_hold' } })).status, 403);
+  creditBefore = (await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' }, select: { creditStatus: true } })).creditStatus;
+  assert.equal((await request(cus, { method: 'PUT', token: atok, body: { credit_status: 'on_hold' } })).status, 200);
+  assert.equal((await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' } })).creditStatus, 'on_hold');
+  assert.equal((await request(cus, { method: 'PUT', token: atok, body: { credit_status: 'good' } })).status, 200);
+  assert.equal((await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' } })).creditStatus, 'good');
+  assert.equal((await request(cus + '/contacts/abc/send-portal-access', { method: 'POST', token: atok })).status, 400);
+  assert.equal((await request(cus + '/contacts/999999999/reset-password', { method: 'POST', token: atok })).status, 404);
+  pass('Credit hold put on and removed from the phone (a dispatcher without "Manage customers" is refused, 403); portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent)');
+
+  const stamp = Date.now();
+  const newEmail = `mobile.newcustomer.${stamp}@example.invalid`;
+  const made = await request('/api/admin/customers', { method: 'POST', token: atok, body: {
+    company_name: `Synthetic Test Customer ${stamp}`, customer_type: 'dealership', primary_address: '1 Example Street', primary_city: 'Toronto', primary_province: 'ON', primary_postal_code: 'A1A 1A1',
+    notes: '', primary_contact: { name: 'Synthetic Contact', role: 'gm', phone: '4165550123', email: newEmail },
+    billing_contact_different: false, billing_contact: { name: '', role: 'billing', phone: '', email: '' }, additional_contacts: [],
+    payment_terms: 'net_30', credit_status: 'good', night_dropoff: null, send_portal_access: false, portal_email: newEmail, welcome_message: '', sendInvite: false,
+  } });
+  assert.equal(made.status, 201, JSON.stringify(made.data)); createdCustomer = made.data.customer.id; createdContactEmail = newEmail;
+  assert.equal(made.data.invite_email.attempted, 0);
+  const madeRow = await db.organization.findUnique({ where: { id: createdCustomer }, include: { organizationLocations: true } });
+  assert.equal(madeRow.contactEmail, newEmail); assert.equal(madeRow.organizationLocations.length, 1);
+  assert.equal((await request('/api/admin/customers', { method: 'POST', token: atok, body: { company_name: 'x', customer_type: 'dealership', primary_contact: { name: 'x' } } })).status, 400);
+  pass('New customer from the phone: created with its contact and address, no invite sent when not asked; missing fields refused (400)');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
   assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
@@ -481,6 +523,14 @@ try {
   // Test orders are closed so they do not fill the board's open columns on later runs.
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   // Test quotes are soft-deleted (as the web's Delete quote does) so they leave the quotes list.
+  if (creditBefore) await db.organization.update({ where: { id: 'MOB-CUSTOMER' }, data: { creditStatus: creditBefore } }).catch(() => {});
+  if (createdCustomer) {
+    const contactIds = (await db.orgMembership.findMany({ where: { organizationId: createdCustomer }, select: { contactId: true } }).catch(() => [])).map(m => m.contactId);
+    await db.orgMembership.deleteMany({ where: { organizationId: createdCustomer } }).catch(e => console.warn('cleanup memberships', e.message));
+    await db.contact.deleteMany({ where: { OR: [{ id: { in: contactIds } }, { email: createdContactEmail }] } }).catch(e => console.warn('cleanup contacts', e.message));
+    await db.customerLocation.deleteMany({ where: { organizationId: createdCustomer } }).catch(e => console.warn('cleanup locations', e.message));
+    await db.organization.delete({ where: { id: createdCustomer } }).catch(e => console.warn('cleanup customer', e.message));
+  }
   if (carrierBefore) await db.carrier.update({ where: { id: 'MOB-OTHER' }, data: carrierBefore }).catch(() => {});
   if (carrierNotes.length) await db.note.deleteMany({ where: { id: { in: carrierNotes } } }).catch(() => {});
   if (staffQuotes.length) await db.inquiry.updateMany({ where: { id: { in: staffQuotes } }, data: { deletedAt: new Date() } }).catch(() => {});

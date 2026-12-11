@@ -40,5 +40,8 @@ export default function WorkspaceLayout() {
     <Stack.Screen name="estimator" options={{ title: t('Get an estimate') }} />
     <Stack.Screen name="board/[id]" options={{ title: t('Order') }} />
     <Stack.Screen name="staff-carriers/[id]" options={{ title: t('Carrier') }} />
+    <Stack.Screen name="staff-customers/index" options={{ title: t('Customers') }} />
+    <Stack.Screen name="staff-customers/[id]" options={{ title: t('Customer') }} />
+    <Stack.Screen name="staff-customers/new" options={{ title: t('New customer') }} />
   </Stack>;
 }

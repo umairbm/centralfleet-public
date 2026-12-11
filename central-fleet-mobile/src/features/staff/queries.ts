@@ -10,6 +10,10 @@ import {
 } from '../../api/staff-quotes';
 import * as quoteDemo from './quote-demo';
 import * as carrierDemo from './carrier-demo';
+import * as customerDemo from './customer-demo';
+import {
+  customerActivityPath, customerListPath, customerPath, type CustomerEvent, type CustomerListPage, type CustomerProfileResponse, type CustomerType,
+} from '../../api/staff-customers';
 import {
   carrierActivityPath, carrierContactsPath, carrierDocumentsPath, carrierGradesPath, carrierLateCarsPath, carrierNotesPath, carrierProfilePath,
   type CarrierContact, type CarrierDocument, type CarrierEvent, type CarrierNote, type CarrierProfileResponse, type LateCar, type Paged, type RouteGrade,
@@ -162,3 +166,12 @@ export const useCarrierNotes = (id: string) => useStaffQuery<Paged<'notes', Carr
   () => ({ ok: true, notes: carrierDemo.demoCarrierNotes(), total: 1, nextCursor: null }), { enabled: Boolean(id) });
 export const useCarrierActivity = (id: string) => useStaffQuery<Paged<'events', CarrierEvent>>(carrierKey(id, 'activity'), (api, signal) => api.get(carrierActivityPath(id), signal),
   () => ({ ok: true, events: carrierDemo.demoCarrierActivity(), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+
+// ---- Customers (admin plan phase 3 part 2): the web customer list and profile calls ----
+export const useStaffCustomers = (q: string, type: CustomerType | 'all') =>
+  usePaged<CustomerListPage, CustomerListPage['customers'][number]>(['customers', q, type], page => customerListPath(page, q, type), page => page.customers,
+    () => customerDemo.demoCustomerPage(q, type));
+export const useCustomerProfile = (id: string) => useStaffQuery<CustomerProfileResponse>(['customer', id, 'main'], (api, signal) => api.get(customerPath(id), signal),
+  () => customerDemo.demoCustomerProfile(id), { enabled: Boolean(id) });
+export const useCustomerActivity = (id: string) => useStaffQuery<{ ok: true; events: CustomerEvent[]; nextCursor: string | null }>(['customer', id, 'activity'],
+  (api, signal) => api.get(customerActivityPath(id), signal), () => ({ ok: true, events: customerDemo.demoCustomerActivity(), nextCursor: null }), { enabled: Boolean(id) });

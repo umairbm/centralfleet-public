@@ -44,6 +44,9 @@
     "Carrier status from the phone: a stale screen is refused (409 CARRIER_CHANGED, nothing written); suspend and reinstate apply",
     "Favourite toggled; a carrier note is saved under the staff member's name and listed (an empty one refused)",
     "Portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent); approving an unsigned agreement is refused",
+    "Customers with the staff token: list, search, profile and activity; customer and carrier tokens refused (statement too)",
+    "Credit hold put on and removed from the phone (a dispatcher without \"Manage customers\" is refused, 403); portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent)",
+    "New customer from the phone: created with its contact and address, no invite sent when not asked; missing fields refused (400)",
     "Without \"Manage orders\" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works"
   ]
 }

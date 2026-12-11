@@ -1391,6 +1391,31 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - PHASE 3 PART 2: CUSTOMERS (11 December 2026)
+Done (staff app, same endpoints and rules as the web /admin/customers):
+ - More > Customers now opens the phone list (staff-customers/index.tsx): search by name,
+   contact, email, phone or city, type filter, 25 a page.
+ - Profile (staff-customers/[id].tsx): credit standing, type, terms, portal access, account
+   figures (orders, revenue, average, quotes, outstanding, past due, last order and payment),
+   call/email, statement PDF (English or French), credit hold on/off (Manage customers),
+   contacts (call, email, portal invite, reset link), saved addresses, recent orders (open on
+   the board), invoices with past-due marking and PDF, notes (read), recent activity.
+ - New customer (staff-customers/new.tsx): business, type, optional address (all or nothing),
+   main contact, payment terms, send portal invite (on by default, as on the web), note.
+ - No backend changes. Rules in src/api/staff-customers.ts; synthetic demo in
+   features/staff/customer-demo.ts; 80 new French texts.
+Validation: tsc OK; lint OK; npm test 130/130 (new tests/staff-customers.test.ts, 3);
+test:staff:local 46/46 against the local server and synthetic DB only (3 new: list, search,
+profile and activity with the staff token, other tokens refused; credit hold on/off with the
+admin test account, dispatcher refused 403, invite/reset server refusals; new customer created
+without an invite, missing fields refused). MOB-CUSTOMER's credit status is restored and the
+created customer, contact and address are deleted after the run.
+Not done: browser walkthrough and device check; statement and invoice PDFs not opened locally
+(the statement is built from Zoho Books, which the local server has no access to); real
+invite/reset emails not sent.
+Not on the phone yet: editing customer details, terms, contacts and addresses; billing and
+extra contacts on create; API access; customer analytics; deleting.
+
 ADMIN PORTAL PLAN - PHASE 3 PART 1: CARRIER PROFILE (11 December 2026)
 Done (staff app, same endpoints and rules as the web /admin/carriers/[id]):
  - Tapping a carrier now opens its profile (staff-carriers/[id].tsx); its orders moved to
@@ -1414,8 +1439,7 @@ favourite and note under the staff name; invite/reset/approve server checks, not
 MOB-OTHER's status and favourite are restored and the test note deleted after the run.
 Not done: browser walkthrough and device check of the profile; real invite/reset emails not
 sent in the checks (only the server's refusals were exercised).
-Part 2 left: customers (list, profile, contacts, locations, invoices and statement, activity,
-short new-customer form).
+Part 2 (customers): see above.
 
 QUOTES ENTRY POINT FIX (11 December 2026)
 Reported: no quote option in the staff app. Causes: Quotes was only under More > Operations

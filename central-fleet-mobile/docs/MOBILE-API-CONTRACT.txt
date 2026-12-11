@@ -398,3 +398,17 @@ carriers.view to read, carriers.manage to change (same rules as the web carrier 
          web carrier page's note box only adds it on screen; it was never saved).
   POST   .../contacts/:contactId/send-portal-access, .../reset-password  (emails)
   POST   .../onboarding { action: "approve" }  countersign a submitted agreement
+
+ADMIN PORTAL PLAN - PHASE 3 PART 2 (customers, 11 December 2026)
+customers.view to read, customers.manage to change (same rules as the web; the Dispatcher role
+can view customers but not change them). No backend changes.
+  GET    /api/admin/customers?page=&limit=25&q=&type=  list (search, type filter)
+  GET    /api/admin/customers/:id  -> customer (contacts, locations, last 200 orders and invoices,
+         notes), account_summary
+  GET    .../activity?limit=10
+  PUT    /api/admin/customers/:id { credit_status: "good" | "on_hold" }  credit hold
+  POST   .../contacts/:contactId/send-portal-access, .../reset-password  (emails)
+  GET    .../statement?lang=en|fr  statement of account PDF (built from Zoho Books)
+  GET    /api/admin/invoices/:id/pdf  invoice PDF
+  POST   /api/admin/customers  new customer (web /admin/customers/new body; main contact,
+         optional address, terms, send_portal_access + sendInvite)

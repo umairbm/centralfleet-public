@@ -28,7 +28,7 @@ export function allStaffModules(): StaffModule[] {
     { key: 'price-finder', group: 'operations', icon: 'calculator-outline', title: t('Price finder'), subtitle: t('What a lane costs and what carriers charge'), any: ['routes.view'], web: '/admin/price-finder' },
     { key: 'messages', group: 'operations', icon: 'chatbubbles-outline', title: t('Text messages'), subtitle: t('Conversations with customers and carriers'), any: ['dashboard.view'], web: '/admin/messages' },
     { key: 'notifications', group: 'operations', icon: 'notifications-outline', title: t('Notifications'), subtitle: t('What needs your attention'), any: [], web: '/admin/notifications' },
-    { key: 'customers', group: 'accounts', icon: 'business-outline', title: t('Customers'), subtitle: t('Dealerships, contacts, invoices and statements'), any: ['customers.view'], web: '/admin/customers' },
+    { key: 'customers', group: 'accounts', icon: 'business-outline', title: t('Customers'), subtitle: t('Dealerships, contacts, invoices and statements'), any: ['customers.view'], web: '/admin/customers', app: '/(workspace)/staff-customers' },
     { key: 'finance', group: 'money', icon: 'cash-outline', title: t('Finance'), subtitle: t('Invoices, purchase orders, what is owed and paid'), any: ['finance.view'], web: '/admin/finance' },
     { key: 'expenses', group: 'money', icon: 'receipt-outline', title: t('Expenses'), subtitle: t('Your expense reports and receipts'), any: ['expenses.view'], web: '/admin/expenses' },
     { key: 'expense-approvals', group: 'money', icon: 'checkmark-done-outline', title: t('Expense approvals'), subtitle: t('Review and reimburse expense reports'), any: ['expenses.review'], web: '/admin/expenses/approvals' },
