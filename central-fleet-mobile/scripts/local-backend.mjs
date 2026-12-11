@@ -91,11 +91,13 @@ function pushSchema(state, heavy = false) {
 // The restored Azure copy keeps Azure's own migration history, which has a failed and many unrecorded
 // entries, so `prisma migrate deploy` stops there. These web migrations are idempotent (IF NOT EXISTS)
 // and are applied to the LOCAL copy directly. Add newer ones here when the web schema moves on.
-const REAL_COPY_MIGRATIONS = ['20261203120000_release_form_per_vehicle', '20261205120000_vehicle_type_hatchback_small_car'];
+// They run on every real-copy start, so a plain ADD COLUMN is made idempotent below (IF NOT EXISTS).
+const REAL_COPY_MIGRATIONS = ['20261203120000_release_form_per_vehicle', '20261205120000_vehicle_type_hatchback_small_car',
+  '20261208090000_inquiry_rate_quote_hatchback_small_car', '20261209120000_inquiry_exception', '20261209140000_carrier_vehicle_condition'];
 function applyRealCopyMigrations(state) {
   const url = assertLocal(state.databaseUrl, REAL_DB);
   for (const name of REAL_COPY_MIGRATIONS) {
-    const sql = readFileSync(resolve(backend, 'prisma/migrations', name, 'migration.sql'), 'utf8');
+    const sql = readFileSync(resolve(backend, 'prisma/migrations', name, 'migration.sql'), 'utf8').replace(/ADD COLUMN (?!IF NOT EXISTS)/gi, 'ADD COLUMN IF NOT EXISTS ');
     const result = spawnSync('docker', ['exec', '-i', dockerContainer(), 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-U', decodeURIComponent(url.username), '-d', url.pathname.slice(1)],
       { input: sql, encoding: 'utf8' });
     if (result.status !== 0) throw new Error(`Local copy: migration ${name} failed:\n${result.stderr.slice(0, 1500)}`);

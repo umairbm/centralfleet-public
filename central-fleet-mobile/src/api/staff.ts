@@ -3,6 +3,7 @@
 // The server enforces every permission; the app only uses them to hide what a person cannot open.
 
 import type { Tone } from '../design/theme';
+import type { OrderDocument, OrderInvoice, OrderPurchaseOrder } from './staff-order';
 
 import { labels, t } from '../i18n';
 export type StaffMe = {
@@ -23,6 +24,9 @@ export type StaffOrder = {
   /** Notes the carrier gets with the dispatch (web: pickup/delivery instructions). */
   pickup_instructions?: string | null; delivery_instructions?: string | null;
   dispatched_at?: string | null; route_id?: string | null;
+  /** Map position of each stop (order detail); kept when a lane edit leaves that stop unchanged. */
+  pickup_lat?: number | null; pickup_lng?: number | null; delivery_lat?: number | null; delivery_lng?: number | null;
+  live_tracking_enabled?: boolean;
 };
 export type BoardCounts = Record<'all' | 'needs_carrier' | 'pending_customer' | 'confirmed' | 'dispatched' | 'awaiting_pickup' | 'in_transit' | 'late' | 'exceptions' | 'delivered' | 'cancelled', number>;
 export type BoardPage = { ok: true; orders: StaffOrder[]; page: number; limit: number; total: number; counts: BoardCounts };
@@ -35,8 +39,12 @@ export type OrderException = {
   reported_by?: string | null; resolved_at?: string | null; resolution_action?: string | null; resolution_note?: string | null;
 };
 export type StaffOrderDetail = {
-  ok: true; order: StaffOrder; customer: (Party & { payment_terms: string | null }) | null; carrier: (Party & { dot_number: string | null }) | null;
+  ok: true; order: StaffOrder;
+  customer: (Party & { payment_terms: string | null; billing_email?: string | null; invoice_notification_emails?: string[] | null }) | null;
+  carrier: (Party & { dot_number: string | null }) | null;
   activity_events: ActivityEvent[]; notes: OrderNote[]; exceptions: OrderException[];
+  /** Order documents, invoices and the carrier purchase order, as the web order page gets them. */
+  attachments?: OrderDocument[]; invoices?: OrderInvoice[]; carrier_payments?: OrderPurchaseOrder[];
 };
 
 export type StaffCarrier = {
@@ -56,12 +64,29 @@ export const boardStages: { value: BoardStage; label: string }[] = [
 export const isBoardStage = (value: unknown): value is BoardStage => boardStages.some(item => item.value === value);
 export const BOARD_PAGE = 25;
 
+/** The web order list's extra filters (orderListFilterWhere): transport, cities and the created-date range. */
+export type BoardFilters = { transport: '' | 'open' | 'enclosed'; pickupCity: string; deliveryCity: string; from: string; to: string };
+export const NO_FILTERS: BoardFilters = { transport: '', pickupCity: '', deliveryCity: '', from: '', to: '' };
+export const activeFilterCount = (f: BoardFilters) => [f.transport, f.pickupCity.trim(), f.deliveryCity.trim(), f.from, f.to].filter(Boolean).length;
+export function filtersProblem(f: BoardFilters): string | null {
+  return f.from && f.to && f.to < f.from ? t('The "to" date is before the "from" date.') : null;
+}
+
 /** One bounded board page; no map lookups and no carrier list (both are web-only extras). */
-export function boardQuery(stage: BoardStage, page: number, options: { q?: string; carrierId?: string; limit?: number } = {}) {
+export function boardQuery(stage: BoardStage, page: number, options: { q?: string; carrierId?: string; limit?: number; filters?: BoardFilters } = {}) {
   const params = new URLSearchParams({ page: String(page), limit: String(options.limit ?? BOARD_PAGE), map_coords: '0', include_carriers: '0' });
   if (stage !== 'all') params.set('status', stage);
   if (options.q) params.set('q', options.q);
   if (options.carrierId) params.set('carrier_id', options.carrierId);
+  const f = options.filters;
+  if (f && !filtersProblem(f)) {
+    if (f.transport) params.set('transport_type', f.transport);
+    if (f.pickupCity.trim()) params.set('pickup_city', f.pickupCity.trim().slice(0, 100));
+    if (f.deliveryCity.trim()) params.set('delivery_city', f.deliveryCity.trim().slice(0, 100));
+    if (f.from) params.set('date_from', f.from);
+    // Created-date range; the server counts the whole "to" day.
+    if (f.to) params.set('date_to', f.to);
+  }
   return '/api/admin/orders?' + params.toString();
 }
 export function carrierQuery(page: number, q?: string) {

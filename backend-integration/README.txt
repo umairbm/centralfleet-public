@@ -1,11 +1,55 @@
 Central Fleet mobile backend integration
 
+Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
+
+Regenerated 11 December 2026 (67 files, git apply --check OK on b0d588d5), admin portal
+plan phase 2 part 2 (new quote, quote editing):
+- New GET /api/admin/inquiries/[id]/attachments/[attachmentId]/file: a quote file with the
+  staff cookie or phone sign-in (inquiries.view); only that quote's documents, and a note
+  file only from the quote's own upload folder.
+- POST /api/admin/inquiries/[id]/notes: without "author" the note is saved under the
+  signed-in staff member's name instead of the fixed "Admin" (the web sends no author, so
+  web notes now show the name too). No schema change.
+
+Earlier the same day (65 files), admin portal plan phase 2 part 1 (quotes):
+- PATCH /api/admin/inquiries/[id]: optional expected_status; the status change is a
+  conditional update (updateMany on id + status), so a quote someone else moved answers
+  409 QUOTE_CHANGED and nothing is written. The web does not send it. No schema change.
+
+Earlier the same day (64 files, git apply --check OK on b0d588d5), admin
+portal plan phase 1 (order screen):
+- PATCH /api/admin/orders/[id]: optional "expected" values (new src/lib/order-expected.ts,
+  unit test order-expected.test.ts) checked under a row lock (SELECT ... FOR UPDATE);
+  a difference answers 409 ORDER_CHANGED and writes nothing. The web does not send it.
+- accept-carrier-quote: status and carrier re-checked under a row lock inside the
+  transaction (fixes a race with a carrier decline, for the web too); optional
+  expected_carrier_id; the activity names the staff member (was the fixed "Admin").
+- send-invoice: the helper took the staff member from the web cookie only, so the phone
+  got 401; the route now passes the signed-in staff id (cookie unchanged for the web).
+- No schema change, no migration.
+
+Regenerated 10 December 2026 (59 files, git apply --check OK on b0d588d5), admin
+portal plan phase 0:
+- Rebased onto web main b0d588d5 (14 web commits: quote exceptions, hatchback/small
+  car manual rates, carrier runners/non-runners, call desk, connector). No file
+  overlaps the patch; nothing to port. The web's feat/shipment-room branch (118b1ff,
+  local only, not on origin) is NOT in the base.
+- New src/lib/admin-auth.ts helper requireAdminCookieOrMobile(): the web cookie as
+  before, or the mobile staff Bearer with the route's permission and audit. Used by
+  6 routes that took only the web cookie: order document file and delete, carrier
+  document file, invoice PDF, carrier payment (PO) PDF, customer statement.
+  The web's behaviour is unchanged. Permission checks moved into a shared
+  authorizeAdminRequest() used by requireAdminAuthOrResponse (same behaviour).
+- No schema change, no migration in the patch. The web's own 3 new migrations
+  (nullable columns) are part of the base.
+
 10 December 2026: web-parity-2026-12-10.patch (5 files, separate from mobile-backend.patch)
 - Made with git diff against e2d8c1f3 in central-fleet-backend-mobile; git apply --check OK
   on web HEAD e1f13035 (check only; nothing applied in the web folder).
-- mobile-backend.patch was NOT regenerated: it was built on 8d43f4d4 in another checkout
-  and holds 3 files this worktree does not have (src/lib/order-status-change.ts,
-  admin/exceptions routes). Merge this patch into it at the next regeneration there.
+- mobile-backend.patch was regenerated afterwards on b0d588d5 (see above), in the checkout
+  that has src/lib/order-status-change.ts and the admin/exceptions routes. This 5-file
+  patch is still separate. The optional fields below still need to be in mobile-backend.patch
+  if that regeneration did not already include them.
 - Overlap: invoices, quotes, customer/home and mobile loads are also in mobile-backend.patch
   (this diff includes their earlier mobile changes; the 8 December version passes take: limit
   directly). New in this patch, all optional parameters or extra fields, web unchanged:
@@ -20,7 +64,6 @@ Central Fleet mobile backend integration
 - tsc: these files show the same 15 type errors with or without this change (the worktree's
   generated Prisma client is out of step with the schema); no new errors.
 
-Base backend commit: 8d43f4d4 (web main HEAD, 8 December 2026; was e2d8c1f3)
 Source repository: https://github.com/ishwarkumar09/central_fleet_rewamp (local
 checkout E:\central-revamp\central_fleet_rewamp; earlier central-fleet/central_fleet)
 

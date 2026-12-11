@@ -71,10 +71,14 @@ try {
   pass('Carrier search and a carrier\'s orders');
 
   await page.goBack(); await page.locator('::-p-text(More)').click(); await text('Staff account'); await page.waitForNetworkIdle();
-  const tabs = await page.evaluate(() => document.body.innerText);
-  assert.ok(!tabs.includes('Loads') && !tabs.includes('Quotes'), 'no carrier or customer tabs for staff');
+  // Only the tab bar: the staff hub below lists web modules such as Quotes on purpose.
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent).join(' '));
+  assert.ok(tabs.includes('More') && !tabs.includes('Loads') && !tabs.includes('Quotes'), 'no carrier or customer tabs for staff: ' + tabs);
+  // Staff hub (admin plan phase 0): the admin sees every module group; modules not yet in the app are marked Web.
+  for (const label of ['Operations', 'Accounts', 'Finance and expenses', 'Insights', 'Exceptions', 'Customers', 'Expense approvals', 'Items marked Web'])
+    await text(label);
   await shot('more');
-  pass('More shows the staff account; carrier and customer tabs are hidden');
+  pass('More shows the staff account and the staff hub (all module groups for the admin); carrier and customer tabs are hidden');
   await page.browserContext().close();
 
   calls.length = 0;
@@ -83,6 +87,13 @@ try {
   await shot('dispatcher-home');
   assert.ok(!calls.some(path => path.startsWith('/api/admin/finance') || path.startsWith('/api/admin/users')), 'dispatcher never asks for finance or users');
   pass('Dispatcher sees the board home and never requests finance or staff data');
+  // Staff hub by permission: the dispatcher role has no finance, expenses or analytics on the web.
+  await page.locator('::-p-text(More)').click(); await text('Items marked Web'); await text('Customers');
+  const hub = await page.evaluate(() => document.body.innerText);
+  assert.ok(!hub.includes('Finance and expenses') && !hub.includes('Expense approvals') && !hub.includes('Analytics'), 'dispatcher hub hides finance, expenses and analytics');
+  await shot('dispatcher-more');
+  await page.locator('::-p-text(Today)').click(); await text('Needs a carrier');
+  pass('Dispatcher staff hub shows only the modules the dispatcher role may open');
 
   // Phase 5: changes from the phone screens (synthetic order created for this run, closed afterwards).
   const orderId = `MOB-STAFFB-${Date.now().toString(36).toUpperCase()}`; staffOrders.push(orderId);

@@ -10,13 +10,14 @@ import { useCarrier } from '../../../features/loads/queries';
 import { useFeatures } from '../../../features/carrier/queries';
 import { useCustomerMe } from '../../../features/customer/queries';
 import { useStaffMe } from '../../../features/staff/queries';
+import { StaffHub } from '../../../features/staff/hub';
 import { draftStorage } from '../../../storage/drafts';
 import { initials } from '../../../lib/format';
 import { LanguagePicker } from '../../../components/language-picker';
 
 import { t, tn } from '../../../i18n';
 type Item = { icon: IconName; title: string; subtitle: string; href: Href };
-/** "More": everything beyond the main tabs for carriers and customers, plus the account itself (staff: account and support). */
+/** "More": everything beyond the main tabs for carriers and customers, plus the account itself (staff: the web admin modules they may open, see features/staff/modules.ts). */
 export default function More() {
   const auth = useAuth(); const carrier = useCarrier(); const features = useFeatures(); const customer = useCustomerMe(); const staff = useStaffMe();
   const [busy, setBusy] = useState(false); const [error, setError] = useState<string | null>(null);
@@ -73,6 +74,7 @@ export default function More() {
 
     {isCarrier && <><SectionHeader title={t('Your work')} />{rows(work)}<SectionHeader title={t('Your company')} />{rows(company)}</>}
     {isCustomer && <><SectionHeader title={t('Your account')} />{rows(customerItems)}</>}
+    {staff.data && <StaffHub permissions={staff.data.permissions} onError={setError} />}
 
     <SectionHeader title={t('Language')} />
     <Card style={{ gap: 8 }}>

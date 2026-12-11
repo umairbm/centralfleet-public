@@ -1,6 +1,9 @@
 // Synthetic sample data for the staff (admin) demo. No real customer, carrier, person, address or VIN.
 // The board rules follow the web admin board (admin-order-board.ts). Nothing here is ever sent anywhere.
-import type { BoardCounts, BoardPage, BoardStage, CarrierPage, RouteMatch, StaffCarrier, StaffMe, StaffMessages, StaffOrder, StaffOrderDetail } from '../../api/staff';
+import type { BoardCounts, BoardFilters, BoardPage, BoardStage, CarrierPage, RouteMatch, StaffCarrier, StaffMe, StaffMessages, StaffOrder, StaffOrderDetail } from '../../api/staff';
+import type { BolState } from '../../api/staff-order';
+import type { LiveTracking } from '../../api/carrier';
+import { demoLiveTracking } from '../carrier/demo';
 import { localToday } from '../../lib/format';
 
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return localToday(date); };
@@ -9,7 +12,7 @@ const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOStr
 export const demoStaffMe: StaffMe = {
   ok: true,
   staff: { id: 1, name: 'Taylor Demo', email: 'taylor.demo@example.invalid', role: 'admin', role_label: 'Administrator' },
-  permissions: ['orders.view', 'orders.manage', 'carriers.view'],
+  permissions: ['orders.view', 'orders.manage', 'carriers.view', 'finance.view'],
 };
 
 export const demoStaffCarriers: StaffCarrier[] = [
@@ -71,9 +74,13 @@ export function demoBoardCounts(carrierId?: string): BoardCounts {
     delivered: count(o => o.status === 'delivered'), cancelled: count(o => o.status === 'cancelled'),
   };
 }
-export function demoBoard(stage: BoardStage, q = '', carrierId?: string, limit = 25): BoardPage {
+export function demoBoard(stage: BoardStage, q = '', carrierId?: string, limit = 25, filters?: BoardFilters): BoardPage {
   const text = q.trim().toLowerCase();
-  const matches = scoped(carrierId).filter(o => inStage(o, stage) && (!text || [o.id, o.vin, o.customer_name, o.carrier_name, o.pickup_city, o.delivery_city, o.make, o.model]
+  const city = (value: string | null, wanted = '') => !wanted.trim() || (value ?? '').toLowerCase().includes(wanted.trim().toLowerCase());
+  const created = (o: StaffOrder) => o.created_at.slice(0, 10);
+  const filtered = (o: StaffOrder) => !filters || ((!filters.transport || o.transport_type === filters.transport) && city(o.pickup_city, filters.pickupCity)
+    && city(o.delivery_city, filters.deliveryCity) && (!filters.from || created(o) >= filters.from) && (!filters.to || created(o) <= filters.to));
+  const matches = scoped(carrierId).filter(o => inStage(o, stage) && filtered(o) && (!text || [o.id, o.vin, o.customer_name, o.carrier_name, o.pickup_city, o.delivery_city, o.make, o.model]
     .some(value => value?.toLowerCase().includes(text))));
   return { ok: true, orders: matches.slice(0, limit), page: 1, limit, total: matches.length, counts: demoBoardCounts(carrierId) };
 }
@@ -93,6 +100,7 @@ export function demoStaffOrder(id: string): StaffOrderDetail {
     carrier: carrier ? { id: carrier.id, company_name: carrier.company_name, contact_name: carrier.contact_name, contact_email: carrier.contact_email, contact_phone: carrier.contact_phone, dot_number: carrier.dot_number } : null,
     activity_events: events,
     notes: [{ id: 1, content: 'Sample note: customer prefers morning pickups.', author: 'Taylor Demo', pinned: true, created_at: ago(48) }],
+    ...demoOrderPapers(found),
     exceptions: (found.open_exceptions ?? 0) > 0
       ? found.status === 'on_hold'
         ? [{ id: 'EXC-DEMO-1', type: 'vehicle_damaged', severity: 'critical', status: 'open', description: 'Sample: scratch on the rear bumper noticed at pickup.', reported_at: ago(6), reported_by: 'carrier' },
@@ -101,6 +109,33 @@ export function demoStaffOrder(id: string): StaffOrderDetail {
         : [{ id: 'EXC-DEMO-2', type: 'delivery_delayed', severity: 'medium', status: 'open', description: 'Sample: carrier reports a one-day delay.', reported_at: ago(6), reported_by: 'admin' }]
       : [],
   };
+}
+/** Sample documents, invoice and purchase order: picked-up orders have photos, delivered ones a sent invoice. */
+function demoOrderPapers(o: StaffOrder): Pick<StaffOrderDetail, 'attachments' | 'invoices' | 'carrier_payments'> {
+  const pickedUp = ['in_transit', 'delivered'].includes(o.status); const assigned = Boolean(o.carrier_id) && o.status !== 'cancelled';
+  return {
+    attachments: [
+      ...(assigned ? [{ id: 9001, document_type: 'bill_of_lading', name: `BOL-${o.id}.pdf`, url: '', mime_type: 'application/pdf', size_kb: 84, uploaded_at: ago(40) }] : []),
+      ...(pickedUp ? [{ id: 9002, document_type: 'inspection_report', name: 'pickup-front.jpg', url: '', mime_type: 'image/jpeg', size_kb: 1220, uploaded_at: ago(30) }] : []),
+      { id: 9003, document_type: 'vehicle_release', name: 'release-form.pdf', url: '', mime_type: 'application/pdf', size_kb: 210, uploaded_at: o.created_at },
+    ],
+    invoices: o.status === 'cancelled' ? [] : [{ id: `INV-${o.id}`, status: o.status === 'delivered' ? 'sent' : 'draft', amount: o.customer_price ?? 0,
+      total_due: Math.round((o.customer_price ?? 0) * 113) / 100, due_date: o.status === 'delivered' ? day(25) : null, issued_at: o.status === 'delivered' ? ago(20) : null }],
+    carrier_payments: assigned ? [{ id: 7000 + Number(o.id.slice(-2)), status: o.status === 'delivered' ? 'approved' : 'pending', amount: o.carrier_cost ?? 0, po_number: `PO-${o.id.slice(-4)}`, due_date: null }] : [],
+  };
+}
+export function demoBol(id: string): BolState {
+  const o = demoStaffOrders.find(item => item.id === id);
+  return { ok: true, bol_number: `BOL-${id}`, status: o?.status ?? 'dispatched', document: o?.carrier_id ? { id: 9001, name: `BOL-${id}.pdf`, made_at: ago(40) } : null,
+    signed: o?.status === 'delivered', signed_at: o?.status === 'delivered' ? ago(20) : null, received_by: o?.status === 'delivered' ? 'Demo receiving desk' : null,
+    pickup_address_incomplete: false, delivery_address_incomplete: false, carrier_bol_documents: [] };
+}
+/** The carrier demo's sample trip, on the staff order (moving only while the order is in transit). */
+export function demoStaffTracking(id: string): LiveTracking {
+  const o = demoStaffOrders.find(item => item.id === id); const trip = demoLiveTracking('DEMO-1042');
+  const moving = o?.status === 'in_transit';
+  return { ...trip, live_tracking_enabled: moving, active: moving, order: { ...trip.order, id, status: o?.status ?? 'dispatched', pickup_city: o?.pickup_city ?? trip.order.pickup_city, delivery_city: o?.delivery_city ?? trip.order.delivery_city },
+    tag: moving ? trip.tag : null, device: moving ? trip.device : null, trail: moving ? trip.trail : [] };
 }
 export function demoCarrierPage(q = '', activeOnly = false): CarrierPage {
   const text = q.trim().toLowerCase();
