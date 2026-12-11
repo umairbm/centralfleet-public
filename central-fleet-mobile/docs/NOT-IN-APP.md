@@ -86,7 +86,8 @@ logs, the audit log and SMS campaigns (Phase 8). These stay on the web:
 | Area | Left out | Status |
 |---|---|---|
 | Carrier profile (Phase 3) | Coverage, locations, route list, requests and analytics tabs; editing company details; route pricing; payments | Not scheduled (web link on the profile) |
-| Customer profile (Phase 3) | Customer analytics tab; notification settings per contact | Not scheduled |
+| Customer profile (Phase 3) | Customer analytics tab; notification settings per contact; customer documents; API access | Not scheduled |
+| New carrier (Phase 5) | Coverage areas and the insurance file on the form itself (added from the profile after); a choice to skip the signup email (the server always sends it, as on the web) | Not scheduled |
 | Text messages (Phase 4) | Starting a new conversation; lead stage, owner and do-not-text; sending photos | Not scheduled |
 | Notifications (Phase 4) | "Everyone's notifications" switch (`notifications.view_all`); French titles (the server sends English, as on the web) | Not scheduled |
 | Order (Phase 1) | Anything in the web order page not listed in Phase 1 of the plan | Not scheduled |

@@ -1391,6 +1391,39 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - PHASE 5: CREATE AND EDIT CARRIERS AND CUSTOMERS (12 December 2026)
+Done (same endpoints and rules as the web):
+ - Website fix: the carrier page's "Internal notes" box now saves through
+   POST /api/admin/carriers/[id]/notes (it only added the note on screen before). Pin and delete
+   had no server side, so they are no longer offered on that box.
+ - New carrier (staff-carriers/new.tsx; "New carrier" on the Carriers tab, needs
+   "Manage carriers"): company, DOT / MC, main contact, optional head office (Canada or US),
+   insurance expiry, status, note. The main contact gets the signup email, as on the web.
+ - New customer form completed: billing contact (optional), credit, night drop-off.
+ - Customer profile: edit details (name, type, main contact, invoice email, payment terms,
+   night drop-off, note; only changed fields are sent; a warning when terms change because they
+   also update the accounting contact and open invoices on live); contacts add / edit (role,
+   language, make main) / remove; addresses add / edit / make default / delete.
+ - Carrier profile: contacts add / edit / make main / remove; upload a document (insurance
+   certificate, cargo insurance, other) from the camera, photos or files, with expiry date.
+ - Backend: unknown customer contact or address now returns 404 instead of a server error;
+   adding a customer's login as a carrier contact (or a carrier's login as a customer contact)
+   is refused (409) instead of silently changing that login's type; a bad or missing email on
+   new carrier returns 400 with the reason (was a 500). Patch regenerated (80 files, applies on
+   b0d588d).
+ - Rules in src/api/staff-records.ts; editors in features/staff/record-editors.tsx;
+   85 new French texts.
+Validation: tsc OK; lint OK; npm test 138/138 (new tests/staff-records.test.ts, 5);
+test:staff:local 55/55 against the local server and synthetic DB only (6 new: new carrier,
+carrier contacts, carrier document upload, customer details, customer contacts, customer
+addresses, with refused roles and tokens). Emails went to the local mail catcher only. Payment
+terms were not changed in the local test (on live they sync to Zoho). All synthetic carriers,
+customers, contacts, documents and uploaded files are removed after the run.
+Not done: browser walkthrough and device check (camera upload untested on a device); the web
+carrier notes fix was checked by reading and typecheck only, not clicked through in a browser.
+Left on the web (listed in docs/NOT-IN-APP.md): coverage areas on the new-carrier form, customer
+documents and API access, a choice to skip the carrier signup email.
+
 ADMIN PORTAL PLAN - SCOPE DECISION (12 December 2026)
 The client reviewed the remaining phases:
  - Not in the app: finance and expenses (the old Phase 5), My numbers and reports, and the web-only

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,7 @@ export default function Carriers() {
     ListHeaderComponent={<View style={{ gap: 14 }}>
       <ScreenHeader eyebrow={t('Directory')} title={t('Carriers')} subtitle={carriers.total != null ? `${carriers.total} ${debounced ? 'match' + (carriers.total === 1 ? '' : 'es') : 'carriers'}` : undefined} />
       {!online && <Notice tone="warning" message={t('You are offline. The list may be out of date.')} />}
+      {can(me.data, 'carriers.manage') && <Button title={t('New carrier')} icon="add" secondary onPress={() => router.push('/(workspace)/staff-carriers/new')} />}
       <View style={[styles.input, { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 0, paddingRight: 4 }]}>
         <Ionicons name="search" size={20} color={colors.subtle} accessible={false} />
         <TextInput style={{ flex: 1, minHeight: 50, fontSize: 16, color: colors.ink }} accessibilityLabel={t('Search carriers by name, city, phone, DOT or MC')}

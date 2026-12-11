@@ -8,10 +8,11 @@ import { openFile } from '../../../features/loads/documents';
 import { useCustomerActivity, useCustomerProfile, useStaffMe, useStaffWrite } from '../../../features/staff/queries';
 import { WriteOutcome } from '../../../features/staff/order-actions';
 import { OpenOnWeb } from '../../../features/staff/hub';
+import { AddressEditor, ContactEditor, CustomerDetailsEditor } from '../../../features/staff/record-editors';
 import {
   CUSTOMERS_MANAGE, creditBody, creditLabel, creditTone, customerInvitePath, customerPath, customerResetPath, customerStatementPath, customerTypeLabel, hasEmail,
   invoicePdfPath, invoiceStatusLabel, invoiceStatusTone, isPastDue, sortedCustomerContacts, sortedLocations, termsLabel,
-  type CreditStatus, type CustomerContact, type CustomerInvoiceRow, type CustomerProfileResponse,
+  type CreditStatus, type CustomerContact, type CustomerInvoiceRow, type CustomerLocationRow, type CustomerProfileResponse,
 } from '../../../api/staff-customers';
 import { telHref, words } from '../../../api/staff';
 import { moneyCad } from '../../../api/customer';
@@ -19,11 +20,12 @@ import { formatDateTime, localToday, timeAgo } from '../../../lib/format';
 
 import { t, tn } from '../../../i18n';
 type Dialog = { kind: 'credit'; next: CreditStatus } | { kind: 'invite' | 'reset'; contact: CustomerContact };
+type Editing = { kind: 'details' } | { kind: 'contact'; contact: CustomerContact | null } | { kind: 'address'; location: CustomerLocationRow | null };
 
 /**
- * One customer for staff (web /admin/customers/[id]): account figures, credit hold, contacts (call, email, portal invite,
- * reset link), saved addresses, recent orders, invoices (PDF), statement of account (PDF), notes and recent activity.
- * Editing details, terms, contacts and addresses, API access and deleting stay on the web admin.
+ * One customer for staff (web /admin/customers/[id]): account figures, details and terms (edit), credit hold, contacts
+ * (call, email, portal invite, reset link, add, edit, remove), saved addresses (add, edit, delete), recent orders,
+ * invoices (PDF), statement of account (PDF), notes and recent activity. API access and deleting stay on the web admin.
  */
 export default function StaffCustomerProfile() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
@@ -40,7 +42,8 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CustomerP
   const { session, api } = useAuth();
   const manage = permissions.includes(CUSTOMERS_MANAGE);
   const [dialog, setDialog] = useState<Dialog | null>(null); const [error, setError] = useState<string | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null); const [editing, setEditing] = useState<Editing | null>(null);
+  const edit = (next: Editing) => { writes.forEach(w => w.reset()); setError(null); setEditing(next); };
   const today = localToday();
   const open = (url: string) => { setError(null); void Linking.openURL(url).catch(e => setError(errorMessage(e))); };
 
@@ -92,12 +95,14 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CustomerP
         <Button compact variant="ghost" title={t('Statement (French)')} icon="document-text-outline" busy={opening === 'st-fr'} disabled={opening != null}
           onPress={() => void openPdf('st-fr', customerStatementPath(c.id, 'fr'), `releve-${c.id}.pdf`, t('Statement of account'))} />
       </View>
+      {manage && editing?.kind !== 'details' && <Button compact secondary title={t('Edit details')} icon="create-outline" disabled={busy} onPress={() => edit({ kind: 'details' })} />}
       {manage && <Button compact variant={c.credit_status === 'on_hold' ? 'secondary' : 'danger'} disabled={busy}
         title={c.credit_status === 'on_hold' ? t('Remove credit hold') : t('Put on credit hold')} icon={c.credit_status === 'on_hold' ? 'lock-open-outline' : 'lock-closed-outline'}
         onPress={() => start({ kind: 'credit', next: c.credit_status === 'on_hold' ? 'good' : 'on_hold' })} />}
       {error && <Notice error message={error} />}
       {!dialog && <WriteOutcome write={last} onRefresh={onRefresh} />}
     </Card>
+    {editing?.kind === 'details' && <CustomerDetailsEditor customer={c} onClose={() => setEditing(null)} />}
 
     {sum && <Card style={{ gap: 6 }}>
       <Stat label={t('Orders')} value={`${sum.totalOrders}${sum.activeOrders ? ' · ' + t('{0} active', [sum.activeOrders]) : ''}`} />
@@ -126,9 +131,13 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CustomerP
           {contact.email && <Button compact variant="ghost" title={t('Email')} icon="mail-outline" onPress={() => open('mailto:' + contact.email)} />}
           {manage && hasEmail(contact) && <Button compact variant="ghost" title={t('Send portal invite')} icon="person-add-outline" disabled={busy} onPress={() => start({ kind: 'invite', contact })} />}
           {manage && hasEmail(contact) && contact.portal_access && <Button compact variant="ghost" title={t('Send reset link')} icon="key-outline" disabled={busy} onPress={() => start({ kind: 'reset', contact })} />}
+          {manage && <Button compact variant="ghost" title={t('Edit')} icon="create-outline" disabled={busy} onPress={() => edit({ kind: 'contact', contact })} />}
         </View>
       </View>)}
+      {manage && <Button compact secondary title={t('Add a contact')} icon="person-add-outline" disabled={busy} onPress={() => edit({ kind: 'contact', contact: null })} />}
     </Card>
+    {editing?.kind === 'contact' && <ContactEditor key={editing.contact?.id ?? 'new'} owner={{ kind: 'customer', id: c.id, portal: c.portal_access }} contact={editing.contact}
+      onClose={() => setEditing(null)} />}
 
     <SectionHeader title={t('Saved addresses')} />
     <Card style={{ gap: 10 }} testID="customer-locations">
@@ -140,8 +149,11 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CustomerP
         </View>
         <AppText tone="caption" selectable>{[loc.address, loc.city, loc.province, loc.postal_code].filter(Boolean).join(', ')}</AppText>
         {(loc.contact_name || loc.contact_phone) && <AppText tone="caption">{[loc.contact_name, loc.contact_phone].filter(Boolean).join(' · ')}</AppText>}
+        {manage && <Button compact variant="ghost" title={t('Edit')} icon="create-outline" disabled={busy} onPress={() => edit({ kind: 'address', location: loc })} />}
       </View>)}
+      {manage && <Button compact secondary title={t('Add an address')} icon="add" disabled={busy} onPress={() => edit({ kind: 'address', location: null })} />}
     </Card>
+    {editing?.kind === 'address' && <AddressEditor key={editing.location?.id ?? 'new'} customerId={c.id} location={editing.location} onClose={() => setEditing(null)} />}
 
     <SectionHeader title={t('Recent orders')} />
     <Card style={{ gap: 4 }} testID="customer-orders">
@@ -175,7 +187,7 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CustomerP
     <Activity customerId={c.id} />
 
     <Card style={{ gap: 6 }}>
-      <AppText tone="caption">{t('Editing details, payment terms, contacts and addresses, API access and deleting a customer are on the web admin.')}</AppText>
+      <AppText tone="caption">{t('API access, documents and deleting a customer are on the web admin.')}</AppText>
       <OpenOnWeb path={`/admin/customers/${encodeURIComponent(c.id)}`} onError={setError} />
     </Card>
 

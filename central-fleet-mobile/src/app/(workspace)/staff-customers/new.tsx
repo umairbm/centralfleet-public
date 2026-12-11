@@ -13,7 +13,7 @@ import {
 import { t } from '../../../i18n';
 type Created = { customer?: { id: string }; invite_email?: { attempted: number; sent: number; failed: number } };
 
-/** New customer (web /admin/customers/new, the main fields). A billing contact, more contacts and night drop-off are added on the web. */
+/** New customer (web /admin/customers/new). More contacts and addresses are added from the profile afterwards. */
 export default function NewStaffCustomer() {
   const me = useStaffMe(); const manage = (me.data?.permissions ?? []).includes(CUSTOMERS_MANAGE);
   const [form, setForm] = useState<NewCustomerForm>(blankCustomer); const [tried, setTried] = useState(false);
@@ -35,7 +35,7 @@ export default function NewStaffCustomer() {
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" testID="new-customer">
       <Stack.Screen options={{ title: t('New customer') }} />
-      <AppText tone="muted">{t('Fill it in with them on the phone. A billing contact, more contacts and night drop-off can be added on the web afterwards.')}</AppText>
+      <AppText tone="muted">{t('Fill it in with them on the phone. More contacts and addresses can be added from their profile afterwards.')}</AppText>
 
       <SectionHeader title={t('The business')} />
       <Card style={{ gap: 12 }}>
@@ -63,6 +63,21 @@ export default function NewStaffCustomer() {
       <Card style={{ gap: 12 }}>
         <AppText tone="label">{t('Payment terms')}</AppText>
         <FilterChips<PaymentTerms> options={PAYMENT_TERMS.map(value => ({ value, label: termsLabel(value) }))} value={form.terms} onChange={set('terms')} />
+        <AppText tone="label">{t('Credit')}</AppText>
+        <Segmented label={t('Credit')} value={form.credit} onChange={set('credit')} disabled={busy}
+          options={[{ value: 'good', label: t('Good standing') }, { value: 'on_hold', label: t('On hold') }]} />
+        <AppText tone="label">{t('Night drop-off OK?')}</AppText>
+        <Segmented label={t('Night drop-off OK?')} value={form.night} onChange={set('night')} disabled={busy}
+          options={[{ value: 'yes', label: t('Yes') }, { value: 'no', label: t('Daytime only') }, { value: 'unknown', label: t('Didn’t ask') }]} />
+        <AppText tone="label">{t('Invoices go to')}</AppText>
+        <Segmented label={t('Invoices go to')} value={form.billing ? 'other' : 'main'} onChange={v => set('billing')(v === 'other')} disabled={busy}
+          options={[{ value: 'main', label: t('The main contact') }, { value: 'other', label: t('Someone else') }]} />
+        {form.billing && <>
+          <TextField label={t('Billing contact name')} value={form.billName} onChangeText={set('billName')} error={problems.billName} editable={!busy} autoComplete="off" placeholder={t('Accounts payable')} />
+          <TextField label={t('Billing email')} value={form.billEmail} onChangeText={set('billEmail')} error={problems.billEmail} keyboardType="email-address" autoCapitalize="none"
+            autoCorrect={false} editable={!busy} autoComplete="off" />
+          <TextField label={t('Billing phone (optional)')} value={form.billPhone} onChangeText={set('billPhone')} error={problems.billPhone} keyboardType="phone-pad" editable={!busy} autoComplete="off" />
+        </>}
         <Segmented label={t('Email their portal login now?')} value={form.invite ? 'yes' : 'no'} onChange={v => set('invite')(v === 'yes')} disabled={busy}
           options={[{ value: 'yes', label: t('Send portal invite') }, { value: 'no', label: t('Not now') }]} />
         <TextField label={t('Internal note (optional)')} value={form.notes} onChangeText={set('notes')} error={problems.notes} multiline maxLength={2000} editable={!busy}

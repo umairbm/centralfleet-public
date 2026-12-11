@@ -10,6 +10,7 @@ import {
 } from '../../../features/staff/queries';
 import { WriteOutcome } from '../../../features/staff/order-actions';
 import { OpenOnWeb } from '../../../features/staff/hub';
+import { CarrierDocumentUpload, ContactEditor } from '../../../features/staff/record-editors';
 import { carrierDocumentPath } from '../../../features/staff/file-paths';
 import {
   CARRIERS_MANAGE, carrierDocumentLabel, carrierNotePostPath, carrierOnboardingPath, carrierProfilePath, carrierProfileStatusLabel, carrierProfileStatusTone,
@@ -30,7 +31,7 @@ const STATUS_TEXT: Record<CarrierStatusAction, { title: string; message: string;
 
 /**
  * One carrier for staff (web /admin/carriers/[id]): status, insurance, numbers, contacts (call, email, portal invite,
- * reset link), documents, grades and late cars, notes, recent activity, and the web menu's status changes. Editing the
+ * reset link, add, edit, remove), documents (open, upload), grades and late cars, notes, recent activity, and the web menu's status changes. Editing the
  * company details, coverage, locations, route pricing, payments and deleting stay on the web admin.
  */
 export default function StaffCarrierProfile() {
@@ -125,7 +126,7 @@ function Profile({ data, permissions, refreshing, onRefresh }: { data: CarrierPr
     </Card>
 
     <Contacts carrierId={carrier.id} manage={manage} busy={busy} onAsk={start} onError={setError} />
-    <Documents carrierId={carrier.id} />
+    <Documents carrierId={carrier.id} manage={manage} />
     <Grades carrierId={carrier.id} />
     <Notes carrierId={carrier.id} manage={manage} />
     <Activity carrierId={carrier.id} />
@@ -149,7 +150,7 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
 }
 
 function Contacts({ carrierId, manage, busy, onAsk, onError }: { carrierId: string; manage: boolean; busy: boolean; onAsk(dialog: Dialog): void; onError(message: string): void }) {
-  const contacts = useCarrierContacts(carrierId);
+  const contacts = useCarrierContacts(carrierId); const [editing, setEditing] = useState<{ contact: CarrierContact | null } | null>(null);
   const list = sortedContacts(contacts.data?.contacts ?? []);
   const open = (url: string) => void Linking.openURL(url).catch(e => onError(errorMessage(e)));
   return <>
@@ -170,16 +171,19 @@ function Contacts({ carrierId, manage, busy, onAsk, onError }: { carrierId: stri
           {contact.email && <Button compact variant="ghost" title={t('Email')} icon="mail-outline" onPress={() => open('mailto:' + contact.email)} />}
           {manage && hasEmail(contact) && <Button compact variant="ghost" title={t('Send portal invite')} icon="person-add-outline" disabled={busy} onPress={() => onAsk({ kind: 'invite', contact })} />}
           {manage && hasEmail(contact) && <Button compact variant="ghost" title={t('Send reset link')} icon="key-outline" disabled={busy} onPress={() => onAsk({ kind: 'reset', contact })} />}
+          {manage && <Button compact variant="ghost" title={t('Edit')} icon="create-outline" disabled={busy} onPress={() => setEditing({ contact })} />}
         </View>
       </View>)}
+      {manage && !contacts.isPending && <Button compact secondary title={t('Add a contact')} icon="person-add-outline" disabled={busy} onPress={() => setEditing({ contact: null })} />}
     </Card>
+    {editing && <ContactEditor key={editing.contact?.id ?? 'new'} owner={{ kind: 'carrier', id: carrierId }} contact={editing.contact} onClose={() => setEditing(null)} />}
   </>;
 }
 
-function Documents({ carrierId }: { carrierId: string }) {
+function Documents({ carrierId, manage }: { carrierId: string; manage: boolean }) {
   const { session, api } = useAuth();
   const docs = useCarrierDocuments(carrierId);
-  const [opening, setOpening] = useState<number | null>(null); const [problem, setProblem] = useState<string | null>(null);
+  const [opening, setOpening] = useState<number | null>(null); const [problem, setProblem] = useState<string | null>(null); const [uploading, setUploading] = useState(false);
   const list = liveDocuments(docs.data?.documents ?? []);
   async function openDoc(doc: CarrierDocument) {
     if (session?.demo || !api) { setProblem(t('Opening files is available with a real account.')); return; }
@@ -201,7 +205,9 @@ function Documents({ carrierId }: { carrierId: string }) {
         <AppText tone="caption">{[doc.filename, doc.expiry_date ? t('Expires {0}', [doc.expiry_date]) : null, formatDateTime(doc.uploaded_at)].filter(Boolean).join(' · ')}</AppText>
       </View>)}
       {problem && <Notice error message={problem} />}
+      {manage && !uploading && <Button compact secondary title={t('Upload a document')} icon="cloud-upload-outline" onPress={() => setUploading(true)} />}
     </Card>
+    {uploading && <CarrierDocumentUpload carrierId={carrierId} onClose={() => setUploading(false)} />}
   </>;
 }
 

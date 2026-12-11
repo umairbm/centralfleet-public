@@ -87,7 +87,7 @@ export const sortedLocations = (locations: CustomerLocationRow[]) => [...locatio
 export const creditBody = (next: CreditStatus) => ({ credit_status: next });
 
 // ---------------------------------------------------------------------------------------------
-// New customer (web /admin/customers/new, the main fields; billing and extra contacts stay on the web)
+// New customer (web /admin/customers/new; more contacts are added from the profile afterwards)
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PHONE_MIN_DIGITS = 10;
@@ -95,9 +95,12 @@ export const PROVINCES = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 
 export type NewCustomerForm = {
   company: string; type: CustomerType; name: string; email: string; phone: string;
   address: string; city: string; province: string; postal: string; terms: PaymentTerms; invite: boolean; notes: string;
+  /** Invoices go to a different person (web "Billing contact"). */
+  billing: boolean; billName: string; billEmail: string; billPhone: string; credit: CreditStatus; night: 'yes' | 'no' | 'unknown';
 };
 export const blankCustomer = (): NewCustomerForm => ({
   company: '', type: 'dealership', name: '', email: '', phone: '', address: '', city: '', province: '', postal: '', terms: 'net_30', invite: true, notes: '',
+  billing: false, billName: '', billEmail: '', billPhone: '', credit: 'good', night: 'unknown',
 });
 const digits = (value: string) => value.replace(/\D/g, '');
 const POSTAL = /^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/;
@@ -117,6 +120,11 @@ export function newCustomerProblems(form: NewCustomerForm): Partial<Record<keyof
     if (!PROVINCES.includes(form.province.trim().toUpperCase())) out.province = t('Pick the province.');
     if (!POSTAL.test(form.postal.trim())) out.postal = t('Enter a postal code like A1A 1A1.');
   }
+  if (form.billing) {
+    if (!form.billName.trim()) out.billName = t('Enter the billing contact, or remove it.');
+    if (!EMAIL_RE.test(form.billEmail.trim())) out.billEmail = t('Invoices go to this email.');
+    if (form.billPhone.trim() && digits(form.billPhone).length < PHONE_MIN_DIGITS) out.billPhone = t('Enter a phone number (at least {0} digits).', [PHONE_MIN_DIGITS]);
+  }
   if (form.notes.length > 2000) out.notes = t('Keep it under 2000 characters.');
   return out;
 }
@@ -129,8 +137,10 @@ export function newCustomerBody(form: NewCustomerForm) {
     company_name: form.company.trim(), customer_type: form.type,
     primary_address: form.address.trim(), primary_city: form.city.trim(), primary_province: form.province.trim().toUpperCase(), primary_postal_code: form.address.trim() ? postal : '',
     notes: form.notes.trim(), primary_contact: contact,
-    billing_contact_different: false, billing_contact: { name: '', role: 'billing', phone: '', email: '' }, additional_contacts: [],
-    payment_terms: form.terms, credit_status: 'good' as const, night_dropoff: null,
+    billing_contact_different: form.billing,
+    billing_contact: form.billing ? { name: form.billName.trim(), role: 'billing', phone: form.billPhone.trim(), email: form.billEmail.trim().toLowerCase() } : { name: '', role: 'billing', phone: '', email: '' },
+    additional_contacts: [],
+    payment_terms: form.terms, credit_status: form.credit, night_dropoff: form.night === 'unknown' ? null : form.night,
     send_portal_access: form.invite, portal_email: contact.email, welcome_message: '', sendInvite: form.invite,
   };
 }

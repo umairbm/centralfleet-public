@@ -1,3 +1,47 @@
+diff --git a/src/app/admin/carriers/[id]/page.tsx b/src/app/admin/carriers/[id]/page.tsx
+index 8c61a2a..9f2a943 100644
+--- a/src/app/admin/carriers/[id]/page.tsx
++++ b/src/app/admin/carriers/[id]/page.tsx
+@@ -1326,23 +1326,23 @@ export default function CarrierDetailPage() {
+                 <Card title="Internal notes">
+                   <NoteTimeline
+                     notes={carrierNotes}
++                    // Saved on the server under the signed-in staff member's name (was only added on screen and
++                    // lost on reload). Pin and delete had no server side either, so they are not offered here.
+                     onAdd={(content: string) => {
+-                      const newNote: Note = {
+-                        id: `NOTE-LOCAL-${Date.now()}`,
+-                        parent_type: 'carrier',
+-                        parent_id: carrierId,
+-                        content,
+-                        author: 'Admin',
+-                        created_at: new Date().toISOString(),
+-                        pinned: false,
+-                      };
+-                      setCarrierNotes((prev) => [newNote, ...prev]);
+-                    }}
+-                    onPin={(id: string, pinned: boolean) => {
+-                      setCarrierNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned } : n)));
+-                    }}
+-                    onDelete={(id: string) => {
+-                      setCarrierNotes((prev) => prev.filter((n) => n.id !== id));
++                      void (async () => {
++                        try {
++                          const res = await fetch(`/api/admin/carriers/${encodeURIComponent(carrierId)}/notes`, {
++                            method: 'POST',
++                            headers: { 'Content-Type': 'application/json' },
++                            body: JSON.stringify({ content }),
++                          });
++                          const data = await res.json().catch(() => ({}));
++                          if (!res.ok || !data?.ok || !data.note) throw new Error(data?.error ?? 'Could not save the note.');
++                          setCarrierNotes((prev) => [data.note as Note, ...prev]);
++                        } catch (error) {
++                          window.alert(error instanceof Error ? error.message : 'Could not save the note.');
++                        }
++                      })();
+                     }}
+                   />
+                   {notesLoading && carrierNotes.length === 0 ? <div className="cfc-muted">Loading notes…</div> : null}
 diff --git a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
 index 3a7f469..83abe0a 100644
 --- a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
@@ -44,6 +88,29 @@ index bcbd248..4fed8dc 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/carriers/[id]/contacts/route.ts b/src/app/api/admin/carriers/[id]/contacts/route.ts
+index d8b06ba..8b71773 100644
+--- a/src/app/api/admin/carriers/[id]/contacts/route.ts
++++ b/src/app/api/admin/carriers/[id]/contacts/route.ts
+@@ -92,6 +92,8 @@ export async function POST(request: Request, { params }: Params) {
+       if (!carrier) throw new Error("not-found");
+ 
+       const existing = await tx.contact.findFirst({ where: { email: normalizedEmail } });
++      // Same rule as creating a carrier: a customer's login is never turned into a carrier login.
++      if (existing?.type === "customer") throw new Error("customer-login");
+       const contact = existing
+         ? await tx.contact.update({
+             where: { id: existing.id },
+@@ -250,6 +252,9 @@ export async function POST(request: Request, { params }: Params) {
+     if (error instanceof Error && error.message === "not-found") {
+       return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
+     }
++    if (error instanceof Error && error.message === "customer-login") {
++      return NextResponse.json({ ok: false, code: "CUSTOMER_LOGIN", error: "This email belongs to a customer login. Use a separate carrier email." }, { status: 409 });
++    }
+     return NextResponse.json({ ok: false, error: "Failed to add contact." }, { status: 500 });
+   }
+ }
 diff --git a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
 index d298d4d..e133f86 100644
 --- a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
@@ -137,6 +204,140 @@ index f476e43..71952aa 100644
      if (before?.status !== carrier.status) {
        await auditDone({
          adminUserId: __adminAuth.session.adminUserId,
+diff --git a/src/app/api/admin/carriers/route.ts b/src/app/api/admin/carriers/route.ts
+index b7e8c38..795cbaf 100644
+--- a/src/app/api/admin/carriers/route.ts
++++ b/src/app/api/admin/carriers/route.ts
+@@ -290,7 +290,16 @@ export async function POST(request: Request) {
+     const body = (await request.json()) as Record<string, unknown>;
+     const companyName = String(body.company_name ?? "").trim();
+     const contactName = String(body.contact_name ?? "").trim() || companyName;
+-    const contactEmail = normalizeEmail(body.contact_email);
++    // A bad or missing email is the user's mistake (400 with the reason), not a server error.
++    let contactEmail: string;
++    try {
++      contactEmail = normalizeEmail(body.contact_email);
++    } catch (error) {
++      if (!String(body.company_name ?? "").trim()) {
++        return NextResponse.json({ ok: false, error: "Company name and contact email are required." }, { status: 400 });
++      }
++      return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Enter a valid email address." }, { status: 400 });
++    }
+     const phoneParsed = parsePhoneField(body.contact_phone, {
+       required: false,
+       fieldLabel: "Contact phone",
+diff --git a/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts b/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
+index 7af227c..821677b 100644
+--- a/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
++++ b/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
+@@ -8,6 +8,13 @@ import type { PortalNotificationChannelPrefs } from "@/types/portal";
+ 
+ type Params = { params: Promise<{ id: string; contactId: string }> };
+ 
++/** "not-found" from the transaction becomes 404 (another person removed it first) instead of a 500. */
++const notFound = (error: unknown) => {
++  if (error instanceof Error && error.message === "not-found") return null;
++  throw error;
++};
++const notFoundResponse = () => NextResponse.json({ ok: false, error: "Contact not found. It may have just been removed." }, { status: 404 });
++
+ export async function PUT(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+@@ -74,7 +81,8 @@ export async function PUT(request: Request, { params }: Params) {
+     }
+ 
+     return updated;
+-  });
++  }).catch(notFound);
++  if (!contact) return notFoundResponse();
+ 
+   // Making a contact primary must not change who gets which notification.
+   // Each contact's checkboxes stay exactly as the admin set them.
+@@ -129,7 +137,7 @@ export async function DELETE(_: Request, { params }: Params) {
+     return NextResponse.json({ ok: false, error: "Invalid contact id." }, { status: 400 });
+   }
+ 
+-  await prisma.$transaction(async (tx) => {
++  const removed = await prisma.$transaction(async (tx) => {
+     const membership = await tx.orgMembership.findUnique({
+       where: { contactId_organizationId: { contactId: parsedContactId, organizationId } },
+       select: { id: true, isPrimary: true },
+@@ -172,7 +180,8 @@ export async function DELETE(_: Request, { params }: Params) {
+         });
+       }
+     }
+-  });
++  }).then(() => true, notFound);
++  if (!removed) return notFoundResponse();
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/admin/customers/[id]/contacts/route.ts b/src/app/api/admin/customers/[id]/contacts/route.ts
+index ae12519..7adbc62 100644
+--- a/src/app/api/admin/customers/[id]/contacts/route.ts
++++ b/src/app/api/admin/customers/[id]/contacts/route.ts
+@@ -35,6 +35,8 @@ export async function POST(request: Request, { params }: Params) {
+       throw new Error("Organization not found.");
+     }
+     const existing = await tx.contact.findFirst({ where: { email: normalizedEmail } });
++    // A carrier's login is never turned into a customer login (it would lose its carrier portal).
++    if (existing?.type === "carrier") throw new Error("carrier-login");
+     const upserted = existing
+       ? await tx.contact.update({
+           where: { id: existing.id },
+@@ -97,7 +99,13 @@ export async function POST(request: Request, { params }: Params) {
+     });
+ 
+     return { contact: upserted, isNewContact: !existing, organization, makePrimary };
++  }).catch((error: unknown) => {
++    if (error instanceof Error && error.message === "carrier-login") return "carrier-login" as const;
++    throw error;
+   });
++  if (result === "carrier-login") {
++    return NextResponse.json({ ok: false, code: "CARRIER_LOGIN", error: "This email belongs to a carrier login. Use a separate email for the customer contact." }, { status: 409 });
++  }
+ 
+   // Only a brand-new contact starts with every notification on. An existing
+   // contact keeps the checkboxes it already has, even when it becomes primary.
+diff --git a/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts b/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
+index d0c4931..b60ec53 100644
+--- a/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
++++ b/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
+@@ -22,6 +22,13 @@ function mapLocation(location: any) {
+   };
+ }
+ 
++/** "not-found" from the transaction becomes 404 (another person removed it first) instead of a 500. */
++const notFound = (error: unknown) => {
++  if (error instanceof Error && error.message === "not-found") return null;
++  throw error;
++};
++const notFoundResponse = () => NextResponse.json({ ok: false, error: "Address not found. It may have just been removed." }, { status: 404 });
++
+ export async function PUT(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+@@ -67,7 +74,8 @@ export async function PUT(request: Request, { params }: Params) {
+         ...(body.is_default !== undefined ? { isDefault: Boolean(body.is_default) } : {}),
+       },
+     });
+-  });
++  }).catch(notFound);
++  if (!updated) return notFoundResponse();
+ 
+   return NextResponse.json({ ok: true, location: mapLocation(updated) });
+ }
+@@ -97,7 +105,8 @@ export async function DELETE(_: Request, { params }: Params) {
+ 
+     await tx.customerLocation.delete({ where: { id: locationId } });
+     return { blocked: false as const };
+-  });
++  }).catch(notFound);
++  if (!result) return notFoundResponse();
+ 
+   if (result.blocked) {
+     return NextResponse.json(
 diff --git a/src/app/api/admin/customers/[id]/statement/route.ts b/src/app/api/admin/customers/[id]/statement/route.ts
 index 3f32146..c5c908e 100644
 --- a/src/app/api/admin/customers/[id]/statement/route.ts

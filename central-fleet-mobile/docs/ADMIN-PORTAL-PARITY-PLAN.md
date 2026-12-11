@@ -284,6 +284,11 @@ below.
 
 ### Phase 5 – Create and edit carriers and customers (M–L)
 
+> **Done 12 December 2026** (see PROGRESS.txt). Differences from the outline below: the new-carrier
+> form always emails the signup link (as the web does; no opt-out on the server); coverage areas
+> stay on the web; customer edits send only the changed fields instead of a version check; customer
+> documents and API access stay on the web.
+
 - **Website fix first:** the web carrier page's "Internal notes" box only adds the note on screen
   and never saves it. Point it at the new `POST /api/admin/carriers/[id]/notes` (added in Phase 3)
   so web and phone notes are the same list.
