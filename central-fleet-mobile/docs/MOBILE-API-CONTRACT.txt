@@ -348,3 +348,39 @@ Same endpoints as the web order page; the phone sends the staff Bearer token.
   GET    /api/admin/orders?...&transport_type&pickup_city&delivery_city&date_from&date_to
          (created dates; the server counts the whole "to" day). No server sort: newest first.
 
+ADMIN PORTAL PLAN - PHASE 2 PART 1 (staff quotes, 11 December 2026)
+Same endpoints as the web quote pages; inquiries.view to read, inquiries.manage to change.
+  GET    /api/admin/inquiries?status=open|new|shopping|quoted|accepted|converted|declined|all
+         &search&page&limit=25  -> inquiries[], counts, global_counts (waiting on a price =
+         new + shopping), total. Newest first.
+  GET    /api/admin/inquiries/:id                       vehicles, rate_quotes, exception, totals
+  PATCH  /api/admin/inquiries/:id { status, expected_status }  NEW optional expected_status:
+         saved only while the quote still has it (conditional update), else 409
+         { code: "QUOTE_CHANGED", status }, nothing written. The web does not send it.
+  POST   /api/admin/inquiries/:id/build-route { status_on_success: "shopping" }
+  POST   /api/admin/inquiries/:id/rate-quotes { carrier_id, received_via: "manual",
+         carrier_rate_<type>, transit_estimate?, notes?, selected }  (one per carrier: replaces)
+  PATCH  /api/admin/inquiries/:id/rate-quotes/:rateId { selected: true }  (locked once accepted)
+  POST   /api/admin/inquiries/:id/exclude-carrier { carrier_id }
+  PATCH  /api/admin/inquiries/:id/vehicles/:vehicleId { quoted_price }
+  POST   /api/admin/inquiries/:id/send-quote { notify_customer }
+  POST   /api/admin/inquiries/:id/convert { notify_customer, notify_carrier }  (server claims
+         the quote first: a second convert creates nothing)
+  POST   /api/admin/inquiries/:id/exception { reason }, .../exception/resolve { resolution }
+
+ADMIN PORTAL PLAN - PHASE 2 PART 2 (new quote and quote editing, 11 December 2026)
+  POST   /api/admin/inquiries { customer_id, pickup_/delivery_ address, city, province,
+         preferred_date, admin_notes, vehicles[{ vehicle_type, year, make, model, vin (required),
+         condition, transport_type, release_not_required }] }  -> 201 { inquiry, quote_id,
+         customer_approval_required }. Priced and sent at once on a ready lane, else sourcing.
+  POST   /api/admin/inquiries/:id/attachments  multipart file, document_type vehicle_release +
+         vehicle_vin (car must be on the quote) or other. GET lists, DELETE .../:attachmentId.
+  GET    /api/admin/inquiries/:id/attachments/:attachmentId/file   NEW: the file with the staff
+         cookie or phone sign-in (inquiries.view); only files of that quote.
+  POST   /api/admin/inquiries/:id/vehicles; PATCH .../vehicles/:vehicleId (changed fields only)
+  PATCH  /api/admin/inquiries/:id { pickup_*, delivery_*, *_lat/_lng null }  lane edit
+  GET/POST /api/admin/inquiries/:id/notes { content }  CHANGED: without "author" the note is
+         saved under the signed-in staff member's name (was the fixed "Admin").
+  DELETE /api/admin/inquiries/:id   soft delete; 409 when converted.
+  GET    /api/admin/customers?q&limit=20 (customers.view), /api/admin/customers/:id/locations,
+         /api/admin/vin/decode?vin

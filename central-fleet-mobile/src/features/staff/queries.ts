@@ -4,6 +4,11 @@ import { assignableCarrierQuery, boardQuery, can, carrierQuery, routeMatchQuery,
   type ExceptionTypeOptions, type StaffMessages, type StaffOrder, type StaffOrderDetail } from '../../api/staff';
 import { EXCEPTION_TYPE_GROUPS } from '../../api/staff';
 import { bolPath, trackingPath, type BolState } from '../../api/staff-order';
+import {
+  customerLocationsPath, customerSearchPath, quoteAttachmentsPath, quoteNotesPath, quotePath, quotesQuery,
+  type CustomerLocation, type QuoteAttachment, type QuoteDetailResponse, type QuoteNote, type QuotePage, type QuoteStage, type StaffCustomerPick,
+} from '../../api/staff-quotes';
+import * as quoteDemo from './quote-demo';
 import type { LiveTracking } from '../../api/carrier';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -117,3 +122,21 @@ export function useStaffOrderTracking(id: string) {
   return useStaffQuery<LiveTracking>(['tracking', id], (api, signal) => api.get(trackingPath(id), signal), () => demo.demoStaffTracking(id),
     { enabled: focused && Boolean(id), staleTime: 30_000, refetchInterval: focused ? STAFF_TRACKING_REFRESH_MS : false });
 }
+
+/** Staff quotes list (web /admin/quotes): one stage, search, 25 a page; counts come with every page. */
+export const useQuotes = (stage: QuoteStage, search: string) =>
+  usePaged<QuotePage, QuotePage['inquiries'][number]>(['quotes', stage, search], page => quotesQuery(stage, page, search), page => page.inquiries, () => quoteDemo.demoQuotePage(stage, search));
+/** One quote with its vehicles and carrier rates (web quote page). */
+export const useQuote = (id: string) => useStaffQuery<QuoteDetailResponse>(['quote', id], (api, signal) => api.get(quotePath(id), signal), () => quoteDemo.demoQuote(id), { enabled: Boolean(id) });
+/** A quote's notes, newest first (the file entries are filtered out by the screen). */
+export const useQuoteNotes = (id: string) => useStaffQuery<{ ok: true; notes: QuoteNote[] }>(['quote', id, 'notes'], (api, signal) => api.get(quoteNotesPath(id), signal),
+  () => ({ ok: true, notes: quoteDemo.demoNotes(id) }), { enabled: Boolean(id) });
+/** A quote's files: release forms per car and other attachments. */
+export const useQuoteAttachments = (id: string) => useStaffQuery<{ ok: true; attachments: QuoteAttachment[] }>(['quote', id, 'files'], (api, signal) => api.get(quoteAttachmentsPath(id), signal),
+  () => ({ ok: true, attachments: quoteDemo.demoAttachments(id) }), { enabled: Boolean(id) });
+/** Customers for a new quote (web: the customer search on "New quote"). Needs customers.view. */
+export const useCustomerPick = (q: string, enabled: boolean) => useStaffQuery<{ ok: true; customers: StaffCustomerPick[]; total: number }>(['customer-pick', q],
+  (api, signal) => api.get(customerSearchPath(q), signal), () => quoteDemo.demoCustomerPick(q), { enabled, staleTime: 60_000 });
+/** A customer's saved addresses (web: "Use a saved address"). */
+export const useCustomerLocations = (customerId: string) => useStaffQuery<{ ok: true; locations: CustomerLocation[] }>(['customer-locations', customerId],
+  (api, signal) => api.get(customerLocationsPath(customerId), signal), () => ({ ok: true, locations: quoteDemo.demoLocations(customerId) }), { enabled: Boolean(customerId), staleTime: 60_000 });

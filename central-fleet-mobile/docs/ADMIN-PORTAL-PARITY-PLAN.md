@@ -81,7 +81,7 @@ Each item is marked with a recommendation for the phone:
 | Convert to order / build route | `convert`, `build-route` | Phone |
 | Quote exceptions: report, resolve & reopen (new on web) | `inquiries/[id]/exception(/resolve)` | Phone (reuse order exception screens) |
 | New quote (single / multi-vehicle, upload file) | `inquiries` POST | Phone (single and multi-vehicle; file upload later) |
-| Price finder (lookup, known price, advice) | `price-finder/*` | Phone |
+| Price finder (lookup, known price, advice) | `price-finder/*` | Web only (removed from the phone plan, 11 December 2026) |
 
 ### 2.3 Carriers (`/admin/carriers`, `/admin/carriers/[id]`, new)
 
@@ -211,7 +211,13 @@ Backend: stale-screen guard (`expected_*`) on `PATCH orders/[id]` for prices/add
 status/assign. Tests: unit rules + `test:staff:local` cases per action (allowed, 403 by role,
 409 stale, validation 400) + browser walkthrough.
 
-### Phase 2 – Quotes and pricing (L)
+### Phase 2 – Quotes and pricing (L) – done 11 December 2026 (see `PROGRESS.txt`)
+
+Part 1 as built: quotes list and detail, step buttons, manual carrier rate, choose/exclude carrier,
+send quote with customer prices, confirm acceptance, convert, cancel/reopen, quote exceptions.
+Part 2 as built: new quote (single / multi-vehicle, release per car), editing vehicles and the
+lane, notes and files on the quote, delete quote. The price finder is out of this phase and stays on the
+web (user decision, 11 December 2026). "Request rates" from many carriers stays web (route sourcing).
 
 - Quote list (stages, "waiting on a price" badge, search) and detail (vehicles, lane, notes,
   attachments).
@@ -219,7 +225,6 @@ status/assign. Tests: unit rules + `test:staff:local` cases per action (allowed,
 - Send quote; convert to order; build route.
 - Quote exceptions (report, resolve & reopen) reusing the order exception screens.
 - New quote (single / multi-vehicle).
-- Price finder.
 
 Permissions: `inquiries.view` / `inquiries.manage`.
 

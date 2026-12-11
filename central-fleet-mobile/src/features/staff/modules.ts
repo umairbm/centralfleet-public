@@ -23,7 +23,7 @@ export type StaffModule = {
 /** In the order shown. Titles and subtitles are translated when the list is built. */
 export function allStaffModules(): StaffModule[] {
   return [
-    { key: 'quotes', group: 'operations', icon: 'pricetag-outline', title: t('Quotes'), subtitle: t('Price requests, carrier rates, send and convert'), any: ['inquiries.view'], web: '/admin/quotes' },
+    { key: 'quotes', group: 'operations', icon: 'pricetag-outline', title: t('Quotes'), subtitle: t('Price requests, carrier rates, send and convert'), any: ['inquiries.view'], web: '/admin/quotes', app: '/(workspace)/staff-quotes' },
     { key: 'exceptions', group: 'operations', icon: 'warning-outline', title: t('Exceptions'), subtitle: t('Every open problem on orders, carriers and routes'), any: ['orders.view'], web: '/admin/exceptions' },
     { key: 'price-finder', group: 'operations', icon: 'calculator-outline', title: t('Price finder'), subtitle: t('What a lane costs and what carriers charge'), any: ['routes.view'], web: '/admin/price-finder' },
     { key: 'messages', group: 'operations', icon: 'chatbubbles-outline', title: t('Text messages'), subtitle: t('Conversations with customers and carriers'), any: ['dashboard.view'], web: '/admin/messages' },
