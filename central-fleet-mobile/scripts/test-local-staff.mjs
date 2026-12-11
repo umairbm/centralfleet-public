@@ -353,6 +353,73 @@ try {
   assert.notEqual(again.status, 200); assert.equal(await db.order.count({ where: { id: { in: createdOrders } } }), 1);
   pass('Confirm acceptance, then convert: one order with the customer price and the chosen carrier; a second convert creates nothing');
 
+  // ---- Admin portal phase 2 part 2: new quote, release form, vehicles, lane, notes, files, delete ----
+  const newVin = 'MXT' + String(runId).replace(/\D/g, '').padStart(14, '7').slice(-14);
+  const vin2 = 'MXU' + newVin.slice(3);
+  const madeQuote = await request('/api/admin/inquiries', { method: 'POST', token: tok, body: {
+    customer_id: 'MOB-CUSTOMER', pickup_address: '1 Example St', pickup_city: 'Kingston', pickup_province: 'ON',
+    delivery_address: '2 Sample Rd', delivery_city: 'Sudbury', delivery_province: 'ON', preferred_date: null, admin_notes: 'Synthetic staff note',
+    vehicles: [{ vehicle_type: 'sedan', year: '2024', make: 'Honda', model: 'Civic', vin: newVin, condition: 'running', transport_type: 'open', release_not_required: false }] } });
+  assert.equal(madeQuote.status, 201, JSON.stringify(madeQuote.data));
+  const newId = madeQuote.data.inquiry.id; staffQuotes.push(newId);
+  const nat = `/api/admin/inquiries/${encodeURIComponent(newId)}`;
+  assert.ok(['new', 'quoted'].includes((await db.inquiry.findUnique({ where: { id: newId } })).status));
+  assert.equal((await request('/api/admin/inquiries', { method: 'POST', token: tok, body: { customer_id: 'MOB-CUSTOMER', pickup_address: '1 Example St', pickup_city: 'Kingston', pickup_province: 'ON',
+    delivery_address: '2 Sample Rd', delivery_city: 'Sudbury', delivery_province: 'ON', vehicles: [{ vehicle_type: 'sedan', year: '2024', make: 'Honda', model: 'Civic', vin: 'BAD', condition: 'running', transport_type: 'open' }] } })).status, 400);
+  pass('New quote from the phone (staff token): created for the customer with its car and staff note; a bad VIN is refused (400)');
+
+  const pdf = Buffer.from('%PDF-1.4\n% synthetic release form\n%%EOF\n');
+  const uploadTo = async (vin) => {
+    const form = new FormData(); form.append('document_type', vin ? 'vehicle_release' : 'other'); if (vin) form.append('vehicle_vin', vin);
+    form.append('file', new Blob([pdf], { type: 'application/pdf' }), vin ? 'release.pdf' : 'other.pdf');
+    const response = await fetch(base + nat + '/attachments', { method: 'POST', body: form, headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(120000) });
+    return { status: response.status, data: await response.json().catch(() => null) };
+  };
+  assert.equal((await uploadTo(newVin)).status, 201);
+  assert.equal((await uploadTo('MOBX0000000000000')).status, 400);
+  assert.equal((await uploadTo(null)).status, 201);
+  await new Promise(done => setTimeout(done, 2000)); // a new file under public/ makes the dev server rebuild once
+  const files = (await request(nat + '/attachments', { token: tok })).data.attachments;
+  const release = files.find(f => f.document_type === 'vehicle_release' && f.vehicle_vin === newVin); const other = files.find(f => f.source === 'note');
+  assert.ok(release && other, JSON.stringify(files));
+  for (const file of [release, other]) {
+    const got = await fetch(base + nat + '/attachments/' + encodeURIComponent(file.id) + '/file', { headers: { Authorization: 'Bearer ' + tok }, signal: AbortSignal.timeout(120000) });
+    assert.equal(got.status, 200, file.id); assert.deepEqual(Buffer.from(await got.arrayBuffer()), pdf);
+    assert.equal((await request(nat + '/attachments/' + encodeURIComponent(file.id) + '/file', { token: customer.data.access_token })).status, 401);
+  }
+  assert.equal((await request(`/api/admin/inquiries/${encodeURIComponent(quoteId)}/attachments/${encodeURIComponent(release.id)}/file`, { token: tok })).status, 404);
+  assert.equal((await request(nat + '/attachments/' + encodeURIComponent(other.id), { method: 'DELETE', token: tok })).status, 200);
+  assert.equal((await request(nat + '/attachments/' + encodeURIComponent(other.id) + '/file', { token: tok })).status, 404);
+  pass('Quote files: release form for the car (a VIN not on the quote refused) and another file; both open with the staff token (same bytes), not with a customer token or through another quote; delete removes it');
+
+  const added = await request(nat + '/vehicles', { method: 'POST', token: tok, body: { vehicle_type: 'suv', year: '2023', make: 'Toyota', model: 'RAV4', vin: vin2, condition: 'running', transport_type: 'open' } });
+  assert.equal(added.status, 201, JSON.stringify(added.data));
+  assert.equal((await request(nat + '/vehicles', { method: 'POST', token: tok, body: { vehicle_type: 'suv', year: '2023', make: 'Toyota', model: 'RAV4', vin: vin2, condition: 'running', transport_type: 'open' } })).status, 409);
+  const addedId = added.data.inquiry.vehicles.find(v => v.vin === vin2).id;
+  assert.equal((await request(nat + '/vehicles/' + addedId, { method: 'PATCH', token: tok, body: { transport_type: 'enclosed', condition: 'non_running' } })).status, 200);
+  const editedCar = await db.inquiryVehicle.findUnique({ where: { id: addedId } });
+  assert.equal(editedCar.transportType, 'enclosed'); assert.equal(editedCar.condition, 'non_running');
+  pass('Vehicles from the phone: a car added, the same VIN again refused (409), and only the changed fields edited');
+
+  const lane = await request(nat, { method: 'PATCH', token: tok, body: { pickup_address: '5 Example St', pickup_city: 'Belleville', pickup_province: 'ON', pickup_lat: null, pickup_lng: null,
+    delivery_address: '2 Sample Rd', delivery_city: 'Sudbury', delivery_province: 'ON', delivery_lat: null, delivery_lng: null } });
+  assert.equal(lane.status, 200, JSON.stringify(lane.data));
+  const moved = await db.inquiry.findUnique({ where: { id: newId } });
+  assert.equal(moved.pickupCity, 'Belleville'); assert.equal(moved.pickupAddress, '5 Example St');
+  assert.equal((await request(nat, { method: 'PATCH', token: tok, body: { pickup_address: '', delivery_address: '2 Sample Rd' } })).status, 400);
+  pass('Pickup and delivery edited from the phone; an empty address is refused (400)');
+
+  const noted = await request(nat + '/notes', { method: 'POST', token: tok, body: { content: 'Synthetic note from the phone' } });
+  assert.equal(noted.status, 201); assert.equal(noted.data.note.author, dispUser.name);
+  assert.equal((await request(nat + '/notes', { method: 'POST', token: tok, body: { content: '  ' } })).status, 400);
+  pass('Quote note from the phone is saved under the staff member\'s name (was "Admin"); an empty note is refused');
+
+  assert.equal((await request(nat, { method: 'DELETE', token: tok })).status, 200);
+  assert.ok((await db.inquiry.findUnique({ where: { id: newId } })).deletedAt);
+  assert.equal((await request(nat, { token: tok })).status, 404);
+  assert.equal((await request(qat, { method: 'DELETE', token: tok })).status, 409);
+  pass('Delete quote from the phone: removed from the list (soft delete, 404 after); a converted quote cannot be deleted (409)');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
   assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
@@ -376,6 +443,8 @@ try {
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   // Test quotes are soft-deleted (as the web's Delete quote does) so they leave the quotes list.
   if (staffQuotes.length) await db.inquiry.updateMany({ where: { id: { in: staffQuotes } }, data: { deletedAt: new Date() } }).catch(() => {});
+  // Files the quote checks uploaded (backend worktree public/uploads, git-ignored).
+  for (const id of staffQuotes) if (/^[A-Za-z0-9_-]+$/.test(id)) rmSync(resolve(mobile, '../central-fleet-backend-mobile/public/uploads/inquiries', id), { recursive: true, force: true });
   if (staffOrders.length) await db.exception.updateMany({ where: { orderId: { in: staffOrders }, status: 'open' }, data: { status: 'resolved', resolvedAt: new Date() } }).catch(() => {});
   for (const token of sessions) if (token) await request('/api/mobile/auth/logout', { method: 'POST', body: { refresh_token: token } }).catch(() => {});
   await db.$disconnect();

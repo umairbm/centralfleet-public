@@ -34,6 +34,12 @@
     "Quote exception: empty refused; reported (on hold, moving it is refused); resolved and open again",
     "Pricing from the phone: manual carrier rate chosen (carrier cost 410), customer price saved, quote sent without an email (Quoted)",
     "Confirm acceptance, then convert: one order with the customer price and the chosen carrier; a second convert creates nothing",
+    "New quote from the phone (staff token): created for the customer with its car and staff note; a bad VIN is refused (400)",
+    "Quote files: release form for the car (a VIN not on the quote refused) and another file; both open with the staff token (same bytes), not with a customer token or through another quote; delete removes it",
+    "Vehicles from the phone: a car added, the same VIN again refused (409), and only the changed fields edited",
+    "Pickup and delivery edited from the phone; an empty address is refused (400)",
+    "Quote note from the phone is saved under the staff member's name (was \"Admin\"); an empty note is refused",
+    "Delete quote from the phone: removed from the list (soft delete, 404 after); a converted quote cannot be deleted (409)",
     "Without \"Manage orders\" (accounting role) every change, including reporting a problem, is refused (403) and nothing is written; reading still works"
   ]
 }

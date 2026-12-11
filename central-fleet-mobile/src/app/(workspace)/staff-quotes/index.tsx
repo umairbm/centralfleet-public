@@ -7,15 +7,15 @@ import { colors } from '../../../design/theme';
 import { FilterChips } from '../../../features/customer/components';
 import { RouteLine } from '../../../features/loads/components';
 import { useIsOnline } from '../../../features/loads/queries';
-import { useQuotes } from '../../../features/staff/queries';
-import { QUOTE_STAGES, quoteStatusLabel, quoteStatusTone, stageCount, waitingOnPrice, type QuoteListItem, type QuoteStage } from '../../../api/staff-quotes';
+import { useQuotes, useStaffMe } from '../../../features/staff/queries';
+import { QUOTE_STAGES, QUOTES_MANAGE, quoteStatusLabel, quoteStatusTone, stageCount, waitingOnPrice, type QuoteListItem, type QuoteStage } from '../../../api/staff-quotes';
 import { moneyCad } from '../../../api/customer';
 import { place, relativeDay, timeAgo } from '../../../lib/format';
 
 import { t, tn } from '../../../i18n';
 /** Staff quotes (web /admin/quotes): stages with counts, "waiting on a price", search, 25 a page, newest first. */
 export default function StaffQuotes() {
-  const online = useIsOnline();
+  const online = useIsOnline(); const me = useStaffMe(); const manage = (me.data?.permissions ?? []).includes(QUOTES_MANAGE);
   const [stage, setStage] = useState<QuoteStage>('open');
   const [search, setSearch] = useState(''); const [debounced, setDebounced] = useState('');
   useEffect(() => { const timer = setTimeout(() => setDebounced(search.trim()), 350); return () => clearTimeout(timer); }, [search]);
@@ -28,6 +28,7 @@ export default function StaffQuotes() {
     refreshing={quotes.isRefetching} onRefresh={() => void quotes.refetch()} renderItem={({ item }) => <QuoteCard quote={item} />} keyboardShouldPersistTaps="handled"
     ListHeaderComponent={<View style={{ gap: 14 }}>
       <Stack.Screen options={{ title: t('Quotes') }} />
+      {manage && <Button title={t('New quote')} icon="add" onPress={() => router.push('/(workspace)/staff-quotes/new')} />}
       {!online && <Notice tone="warning" message={t('You are offline. The list may be out of date.')} />}
       {waiting > 0 && <Pressable accessibilityRole="button" onPress={() => setStage('shopping')}>
         <Notice tone="warning" title={tn(waiting, '{0} quote waiting on a price', '{0} quotes waiting on a price')} message={t('New and shopping quotes. Tap to see the ones being shopped.')} />

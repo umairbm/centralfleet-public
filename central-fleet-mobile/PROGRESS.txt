@@ -1367,9 +1367,29 @@ test:staff:local 33/33 against the local server and synthetic DB only (5 new: li
 detail, stale status 409, exception hold/resolve, manual rate + price + send without
 email, accept + convert once with the chosen carrier and price).
 Not done: browser walkthrough and device check of the quote screens.
-Part 2 left: new quote (single / multi-vehicle), price finder, editing vehicles and the
-lane, quote notes and attachments, delete quote. "Request rates" from many carriers stays
-on the web (route sourcing).
+Part 2: see the next section. "Request rates" from many carriers stays on the web.
+
+ADMIN PORTAL PLAN - PHASE 2 PART 2: NEW QUOTE AND QUOTE EDITING (11 December 2026)
+Price finder removed from the phone plan (user decision); it stays on the web.
+Done (staff app, same endpoints and rules as the web):
+ - New quote (staff-quotes/new.tsx, "New quote" on the quotes list): customer search
+   (needs customers.view), saved addresses, pickup and delivery, ready date, up to 10 cars
+   with VIN look-up, type, condition, open/enclosed, release form per car (file or "No
+   release needed", as the web requires), staff note. Release files upload after the quote
+   exists; a failed upload is reported, never retried as a new quote.
+ - Quote page: edit addresses ([id]/lane.tsx), add or edit a car ([id]/vehicle.tsx, only
+   changed fields sent), notes (list, add), files (open with the staff sign-in, add a release
+   form for a car or another file, delete), Delete quote (not when converted).
+ - Backend: new GET /api/admin/inquiries/[id]/attachments/[attachmentId]/file (cookie or phone
+   sign-in, only that quote's files); quote notes without an author are saved under the staff
+   member's name (was "Admin", also for the web). Patch regenerated (67 files, applies on b0d588d).
+ - 77 new French texts.
+Validation: tsc OK; lint OK; npm test 124/124 (staff-quotes tests now 8); test:staff:local
+39/39 against the local server and synthetic DB only (6 new: new quote and bad VIN, quote
+files open/upload/delete and refused for customer tokens or another quote, add/edit car and
+duplicate VIN, lane edit, note under the staff name, delete and converted refused).
+Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
+notes, files).
 
 WEB COMPARISON AUDIT: CARRIER AND CUSTOMER - 10 DECEMBER 2026
 Client feedback: carrier and customer are not complete compared with the web.

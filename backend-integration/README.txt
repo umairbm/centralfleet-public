@@ -2,8 +2,16 @@ Central Fleet mobile backend integration
 
 Base backend commit: b0d588d5 (web main HEAD, 10 December 2026; was 8d43f4d4, before that e2d8c1f3)
 
-Regenerated 11 December 2026 (65 files, git apply --check OK on b0d588d5), admin portal
-plan phase 2 part 1 (quotes):
+Regenerated 11 December 2026 (67 files, git apply --check OK on b0d588d5), admin portal
+plan phase 2 part 2 (new quote, quote editing):
+- New GET /api/admin/inquiries/[id]/attachments/[attachmentId]/file: a quote file with the
+  staff cookie or phone sign-in (inquiries.view); only that quote's documents, and a note
+  file only from the quote's own upload folder.
+- POST /api/admin/inquiries/[id]/notes: without "author" the note is saved under the
+  signed-in staff member's name instead of the fixed "Admin" (the web sends no author, so
+  web notes now show the name too). No schema change.
+
+Earlier the same day (65 files), admin portal plan phase 2 part 1 (quotes):
 - PATCH /api/admin/inquiries/[id]: optional expected_status; the status change is a
   conditional update (updateMany on id + status), so a quote someone else moved answers
   409 QUOTE_CHANGED and nothing is written. The web does not send it. No schema change.

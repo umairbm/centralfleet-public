@@ -210,3 +210,155 @@ export const quoteExceptionPath = (id: string, resolve = false) => `/api/admin/i
 /** Server rule (inquiry-exception.ts): required, at most 2000 characters. */
 export const exceptionTextProblem = (text: string, resolve: boolean) =>
   !text.trim() ? (resolve ? t('Say how it was resolved.') : t('Describe the exception.')) : text.trim().length > 2000 ? t('Keep it under 2000 characters.') : null;
+
+// ---------------------------------------------------------------------------------------------
+// Part 2: new quote, editing vehicles and the lane, notes, files, delete (web: the "New quote"
+// form on /admin/quotes and the quote page's vehicle, address, notes and attachments panels).
+
+/** The web's QUOTE_VEHICLE_TYPE_OPTIONS (src/lib/vehicle-types.ts). */
+export const STAFF_VEHICLE_TYPES = [
+  { value: 'sedan', label: 'Sedan' }, { value: 'small_car', label: 'Small car' }, { value: 'hatchback', label: 'Hatchback' },
+  { value: 'suv', label: 'SUV' }, { value: 'pickup', label: 'Pickup' }, { value: 'van', label: 'Van' },
+  { value: 'motorcycle', label: 'Motorcycle' }, { value: 'oversized', label: 'Oversized' },
+] as const;
+export const QUOTE_PROVINCES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'NL', 'PE', 'YT', 'NT', 'NU'] as const;
+/** More cars than this on one quote belong on the web form. */
+export const MAX_QUOTE_VEHICLES = 10;
+export const RELEASE_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+export const RELEASE_MAX_BYTES = 10 * 1024 * 1024;
+
+export type QuoteVehicleDraft = {
+  key: string; vin: string; year: string; make: string; model: string; type: string;
+  condition: 'running' | 'non_running'; transport: 'open' | 'enclosed';
+  /** New quotes only: a release form file, or staff confirm none is needed (the web requires one of the two). */
+  release: 'attach' | 'not_required' | null; releaseName: string | null;
+};
+export type QuoteStopDraft = { address: string; city: string; province: string };
+export type NewQuoteForm = { customerId: string; pickup: QuoteStopDraft; delivery: QuoteStopDraft; date: string; note: string; vehicles: QuoteVehicleDraft[] };
+
+let draftSeq = 0;
+export const emptyQuoteVehicle = (): QuoteVehicleDraft =>
+  ({ key: `qv${++draftSeq}`, vin: '', year: '', make: '', model: '', type: 'sedan', condition: 'running', transport: 'open', release: null, releaseName: null });
+export const emptyQuoteStop = (): QuoteStopDraft => ({ address: '', city: '', province: 'ON' });
+export const emptyNewQuote = (): NewQuoteForm => ({ customerId: '', pickup: emptyQuoteStop(), delivery: emptyQuoteStop(), date: '', note: '', vehicles: [emptyQuoteVehicle()] });
+
+export const cleanVin = (raw: string) => raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 17);
+/** The server's parseVinField: 17 letters and digits, never I, O or Q. Required on a new quote. */
+export function vinProblem(vin: string, required: boolean): string | null {
+  const clean = cleanVin(vin);
+  if (!clean) return required ? t('VIN is required.') : null;
+  if (clean.length !== 17) return t('VIN must be exactly 17 characters ({0} entered).', [clean.length]);
+  if (/[IOQ]/.test(clean)) return t('VIN cannot contain I, O or Q.');
+  return null;
+}
+export function quoteVehicleProblem(vehicle: QuoteVehicleDraft, vinRequired: boolean): string | null {
+  if (!/^\d{4}$/.test(vehicle.year.trim())) return t('Enter the 4-digit year.');
+  if (!vehicle.make.trim()) return t('Make is required.');
+  if (!vehicle.model.trim()) return t('Model is required.');
+  if (!STAFF_VEHICLE_TYPES.some(item => item.value === vehicle.type)) return t('Choose the vehicle type.');
+  return vinProblem(vehicle.vin, vinRequired);
+}
+export function quoteStopProblem(stop: QuoteStopDraft, pickup: boolean): string | null {
+  if (!stop.address.trim()) return pickup ? t('Enter the pickup address.') : t('Enter the delivery address.');
+  if (!stop.city.trim()) return pickup ? t('Enter the pickup city.') : t('Enter the delivery city.');
+  if (!(QUOTE_PROVINCES as readonly string[]).includes(stop.province)) return t('Choose a province.');
+  return null;
+}
+const vehicleName = (v: Pick<QuoteVehicleDraft, 'year' | 'make' | 'model'>, index: number) =>
+  [v.year, v.make, v.model].map(s => s.trim()).filter(Boolean).join(' ') || t('Vehicle {0}', [index + 1]);
+
+/** Every problem on the new quote form, in screen order (empty = ready to send). `today` is YYYY-MM-DD. */
+export function newQuoteProblems(form: NewQuoteForm, today: string): string[] {
+  const problems: string[] = [];
+  if (!form.customerId) problems.push(t('Choose the customer.'));
+  const pickup = quoteStopProblem(form.pickup, true); if (pickup) problems.push(pickup);
+  const delivery = quoteStopProblem(form.delivery, false); if (delivery) problems.push(delivery);
+  if (form.date && form.date < today) problems.push(t('Pickup date cannot be in the past.'));
+  if (form.vehicles.length === 0) problems.push(t('Add at least one vehicle.'));
+  if (form.vehicles.length > MAX_QUOTE_VEHICLES) problems.push(t('Up to {0} vehicles on the phone. Use the web form for more.', [MAX_QUOTE_VEHICLES]));
+  const seen = new Set<string>();
+  form.vehicles.forEach((vehicle, index) => {
+    const name = vehicleName(vehicle, index);
+    const problem = quoteVehicleProblem(vehicle, true); if (problem) problems.push(`${name}: ${problem}`);
+    const vin = cleanVin(vehicle.vin);
+    if (vin.length === 17 && seen.has(vin)) problems.push(t('{0}: the same VIN is on another vehicle.', [name]));
+    seen.add(vin);
+    if (vehicle.release !== 'not_required' && !(vehicle.release === 'attach' && vehicle.releaseName)) problems.push(t('{0}: attach the release form or tick "No release needed".', [name]));
+  });
+  return problems;
+}
+/** The web's POST /api/admin/inquiries body. */
+export function newQuoteBody(form: NewQuoteForm) {
+  const note = form.note.trim();
+  return {
+    customer_id: form.customerId,
+    pickup_address: form.pickup.address.trim(), pickup_city: form.pickup.city.trim(), pickup_province: form.pickup.province,
+    delivery_address: form.delivery.address.trim(), delivery_city: form.delivery.city.trim(), delivery_province: form.delivery.province,
+    preferred_date: form.date || null,
+    admin_notes: note ? note.slice(0, 2000) : null,
+    vehicles: form.vehicles.map(v => ({
+      vehicle_type: v.type, year: v.year.trim(), make: v.make.trim(), model: v.model.trim(), vin: cleanVin(v.vin),
+      condition: v.condition, transport_type: v.transport, release_not_required: v.release === 'not_required',
+    })),
+  };
+}
+export type NewQuoteResult = { ok: true; inquiry: { id: string }; quote_id: string | null; customer_approval_required: boolean; message?: string };
+
+/** Body for adding a car to a quote (POST .../vehicles). The VIN may be left empty there, as on the web. */
+export const vehicleBody = (v: QuoteVehicleDraft) => ({
+  vehicle_type: v.type, year: v.year.trim(), make: v.make.trim(), model: v.model.trim(), vin: cleanVin(v.vin) || null,
+  condition: v.condition, transport_type: v.transport,
+});
+export const draftFromVehicle = (v: QuoteVehicle): QuoteVehicleDraft => ({
+  key: v.id, vin: v.vin ?? '', year: v.year ?? '', make: v.make ?? '', model: v.model ?? '', type: v.vehicle_type,
+  condition: v.condition === 'non_running' ? 'non_running' : 'running', transport: v.transport_type === 'enclosed' ? 'enclosed' : 'open', release: null, releaseName: null,
+});
+/** Only what changed, for PATCH .../vehicles/:id (null when nothing did). */
+export function vehicleChanges(original: QuoteVehicle, draft: QuoteVehicleDraft): Record<string, string | null> | null {
+  const next = vehicleBody(draft); const before = vehicleBody(draftFromVehicle(original));
+  const changes: Record<string, string | null> = {};
+  for (const key of Object.keys(next) as (keyof typeof next)[]) if (next[key] !== before[key]) changes[key] = next[key];
+  return Object.keys(changes).length ? changes : null;
+}
+/** Cars can be added or edited until the quote is converted or cancelled (the server refuses adding then). */
+export const canEditVehicles = (quote: Pick<QuoteDetail, 'status'>, permissions: string[]) => permissions.includes(QUOTES_MANAGE) && !isQuoteClosed(quote.status);
+/** The web lets staff fix the addresses until the quote is cancelled (converted orders get them too). */
+export const canEditLane = (quote: Pick<QuoteDetail, 'status'>, permissions: string[]) => permissions.includes(QUOTES_MANAGE) && quote.status !== 'declined';
+/** The web's "Delete quote": any quote not converted to orders. */
+export const canDeleteQuote = (quote: Pick<QuoteDetail, 'status'>, permissions: string[]) => permissions.includes(QUOTES_MANAGE) && quote.status !== 'converted';
+export const laneDraft = (quote: Pick<QuoteDetail, 'pickup_address' | 'pickup_city' | 'pickup_province' | 'delivery_address' | 'delivery_city' | 'delivery_province'>) => ({
+  pickup: { address: quote.pickup_address ?? '', city: quote.pickup_city, province: quote.pickup_province },
+  delivery: { address: quote.delivery_address ?? '', city: quote.delivery_city, province: quote.delivery_province },
+});
+/** PATCH body for the lane (the web's EditLaneAddressModal): both stops, no map pin from the phone. */
+export const laneBody = (pickup: QuoteStopDraft, delivery: QuoteStopDraft) => ({
+  pickup_address: pickup.address.trim(), pickup_city: pickup.city.trim(), pickup_province: pickup.province, pickup_lat: null, pickup_lng: null,
+  delivery_address: delivery.address.trim(), delivery_city: delivery.city.trim(), delivery_province: delivery.province, delivery_lat: null, delivery_lng: null,
+});
+
+export type QuoteNote = { id: string; content: string; author: string; pinned: boolean; created_at: string };
+export type QuoteAttachment = {
+  id: string; file_name: string; mime_type: string; size: number | null; created_at: string; source: 'note' | 'document';
+  document_type: string; vehicle_vin?: string | null;
+};
+/** The notes list without the file entries (those show under Files). */
+export const visibleNotes = (notes: QuoteNote[]) => notes.filter(note => !note.content.startsWith('[[ATTACHMENT]]'));
+export const NOTE_MAX = 2000;
+
+export const quotesPath = '/api/admin/inquiries';
+export const quoteVehiclesPath = (id: string) => `/api/admin/inquiries/${enc(id)}/vehicles`;
+export const quoteNotesPath = (id: string) => `/api/admin/inquiries/${enc(id)}/notes`;
+export const quoteAttachmentsPath = (id: string) => `/api/admin/inquiries/${enc(id)}/attachments`;
+const ATTACHMENT_ID = /^(document:\d+|[A-Za-z0-9_-]{1,40})$/;
+function attachmentId(value: string) {
+  if (!ATTACHMENT_ID.test(value)) throw new Error(t('This document link is not supported in the app. Use the web portal.'));
+  return enc(value);
+}
+export const quoteAttachmentPath = (id: string, attachment: string) => `/api/admin/inquiries/${enc(id)}/attachments/${attachmentId(attachment)}`;
+/** Downloaded with the staff sign-in (inquiries.view). */
+export const quoteAttachmentFilePath = (id: string, attachment: string) => `${quoteAttachmentPath(id, attachment)}/file`;
+export const customerSearchPath = (q: string) => `/api/admin/customers?${new URLSearchParams({ q: q.trim().slice(0, 100), limit: '20' })}`;
+export const customerLocationsPath = (customerId: string) => `/api/admin/customers/${enc(customerId)}/locations`;
+export const vinDecodePath = (vin: string) => `/api/admin/vin/decode?vin=${enc(cleanVin(vin))}`;
+export type StaffCustomerPick = { id: string; company_name: string; contact_name: string | null; contact_email: string | null; status?: string | null };
+export type CustomerLocation = { id: string; name: string; address: string; city: string; province: string };

@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import {
   changedPrices, canChooseCarrier, convertProblem, exceptionTextProblem, manualRateBody, quoteActions, quoteNextStep, quotePriceProblems, quotesQuery,
   rateForVehicle, rateTotal, stageCount, visibleRates, waitingOnPrice, type QuoteVehicle, type RateQuote,
+  canDeleteQuote, canEditLane, canEditVehicles, cleanVin, draftFromVehicle, emptyNewQuote, emptyQuoteVehicle, laneBody, newQuoteBody, newQuoteProblems,
+  quoteAttachmentFilePath, quoteAttachmentPath, vehicleBody, vehicleChanges, vinProblem, visibleNotes, type NewQuoteForm,
 } from '../src/api/staff-quotes';
 
 const MANAGE = ['inquiries.view', 'inquiries.manage'];
@@ -72,4 +74,58 @@ test('send and convert: every vehicle priced, only changed prices saved, no repe
   assert.equal(convertProblem([vehicle('V1', 'sedan', 1, '00000000000000000'), vehicle('V2', 'sedan', 1, '00000000000000000')]), null);
   assert.equal(exceptionTextProblem(' ', false), 'Describe the exception.');
   assert.equal(exceptionTextProblem('Customer moved', true), null);
+});
+
+const VIN = '1HGCM82633A004352';
+function readyForm(): NewQuoteForm {
+  const form = emptyNewQuote();
+  form.customerId = 'C1';
+  form.pickup = { address: '1 Example St', city: 'Toronto', province: 'ON' };
+  form.delivery = { address: '2 Sample Rd', city: 'Ottawa', province: 'ON' };
+  form.vehicles = [{ ...emptyQuoteVehicle(), vin: VIN, year: '2024', make: 'Honda', model: 'Civic', release: 'not_required' }];
+  return form;
+}
+
+test('new quote: the web form\'s required fields, VIN rules, release per car and the body sent', () => {
+  assert.deepEqual(newQuoteProblems(readyForm(), '2026-12-11'), []);
+  const empty = newQuoteProblems(emptyNewQuote(), '2026-12-11');
+  assert.ok(empty.includes('Choose the customer.')); assert.ok(empty.includes('Enter the pickup address.')); assert.ok(empty.includes('Enter the delivery address.'));
+  const past = { ...readyForm(), date: '2026-12-10' };
+  assert.ok(newQuoteProblems(past, '2026-12-11').includes('Pickup date cannot be in the past.'));
+  const twice = readyForm(); twice.vehicles = [twice.vehicles[0], { ...twice.vehicles[0], key: 'x' }];
+  assert.ok(newQuoteProblems(twice, '2026-12-11').some(p => /same VIN/.test(p)));
+  const noRelease = readyForm(); noRelease.vehicles[0].release = null;
+  assert.ok(newQuoteProblems(noRelease, '2026-12-11').some(p => /release form/.test(p)));
+  const attached = readyForm(); attached.vehicles[0] = { ...attached.vehicles[0], release: 'attach', releaseName: 'release.pdf' };
+  assert.deepEqual(newQuoteProblems(attached, '2026-12-11'), []);
+  assert.equal(vinProblem('', true), 'VIN is required.'); assert.equal(vinProblem('', false), null);
+  assert.match(vinProblem('1HGCM82633A00435', true) ?? '', /17 characters/);
+  assert.match(vinProblem('1HGCM82633A00435O', true) ?? '', /I, O or Q/);
+  assert.equal(cleanVin(' 1hg-cm8 2633a004352 '), VIN);
+  const body = newQuoteBody({ ...readyForm(), note: '  call first ' });
+  assert.equal(body.customer_id, 'C1'); assert.equal(body.preferred_date, null); assert.equal(body.admin_notes, 'call first');
+  assert.deepEqual(body.vehicles[0], { vehicle_type: 'sedan', year: '2024', make: 'Honda', model: 'Civic', vin: VIN, condition: 'running', transport_type: 'open', release_not_required: true });
+});
+
+test('editing a quote: only changed vehicle fields, lane body, who may edit or delete', () => {
+  const original: QuoteVehicle = { id: 'V1', vehicle_type: 'sedan', year: '2024', make: 'Honda', model: 'Civic', vin: null, condition: 'running', transport_type: 'open', quoted_price: 450 };
+  assert.equal(vehicleChanges(original, draftFromVehicle(original)), null);
+  assert.deepEqual(vehicleChanges(original, { ...draftFromVehicle(original), type: 'suv', vin: VIN }), { vehicle_type: 'suv', vin: VIN });
+  assert.equal(vehicleBody({ ...emptyQuoteVehicle(), year: '2020', make: 'A', model: 'B' }).vin, null);
+  assert.deepEqual(laneBody({ address: ' 1 St ', city: 'Toronto', province: 'ON' }, { address: '2 Rd', city: 'Ottawa', province: 'ON' }),
+    { pickup_address: '1 St', pickup_city: 'Toronto', pickup_province: 'ON', pickup_lat: null, pickup_lng: null,
+      delivery_address: '2 Rd', delivery_city: 'Ottawa', delivery_province: 'ON', delivery_lat: null, delivery_lng: null });
+  assert.equal(canEditVehicles({ status: 'quoted' }, MANAGE), true); assert.equal(canEditVehicles({ status: 'converted' }, MANAGE), false);
+  assert.equal(canEditLane({ status: 'converted' }, MANAGE), true); assert.equal(canEditLane({ status: 'declined' }, MANAGE), false);
+  assert.equal(canDeleteQuote({ status: 'declined' }, MANAGE), true); assert.equal(canDeleteQuote({ status: 'converted' }, MANAGE), false);
+  assert.equal(canDeleteQuote({ status: 'new' }, ['inquiries.view']), false);
+});
+
+test('notes and files: file entries hidden from notes, only safe attachment ids in paths', () => {
+  const notes = [{ id: 'N1', content: 'Call first', author: 'Sam', pinned: false, created_at: '' }, { id: 'N2', content: '[[ATTACHMENT]]{}', author: 'System', pinned: false, created_at: '' }];
+  assert.deepEqual(visibleNotes(notes).map(n => n.id), ['N1']);
+  assert.equal(quoteAttachmentFilePath('Q 1', 'document:12'), '/api/admin/inquiries/Q%201/attachments/document%3A12/file');
+  assert.equal(quoteAttachmentPath('Q1', 'NOTE-1765400000000'), '/api/admin/inquiries/Q1/attachments/NOTE-1765400000000');
+  assert.throws(() => quoteAttachmentPath('Q1', '../../etc'));
+  assert.throws(() => quoteAttachmentPath('Q1', 'document:x'));
 });

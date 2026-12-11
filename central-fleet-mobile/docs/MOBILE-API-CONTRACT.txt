@@ -367,3 +367,20 @@ Same endpoints as the web quote pages; inquiries.view to read, inquiries.manage 
   POST   /api/admin/inquiries/:id/convert { notify_customer, notify_carrier }  (server claims
          the quote first: a second convert creates nothing)
   POST   /api/admin/inquiries/:id/exception { reason }, .../exception/resolve { resolution }
+
+ADMIN PORTAL PLAN - PHASE 2 PART 2 (new quote and quote editing, 11 December 2026)
+  POST   /api/admin/inquiries { customer_id, pickup_/delivery_ address, city, province,
+         preferred_date, admin_notes, vehicles[{ vehicle_type, year, make, model, vin (required),
+         condition, transport_type, release_not_required }] }  -> 201 { inquiry, quote_id,
+         customer_approval_required }. Priced and sent at once on a ready lane, else sourcing.
+  POST   /api/admin/inquiries/:id/attachments  multipart file, document_type vehicle_release +
+         vehicle_vin (car must be on the quote) or other. GET lists, DELETE .../:attachmentId.
+  GET    /api/admin/inquiries/:id/attachments/:attachmentId/file   NEW: the file with the staff
+         cookie or phone sign-in (inquiries.view); only files of that quote.
+  POST   /api/admin/inquiries/:id/vehicles; PATCH .../vehicles/:vehicleId (changed fields only)
+  PATCH  /api/admin/inquiries/:id { pickup_*, delivery_*, *_lat/_lng null }  lane edit
+  GET/POST /api/admin/inquiries/:id/notes { content }  CHANGED: without "author" the note is
+         saved under the signed-in staff member's name (was the fixed "Admin").
+  DELETE /api/admin/inquiries/:id   soft delete; 409 when converted.
+  GET    /api/admin/customers?q&limit=20 (customers.view), /api/admin/customers/:id/locations,
+         /api/admin/vin/decode?vin

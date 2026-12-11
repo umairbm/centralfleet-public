@@ -263,6 +263,95 @@ index 0c9d62a..2fbd422 100644
  
    const exceptionId = toExceptionId();
    const activityId = `ACT-${Date.now()}`;
+diff --git a/src/app/api/admin/inquiries/[id]/attachments/[attachmentId]/file/route.ts b/src/app/api/admin/inquiries/[id]/attachments/[attachmentId]/file/route.ts
+new file mode 100644
+index 0000000..f19e5e9
+--- /dev/null
++++ b/src/app/api/admin/inquiries/[id]/attachments/[attachmentId]/file/route.ts
+@@ -0,0 +1,57 @@
++import { NextResponse } from "next/server";
++
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
++import { prisma } from "@/lib/prisma";
++import { readPublicUpload, uploadFileResponse } from "@/lib/upload-storage";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++
++type Params = { params: Promise<{ id: string; attachmentId: string }> };
++
++const notFound = () => NextResponse.json({ ok: false, error: "Attachment not found." }, { status: 404 });
++
++/**
++ * One quote attachment (an id from GET .../attachments): "document:<n>" for a release form or
++ * other document on the quote, otherwise an attachment note. Staff cookie or phone sign-in
++ * (inquiries.view). Only files of this quote are served; a note's URL must sit in this
++ * quote's own upload folder.
++ */
++export async function GET(request: Request, context: Params) {
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
++
++  const { id, attachmentId } = await context.params;
++  const inquiry = await prisma.inquiry.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
++  if (!inquiry) return NextResponse.json({ ok: false, error: "Quote not found." }, { status: 404 });
++
++  let fileUrl: string | null = null;
++  let filename = "attachment";
++  if (attachmentId.startsWith("document:")) {
++    const documentId = Number(attachmentId.slice("document:".length));
++    if (!Number.isInteger(documentId) || documentId <= 0) return notFound();
++    const linkedQuotes = await prisma.quote.findMany({ where: { source: `portal_inquiry:${id}` }, select: { id: true } });
++    const parentIds = Array.from(new Set([id, ...linkedQuotes.map((quote) => quote.id)]));
++    const document = await prisma.document.findFirst({
++      where: { id: documentId, parentType: "customer", parentId: { in: parentIds }, status: { not: "replaced" } },
++    });
++    if (!document?.fileUrl) return notFound();
++    fileUrl = document.fileUrl;
++    filename = document.filename || filename;
++  } else {
++    const note = await prisma.note.findUnique({ where: { id: attachmentId } });
++    if (!note || note.parentType !== "inquiry" || note.parentId !== id || !note.content.startsWith("[[ATTACHMENT]]")) return notFound();
++    let parsed: { file_url?: string; file_name?: string } | null = null;
++    try { parsed = JSON.parse(note.content.slice("[[ATTACHMENT]]".length)); } catch { parsed = null; }
++    if (!parsed?.file_url?.startsWith(`/uploads/inquiries/${id}/`) || parsed.file_url.includes("..")) return notFound();
++    fileUrl = parsed.file_url;
++    filename = parsed.file_name || filename;
++  }
++
++  const file = await readPublicUpload(fileUrl);
++  if (!file) {
++    return NextResponse.json({ ok: false, error: "File is missing from storage. Upload it again." }, { status: 404 });
++  }
++  const download = new URL(request.url).searchParams.get("download") === "1";
++  return uploadFileResponse(file, filename, { download });
++}
+diff --git a/src/app/api/admin/inquiries/[id]/notes/route.ts b/src/app/api/admin/inquiries/[id]/notes/route.ts
+index 845767c..f1c213d 100644
+--- a/src/app/api/admin/inquiries/[id]/notes/route.ts
++++ b/src/app/api/admin/inquiries/[id]/notes/route.ts
+@@ -10,6 +10,11 @@ import {
+ 
+ type Params = { params: Promise<{ id: string }> };
+ 
++async function staffName(adminUserId: number) {
++  const user = await prisma.user.findUnique({ where: { id: adminUserId }, select: { name: true } });
++  return user?.name?.trim() || "Admin";
++}
++
+ function toVarCharId(prefix: string) {
+   return `${prefix}-${Date.now()}`;
+ }
+@@ -115,7 +120,8 @@ export async function POST(request: Request, { params }: Params) {
+       parentType: "inquiry",
+       parentId: id,
+       content: body.content.trim(),
+-      author: body.author?.trim() || "Admin",
++      // The web may send a name; otherwise the signed-in staff member (cookie or phone), not a fixed "Admin".
++      author: body.author?.trim() || (await staffName(__adminAuth.session.adminUserId)),
+       pinned: Boolean(body.pinned),
+     },
+   });
 diff --git a/src/app/api/admin/inquiries/[id]/route.ts b/src/app/api/admin/inquiries/[id]/route.ts
 index 682a7bc..f97e4ba 100644
 --- a/src/app/api/admin/inquiries/[id]/route.ts

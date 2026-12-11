@@ -1,5 +1,5 @@
 // Synthetic sample quotes for the staff demo. No real customer, carrier, person, address or VIN.
-import type { QuoteCounts, QuoteDetail, QuoteDetailResponse, QuotePage, QuoteStage, QuoteStatus } from '../../api/staff-quotes';
+import type { CustomerLocation, QuoteAttachment, QuoteCounts, QuoteDetail, QuoteDetailResponse, QuoteNote, QuotePage, QuoteStage, QuoteStatus, StaffCustomerPick } from '../../api/staff-quotes';
 import { localToday } from '../../lib/format';
 
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return localToday(date); };
@@ -57,3 +57,24 @@ export function demoQuote(id: string): QuoteDetailResponse {
   if (!found) throw new Error('Sample quote not found.');
   return { ok: true, inquiry: found };
 }
+
+export const demoNotes = (id: string): QuoteNote[] => [
+  { id: `${id}-N2`, content: 'Sample note: customer prefers a morning pickup.', author: 'Sam Demo', pinned: false, created_at: ago(5) },
+  { id: `${id}-N1`, content: 'Sample note: ask about the second car next week.', author: 'Customer · Demo', pinned: true, created_at: ago(40) },
+];
+export const demoAttachments = (id: string): QuoteAttachment[] => [
+  { id: 'document:1', file_name: 'release-sample.pdf', mime_type: 'application/pdf', size: 120_000, created_at: ago(30), source: 'document', document_type: 'vehicle_release', vehicle_vin: null },
+  { id: `${id}-F1`, file_name: 'photo-sample.jpg', mime_type: 'image/jpeg', size: 640_000, created_at: ago(10), source: 'note', document_type: 'other' },
+];
+const DEMO_CUSTOMERS: StaffCustomerPick[] = [
+  { id: 'DEMO-DEALER', company_name: 'Maple Auto Group · Demo', contact_name: 'Jordan Demo', contact_email: 'jordan.demo@example.invalid', status: 'active' },
+  { id: 'DEMO-DEALER-2', company_name: 'Lakeshore Motors · Demo', contact_name: 'Riley Demo', contact_email: 'riley.demo@example.invalid', status: 'active' },
+];
+export const demoCustomerPick = (q: string) => {
+  const customers = DEMO_CUSTOMERS.filter(c => c.company_name.toLowerCase().includes(q.trim().toLowerCase()));
+  return { ok: true as const, customers, total: customers.length };
+};
+export const demoLocations = (customerId: string): CustomerLocation[] => customerId.startsWith('DEMO') ? [
+  { id: 'DEMO-L1', name: 'Main lot (sample)', address: '100 Example Avenue', city: 'Toronto', province: 'ON' },
+  { id: 'DEMO-L2', name: 'East store (sample)', address: '300 Sample Road', city: 'Ottawa', province: 'ON' },
+] : [];
