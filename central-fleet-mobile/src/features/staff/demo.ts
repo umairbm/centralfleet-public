@@ -12,7 +12,7 @@ const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOStr
 export const demoStaffMe: StaffMe = {
   ok: true,
   staff: { id: 1, name: 'Taylor Demo', email: 'taylor.demo@example.invalid', role: 'admin', role_label: 'Administrator' },
-  permissions: ['orders.view', 'orders.manage', 'carriers.view', 'finance.view'],
+  permissions: ['orders.view', 'orders.manage', 'carriers.view', 'finance.view', 'inquiries.view', 'inquiries.manage', 'customers.view'],
 };
 
 export const demoStaffCarriers: StaffCarrier[] = [

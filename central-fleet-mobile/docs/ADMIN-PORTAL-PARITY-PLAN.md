@@ -121,7 +121,7 @@ Each item is marked with a recommendation for the phone:
 | Messages (SMS inbox, reply, contacts) | `sms/*` | Phone |
 | Campaigns (bulk SMS) | `sms/*campaign*` | Web only |
 
-### 2.6 Finance and expenses
+### 2.6 Finance and expenses – not in the app (client decision, 12 December 2026; see `docs/NOT-IN-APP.md`)
 
 | Gap | Web API | Recommendation |
 |---|---|---|
@@ -143,6 +143,10 @@ Each item is marked with a recommendation for the phone:
 | Reports: catalog, run, saved reports, document | `reports/*` | Phone (run saved reports, view results); report builder web only |
 
 ### 2.8 Recommended to stay on the web (app shows a "Open on the web" link where useful)
+
+Updated 12 December 2026: the client wants routes and rate database, zones, users and access,
+email templates and logs, the audit log and SMS campaigns in the app (Phase 8). The rest of this
+list stays on the web and is tracked in `docs/NOT-IN-APP.md`.
 
 Routes management and rate database, zones, tracking-tag management (and standards), users and
 access, settings (auto rate requests, carrier agreement, ranking, tax, notifications), email
@@ -228,7 +232,18 @@ web (user decision, 11 December 2026). "Request rates" from many carriers stays 
 
 Permissions: `inquiries.view` / `inquiries.manage`.
 
-### Phase 3 – Carrier and customer profiles (M–L)
+### Phase 3 – Carrier and customer profiles (M–L) – done 11 December 2026
+
+Part 1 as built: carrier profile (status and insurance, numbers, summary, favourite, activate /
+suspend / reinstate, contacts with call / email / portal invite / reset link, documents, grades and
+late cars, notes, recent activity, agreement approval). Coverage, locations, route prices,
+requests, analytics and editing company details stay on the web for now (linked from the screen).
+Part 2 (customers) done 11 December 2026: list with search and type filter; profile with
+account figures, credit hold, contacts (call, email, portal invite, reset link), saved
+addresses, recent orders, invoices (PDF), statement of account (PDF, English or French), notes
+and activity; short new-customer form (main contact, optional address, terms, portal invite).
+Editing details, terms, contacts and addresses, billing and extra contacts on create, API
+access and deleting stay on the web.
 
 - Carrier profile: overview, status change, grades, late cars, contacts (call / email / send
   portal invite / reset link), documents (view), onboarding review for pending carriers,
@@ -238,7 +253,13 @@ Permissions: `inquiries.view` / `inquiries.manage`.
 
 Permissions: `carriers.*`, `customers.*`. Set-password, delete, API credentials stay on the web.
 
-### Phase 4 – Exceptions centre, notifications, messages (M)
+### Phase 4 – Exceptions centre, notifications, messages (M) – done 11 December 2026 except push
+
+As built: exceptions centre (web tabs and order / carrier / route split, opens the order to
+resolve); notification centre (categories, mark one or all read, opens the app screen or the
+web); text messages (filters, search, conversation, mark read, reply with the server's
+new-message guard); counts on the staff Today screen. Not built: new conversations, lead
+stage / owner / do-not-text, campaigns, photo replies; push (still waiting on APNs/FCM).
 
 - Exceptions centre: all open exceptions with filters, opening the existing resolve flow.
 - Notifications inbox (also the in-app target for push later).
@@ -246,29 +267,92 @@ Permissions: `carriers.*`, `customers.*`. Set-password, delete, API credentials 
 - Push notifications when the APNs/FCM accounts and the device-token table exist (dependency
   already listed in `PROGRESS.txt`).
 
-### Phase 5 – Finance and expenses (M–L)
+### Scope decision, 12 December 2026
 
-- Finance summary (view) and lists: invoices (PDF, reminder), carrier payments (PDF, notes,
-  reminder).
-- Expenses: create, lines, receipt photo with reading, submit; approvals and reimburse for
-  reviewers.
-- Mark-paid / receive payment only after the client agrees which money actions belong on a phone.
+The client reviewed what was left and decided:
 
-Permissions: `finance.*`, `expenses.*`. Zoho tools stay on the web. Zoho and Stripe calls are
-never made from the local test server with live settings.
+- **Not in the app:** finance and expenses (all of Phase 5 as first planned), My numbers and
+  reports (from Insights), and the web-only items not listed below. Everything left out is
+  tracked in `docs/NOT-IN-APP.md`, so nothing is forgotten.
+- **Wanted in the app:** the items carried over from Phases 1–3, the carrier-notes fix on the
+  website, creating carriers and customers, Today totals and analytics charts, and a set of
+  admin tools that were first recommended to stay on the web (routes and rate database, zones,
+  users and access, email templates and logs, audit log, SMS campaigns).
 
-### Phase 6 – Insights (S–M)
+The old Phase 7 (review of web-only items) is therefore done. The remaining work is Phases 5–8
+below.
 
-- Today screen KPI tiles (orders and revenue today / this week) from `dashboard/*`.
-- My numbers.
-- A few analytics charts; run saved reports and view results.
+### Phase 5 – Create and edit carriers and customers (M–L)
 
-### Phase 7 – Review of "web only" items (S)
+> **Done 12 December 2026** (see PROGRESS.txt). Differences from the outline below: the new-carrier
+> form always emails the signup link (as the web does; no opt-out on the server); coverage areas
+> stay on the web; customer edits send only the changed fields instead of a version check; customer
+> documents and API access stay on the web.
 
-Short review with the client of §2.8: confirm each stays on the web or schedule it. Then the
-other portals (customer and carrier gaps) follow the same method.
+- **Website fix first:** the web carrier page's "Internal notes" box only adds the note on screen
+  and never saves it. Point it at the new `POST /api/admin/carriers/[id]/notes` (added in Phase 3)
+  so web and phone notes are the same list.
+- **New carrier** on the phone: the main fields of the web form (`carriers` POST): company, DOT /
+  MC, main contact, insurance expiry, status; optional portal invite.
+- **Complete the new-customer form** (short form already built): billing contact and more
+  contacts, night drop-off.
+- **Customer profile edits** (`PUT customers/[id]`): company name, type, main contact, billing
+  email, notes, payment terms. Changing terms also updates Zoho Books on the live server (the
+  web does the same); the local test server has no Zoho access, so tests check the refusal path
+  only.
+- **Customer contacts:** add, edit, remove; language and portal access (`customers/[id]/contacts`).
+- **Customer addresses:** add, edit, remove, set default (`customers/[id]/locations`).
+- **Carrier contacts:** add, edit, remove (`carriers/[id]/contacts`).
+- **Carrier documents:** upload a photo or file (insurance, agreement, W-9…)
+  (`carriers/[id]/documents` POST, multipart).
 
----
+Every edit uses a confirm step where something is removed, a stale-screen guard where two
+people could change the same record, and a refused-role test (for example dispatchers cannot
+manage customers).
+
+### Phase 6 – Quote and order extras (S–M)
+
+> **Done 12 December 2026** (see PROGRESS.txt): release form read from a file or photo on each car
+> of the new-quote form, and other files on that form. The actual reading needs the AI key on live;
+> local tests only reach the "not set up" answer. The order page's release hint stays on the web.
+
+- **Attach files on the new-quote form:** pick or photograph files while creating the quote;
+  they upload through the existing quote-attachment route right after the quote is created.
+- **Read a release form from a photo** (`orders/read-release-form`): take a photo, the server
+  reads the vehicle and VIN, and the app fills the form for checking. The server uses an AI
+  service; the local test server has none, so the tests check the request and the "not
+  available" answer only.
+
+### Phase 7 – Insights (S–M)
+
+- **Today totals:** orders and revenue for today and this week (`dashboard/kpis/*`), shown to
+  staff with the dashboard permission.
+- **Analytics:** a few key charts – volume, revenue and margin over time – from
+  `analytics/v2` (`analytics.view`).
+
+### Phase 8 – Admin tools on the phone (L)
+
+First recommended as web only; the client wants them in the app. Each is a separate slice.
+
+- **Routes and rate database** (`routes/*`, `rate-database`): list and search routes, route
+  detail (carrier options and their order, rate quotes, history, recommended carriers), the
+  rate database search. Edits: carrier options (add, reorder, remove) and rate quotes.
+- **Zones** (`zones`, `zones/cities`): view zones and their cities; add or remove a city.
+- **Users and access** (`users/*`): list staff, view a person, invite, change role and
+  permissions, deactivate. Security sensitive: changes need `users.manage`, a confirm step and
+  the audit log; nobody can remove their own access.
+- **Email templates** (`email-templates/*`): view, edit, send a test (to the local Mailpit in
+  tests), reset to default.
+- **Email logs** (`email-logs/*`): list, search, view, resend.
+- **Audit log** (`audit-logs`): who did what, with filters (view only).
+- **SMS campaigns** (`sms/campaigns/*`): list, today's campaign, create with preview and the AI
+  draft, send. Bulk texts go to real people from the live server, so sending needs a clear
+  summary (how many people, which message) and a confirm step; the local test server never
+  sends.
+
+Backend work expected: email logs and email templates accept only the web cookie today (bearer
+support needed, as in Phase 0); zones, email templates and SMS campaigns have no permission rule
+for the phone token yet – match the web page rules before opening them to the phone.
 
 ## 4. Engineering practices for every phase
 
@@ -298,8 +382,11 @@ other portals (customer and carrier gaps) follow the same method.
 
 ## 5. Open questions for the client
 
-1. Which money actions (mark carrier paid, receive payment, card payments) should be possible
-   from a phone, and by which roles?
-2. Should creating carriers and customers be on the phone, or stay on the web?
-3. Is the call desk wanted on the phone (it needs telephony integration), or web only?
-4. Final staff tab bar: Today, Orders, Quotes, Carriers, More – agreed?
+Answered 12 December 2026:
+
+1. Money actions on the phone: none – finance and expenses are not in the app.
+2. Creating carriers and customers: both on the phone (Phase 5).
+3. Call desk: not requested; stays on the web.
+4. Staff tab bar: Today, Orders, Quotes, Carriers, More is final (it can change later if needed).
+
+No open questions left.

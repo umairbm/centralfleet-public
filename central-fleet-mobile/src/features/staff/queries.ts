@@ -9,6 +9,20 @@ import {
   type CustomerLocation, type QuoteAttachment, type QuoteDetailResponse, type QuoteNote, type QuotePage, type QuoteStage, type StaffCustomerPick,
 } from '../../api/staff-quotes';
 import * as quoteDemo from './quote-demo';
+import * as carrierDemo from './carrier-demo';
+import * as customerDemo from './customer-demo';
+import * as inboxDemo from './inbox-demo';
+import {
+  chatListPath, chatPath, exceptionsCentrePath, NOTIFICATIONS_PATH, SMS_UNREAD_PATH,
+  type ChatFilter, type ChatPage, type ChatThread, type ExceptionCentrePage, type ExceptionFilter, type NotificationFeed,
+} from '../../api/staff-inbox';
+import {
+  customerActivityPath, customerListPath, customerPath, type CustomerEvent, type CustomerListPage, type CustomerProfileResponse, type CustomerType,
+} from '../../api/staff-customers';
+import {
+  carrierActivityPath, carrierContactsPath, carrierDocumentsPath, carrierGradesPath, carrierLateCarsPath, carrierNotesPath, carrierProfilePath,
+  type CarrierContact, type CarrierDocument, type CarrierEvent, type CarrierNote, type CarrierProfileResponse, type LateCar, type Paged, type RouteGrade,
+} from '../../api/staff-carrier-profile';
 import type { LiveTracking } from '../../api/carrier';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -49,7 +63,7 @@ export const useBoardGlance = (stage: BoardStage, limit = 5) => useStaffQuery<Bo
   (api, signal) => api.get(boardQuery(stage, 1, { limit }), signal), () => demo.demoBoard(stage, '', undefined, limit), { staleTime: 30_000 });
 
 /** A paged staff list (page/limit/total answers), rows de-duplicated across pages; for every staff list screen. */
-export function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
+export function usePaged<P extends { page: number; limit: number; total: number }, T extends { id: string | number }>(key: QueryKey, path: (page: number) => string, rows: (page: P) => T[], sample: () => P, enabled = true) {
   const { session, api } = useAuth();
   const query = useInfiniteQuery({
     queryKey: [session?.key, 'staff', ...key], enabled: session?.accountType === 'admin' && (session.demo || Boolean(api)) && enabled,
@@ -140,3 +154,42 @@ export const useCustomerPick = (q: string, enabled: boolean) => useStaffQuery<{ 
 /** A customer's saved addresses (web: "Use a saved address"). */
 export const useCustomerLocations = (customerId: string) => useStaffQuery<{ ok: true; locations: CustomerLocation[] }>(['customer-locations', customerId],
   (api, signal) => api.get(customerLocationsPath(customerId), signal), () => ({ ok: true, locations: quoteDemo.demoLocations(customerId) }), { enabled: Boolean(customerId), staleTime: 60_000 });
+
+// ---- Carrier profile (admin plan phase 3): the web carrier page's own calls ----
+const carrierKey = (id: string, part: string) => ['carrier-profile', id, part];
+export const useCarrierProfile = (id: string) => useStaffQuery<CarrierProfileResponse>(carrierKey(id, 'main'), (api, signal) => api.get(carrierProfilePath(id), signal),
+  () => carrierDemo.demoCarrierProfile(id), { enabled: Boolean(id) });
+export const useCarrierContacts = (id: string) => useStaffQuery<Paged<'contacts', CarrierContact>>(carrierKey(id, 'contacts'), (api, signal) => api.get(carrierContactsPath(id), signal),
+  () => ({ ok: true, contacts: carrierDemo.demoCarrierContacts(id), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierDocuments = (id: string) => useStaffQuery<Paged<'documents', CarrierDocument>>(carrierKey(id, 'documents'), (api, signal) => api.get(carrierDocumentsPath(id), signal),
+  () => ({ ok: true, documents: carrierDemo.demoCarrierDocuments(), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierGrades = (id: string) => useStaffQuery<{ ok: true; route_grades: RouteGrade[] }>(carrierKey(id, 'grades'), (api, signal) => api.get(carrierGradesPath(id), signal),
+  () => ({ ok: true, route_grades: carrierDemo.demoCarrierGrades() }), { enabled: Boolean(id) });
+export const useCarrierLateCars = (id: string) => useStaffQuery<{ ok: true; late_cars: LateCar[] }>(carrierKey(id, 'late'), (api, signal) => api.get(carrierLateCarsPath(id), signal),
+  () => ({ ok: true, late_cars: carrierDemo.demoCarrierLateCars() }), { enabled: Boolean(id) });
+export const useCarrierNotes = (id: string) => useStaffQuery<Paged<'notes', CarrierNote>>(carrierKey(id, 'notes'), (api, signal) => api.get(carrierNotesPath(id), signal),
+  () => ({ ok: true, notes: carrierDemo.demoCarrierNotes(), total: 1, nextCursor: null }), { enabled: Boolean(id) });
+export const useCarrierActivity = (id: string) => useStaffQuery<Paged<'events', CarrierEvent>>(carrierKey(id, 'activity'), (api, signal) => api.get(carrierActivityPath(id), signal),
+  () => ({ ok: true, events: carrierDemo.demoCarrierActivity(), total: 2, nextCursor: null }), { enabled: Boolean(id) });
+
+// ---- Customers (admin plan phase 3 part 2): the web customer list and profile calls ----
+export const useStaffCustomers = (q: string, type: CustomerType | 'all') =>
+  usePaged<CustomerListPage, CustomerListPage['customers'][number]>(['customers', q, type], page => customerListPath(page, q, type), page => page.customers,
+    () => customerDemo.demoCustomerPage(q, type));
+export const useCustomerProfile = (id: string) => useStaffQuery<CustomerProfileResponse>(['customer', id, 'main'], (api, signal) => api.get(customerPath(id), signal),
+  () => customerDemo.demoCustomerProfile(id), { enabled: Boolean(id) });
+export const useCustomerActivity = (id: string) => useStaffQuery<{ ok: true; events: CustomerEvent[]; nextCursor: string | null }>(['customer', id, 'activity'],
+  (api, signal) => api.get(customerActivityPath(id), signal), () => ({ ok: true, events: customerDemo.demoCustomerActivity(), nextCursor: null }), { enabled: Boolean(id) });
+
+// ---- Inbox screens (admin plan phase 4): exceptions centre, notifications, text messages ----
+export const useExceptionsCentre = (filter: ExceptionFilter) => useStaffQuery<ExceptionCentrePage>(['exceptions-centre', filter],
+  (api, signal) => api.get(exceptionsCentrePath(filter), signal), () => inboxDemo.demoExceptionsCentre(filter));
+export const useStaffNotifications = (refetchInterval?: number) => useStaffQuery<NotificationFeed>(['notifications'],
+  (api, signal) => api.get(NOTIFICATIONS_PATH, signal), () => inboxDemo.demoNotifications(), { refetchInterval });
+export const useChats = (filter: ChatFilter, search: string) =>
+  usePaged<ChatPage, ChatPage['conversations'][number]>(['chats', filter, search], page => chatListPath(page, filter, search), page => page.conversations,
+    () => inboxDemo.demoChats(filter, search));
+export const useChat = (id: number) => useStaffQuery<ChatThread>(['chat', id], (api, signal) => api.get(chatPath(id), signal), () => inboxDemo.demoChat(id),
+  { enabled: Number.isInteger(id) && id > 0, refetchInterval: 30_000 });
+export const useSmsUnread = () => useStaffQuery<{ ok: true; unread: number }>(['sms-unread'], (api, signal) => api.get(SMS_UNREAD_PATH, signal),
+  () => ({ ok: true, unread: 1 }), { refetchInterval: 60_000 });

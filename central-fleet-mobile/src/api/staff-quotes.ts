@@ -362,3 +362,54 @@ export const customerLocationsPath = (customerId: string) => `/api/admin/custome
 export const vinDecodePath = (vin: string) => `/api/admin/vin/decode?vin=${enc(cleanVin(vin))}`;
 export type StaffCustomerPick = { id: string; company_name: string; contact_name: string | null; contact_email: string | null; status?: string | null };
 export type CustomerLocation = { id: string; name: string; address: string; city: string; province: string };
+
+// ---------------------------------------------------------------------------------------------
+// Release form read from a photo or PDF (web: the new-quote form reads it as soon as it is attached).
+// The server reads it with an AI service and saves nothing; it refuses when that service is not set up.
+
+export const READ_RELEASE_PATH = '/api/admin/orders/read-release-form';
+/** The reader's own limit for photos (PDFs up to 10 MB). Photos taken in the app are resized well below it. */
+export const READ_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export type ReleaseRead = {
+  pickup_name: string | null; pickup_address: string | null; pickup_city: string | null; pickup_province: string | null; pickup_postal_code: string | null;
+  pickup_contact_name: string | null; pickup_contact_phone: string | null;
+  vin: string | null; vin_unclear: boolean; vin_check_digit_ok: boolean | null; vin_corrected: boolean;
+  year: string | null; make: string | null; model: string | null; release_number: string | null;
+};
+const str = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+/** The pickup place on the release as a whole address line, like the web; a US state stays in the line only. Null when it has none. */
+export function releasePickup(read: Partial<ReleaseRead> | null | undefined): QuoteStopDraft | null {
+  const street = str(read?.pickup_address), city = str(read?.pickup_city), province = str(read?.pickup_province).toUpperCase();
+  if (!street && !city) return null;
+  return {
+    address: street ? [street, city, [province, str(read?.pickup_postal_code)].filter(Boolean).join(' ')].filter(Boolean).join(', ') : city,
+    city, province: (QUOTE_PROVINCES as readonly string[]).includes(province) ? province : '',
+  };
+}
+/** What staff should check about the VIN read off the release (null when it reads cleanly). */
+export function releaseVinNote(read: Partial<ReleaseRead>): string | null {
+  const vin = cleanVin(str(read.vin));
+  if (!vin) return t('No VIN found on the release. Enter it from the car or the paperwork.');
+  if (read.vin_corrected) return t('One unclear character of the VIN was corrected. Check it against the paperwork.');
+  if (read.vin_check_digit_ok === false) return t('The VIN may be misread (its check digit does not match). Check it against the paperwork.');
+  if (read.vin_unclear) return t('Some characters of the VIN were hard to read. Check it against the paperwork.');
+  return null;
+}
+/**
+ * Fills what is still empty from the release, as the web does: the car's VIN (and year, make, model if empty) and the
+ * pickup when no pickup was typed. What staff already typed is left alone; the release's pickup is offered instead.
+ */
+export function applyReleaseRead(form: NewQuoteForm, key: string, read: Partial<ReleaseRead>): { form: NewQuoteForm; pickupOffer: QuoteStopDraft | null } {
+  const place = releasePickup(read); const vin = cleanVin(str(read.vin));
+  const pickupEmpty = !form.pickup.address.trim() && !form.pickup.city.trim();
+  const vehicles = form.vehicles.map(v => v.key !== key ? v : {
+    ...v, vin: v.vin.trim() ? v.vin : vin,
+    year: v.year.trim() || (/^\d{4}$/.test(str(read.year)) ? str(read.year) : ''), make: v.make.trim() || str(read.make).slice(0, 50), model: v.model.trim() || str(read.model).slice(0, 100),
+  });
+  const pickup = place && pickupEmpty ? { address: place.address, city: place.city, province: place.province || form.pickup.province } : form.pickup;
+  const same = place && place.address.toLowerCase() === form.pickup.address.trim().toLowerCase();
+  return { form: { ...form, vehicles, pickup }, pickupOffer: place && !pickupEmpty && !same ? place : null };
+}
+/** Other files on a new quote (web "Files"): uploaded as "other" after the quote exists. */
+export const QUOTE_FILE_TYPES = [...RELEASE_TYPES, 'image/webp'];
+export const MAX_NEW_QUOTE_FILES = 5;

@@ -384,3 +384,45 @@ ADMIN PORTAL PLAN - PHASE 2 PART 2 (new quote and quote editing, 11 December 202
   DELETE /api/admin/inquiries/:id   soft delete; 409 when converted.
   GET    /api/admin/customers?q&limit=20 (customers.view), /api/admin/customers/:id/locations,
          /api/admin/vin/decode?vin
+
+ADMIN PORTAL PLAN - PHASE 3 PART 1 (carrier profile, 11 December 2026)
+carriers.view to read, carriers.manage to change (same rules as the web carrier page).
+  GET    /api/admin/carriers/:id  -> carrier, summary (loads, delivered, routes, grade, unpaid,
+         insurance/agreement on file, agreement awaiting approval)
+  GET    .../contacts?limit=50, .../documents?limit=25 (file: .../documents/:docId/file),
+         .../notes?limit=25, .../activity?limit=10, .../grades, .../late-cars
+  PATCH  .../status { status, expected_status }  NEW optional expected_status: applied only
+         while the carrier still has it, else 409 { code: "CARRIER_CHANGED", status }.
+  PUT    /api/admin/carriers/:id { preferred }   favourite
+  POST   .../notes { content }  NEW: saves a carrier note under the staff member's name (the
+         web carrier page's note box only adds it on screen; it was never saved).
+  POST   .../contacts/:contactId/send-portal-access, .../reset-password  (emails)
+  POST   .../onboarding { action: "approve" }  countersign a submitted agreement
+
+ADMIN PORTAL PLAN - PHASE 3 PART 2 (customers, 11 December 2026)
+customers.view to read, customers.manage to change (same rules as the web; the Dispatcher role
+can view customers but not change them). No backend changes.
+  GET    /api/admin/customers?page=&limit=25&q=&type=  list (search, type filter)
+  GET    /api/admin/customers/:id  -> customer (contacts, locations, last 200 orders and invoices,
+         notes), account_summary
+  GET    .../activity?limit=10
+  PUT    /api/admin/customers/:id { credit_status: "good" | "on_hold" }  credit hold
+  POST   .../contacts/:contactId/send-portal-access, .../reset-password  (emails)
+  GET    .../statement?lang=en|fr  statement of account PDF (built from Zoho Books)
+  GET    /api/admin/invoices/:id/pdf  invoice PDF
+  POST   /api/admin/customers  new customer (web /admin/customers/new body; main contact,
+         optional address, terms, send_portal_access + sendInvite)
+
+ADMIN PORTAL PLAN - PHASE 4 (exceptions centre, notifications, text messages, 11 December 2026)
+  GET   /api/admin/exceptions?filter=open|critical|resolved|all&support=0   (orders.view)
+        NEW optional support=0: leaves out the web page's carrier, rate, customer, contact and
+        order lists (up to 5,000 rows each); the web never sends it.
+  GET   /api/admin/notifications?limit=100   any staff sign-in
+  POST  /api/admin/notifications { action: "read_one", key } | { action: "read_all" }
+  GET   /api/admin/sms/conversations?page=&limit=25&filter=&search=
+  GET   /api/admin/sms/conversations/:id    PATCH { read: true }
+  POST  /api/admin/sms/conversations/:id/reply { text, lastSeenMessageId }  (409 new_messages
+        if a text came in after the newest one shown; 503 sending_off where sending is off)
+  GET   /api/admin/sms/unread, /api/admin/sms/media/:file
+        CHANGED: these SMS routes accepted only the web cookie; they now also accept the mobile
+        staff token (web cookie unchanged; any staff member, as on the web).

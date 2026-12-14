@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { AppText, Button, Card, Checkbox, IconButton, ListRow, Segmented, TextField, styles } from '../../components/ui';
+import { AppText, Button, Card, Checkbox, IconButton, ListRow, Notice, Segmented, TextField, styles } from '../../components/ui';
 import { colors } from '../../design/theme';
 import { useAuth } from '../auth/provider';
 import { FilterChips } from '../customer/components';
@@ -33,7 +33,8 @@ export function QuoteStopFields({ title, stop, onChange, locations = [], disable
  */
 export function QuoteVehicleFields({ title, vehicle, onChange, onRemove, disabled, release }: {
   title: string; vehicle: QuoteVehicleDraft; onChange(patch: Partial<QuoteVehicleDraft>): void; onRemove?(): void; disabled?: boolean;
-  release?: { onPick(): void; busy?: boolean };
+  /** New quote: pick a file or take a photo; while the server reads it, `reading`; then what to check (`note`). */
+  release?: { onPick(): void; onPhoto?(): void; busy?: boolean; reading?: boolean; note?: { text: string; warn: boolean } | null; onUseForAll?(): void };
 }) {
   const { api, session } = useAuth();
   const [decoding, setDecoding] = useState(false); const [note, setNote] = useState<string | null>(null);
@@ -77,8 +78,12 @@ export function QuoteVehicleFields({ title, vehicle, onChange, onRemove, disable
       <View style={[styles.row, { flexWrap: 'wrap', gap: 6, alignItems: 'center' }]}>
         <Button compact secondary icon="attach" title={vehicle.release === 'attach' && vehicle.releaseName ? t('Change file') : t('Attach release')} busy={release.busy}
           disabled={disabled} onPress={release.onPick} />
+        {release.onPhoto && <Button compact secondary icon="camera-outline" title={t('Take a photo')} disabled={disabled || release.busy} onPress={release.onPhoto} />}
         {vehicle.release === 'attach' && vehicle.releaseName && <AppText tone="caption" numberOfLines={1} style={{ flex: 1 }}>{vehicle.releaseName}</AppText>}
       </View>
+      {release.reading && <AppText tone="caption">{t('Reading the release form…')}</AppText>}
+      {release.note && <Notice tone={release.note.warn ? 'warning' : 'info'} message={release.note.text} />}
+      {release.onUseForAll && !disabled && <Button compact variant="ghost" icon="copy-outline" title={t('Use this release for every car')} onPress={release.onUseForAll} />}
       <Checkbox label={t('No release needed')} checked={vehicle.release === 'not_required'} disabled={disabled}
         onPress={() => onChange(vehicle.release === 'not_required' ? { release: null } : { release: 'not_required' })} />
     </View>}

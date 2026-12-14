@@ -78,7 +78,7 @@ function QuoteScreen({ quote, permissions, refreshing, onRefresh }: { quote: Quo
     if (!dialog) return;
     const done = dialog.kind === 'status' ? await status.submit(dialog.action) : dialog.kind === 'build_route' ? await route.submit()
       : dialog.kind === 'convert' ? await convert.submit() : dialog.kind === 'delete' ? await remove.submit() : dialog.kind === 'choose' ? await pick.submit(dialog.rate) : await exclude.submit(dialog.rate);
-    if (done !== undefined && dialog.kind === 'delete') { setDialog(null); router.replace('/(workspace)/staff-quotes'); return; }
+    if (done !== undefined && dialog.kind === 'delete') { setDialog(null); router.replace('/(workspace)/(tabs)/staff-quotes'); return; }
     if (done !== undefined) setDialog(null);
   }
   const active = dialog?.kind === 'delete' ? remove : dialog?.kind === 'status' ? status : dialog?.kind === 'build_route' ? route : dialog?.kind === 'convert' ? convert : dialog?.kind === 'choose' ? pick : exclude;

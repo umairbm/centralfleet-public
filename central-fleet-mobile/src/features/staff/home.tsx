@@ -8,7 +8,7 @@ import { colors, radius } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
 import { can, type BoardStage } from '../../api/staff';
-import { useBoardCounts, useBoardGlance, useStaffMe } from './queries';
+import { useBoardCounts, useBoardGlance, useSmsUnread, useStaffMe, useStaffNotifications } from './queries';
 import { StaffOrderCard } from './components';
 
 import { t } from '../../i18n';
@@ -30,6 +30,9 @@ export function StaffHome() {
   ];
   const refresh = () => { void me.refetch(); void counts.refetch(); void late.refetch(); void unassigned.refetch(); };
   const firstName = me.data?.staff.name.split(' ')[0];
+  const texts = can(me.data, 'dashboard.view');
+  const notes = useStaffNotifications(120_000); const smsUnread = useSmsUnread();
+  const newNotes = notes.data?.unread_total ?? 0; const newTexts = texts ? smsUnread.data?.unread ?? 0 : 0;
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
     <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={counts.isRefetching || late.isRefetching} onRefresh={refresh} tintColor={colors.brand} />}>
@@ -39,6 +42,12 @@ export function StaffHome() {
       {!online && !demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}
       {me.isError && <><Notice error message={t('Could not load your staff account. Check your connection and try again.')} /><Button title={t('Try again')} secondary icon="refresh" onPress={refresh} /></>}
       {me.isPending && <><CardSkeleton /><CardSkeleton /></>}
+      {me.data && <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button compact secondary style={{ flex: 1 }} icon="notifications-outline" title={newNotes ? t('Notifications ({0})', [newNotes]) : t('Notifications')}
+          onPress={() => router.push('/(workspace)/staff-notifications')} />
+        {texts && <Button compact secondary style={{ flex: 1 }} icon="chatbubbles-outline" title={newTexts ? t('Texts ({0})', [newTexts]) : t('Texts')}
+          onPress={() => router.push('/(workspace)/staff-messages')} />}
+      </View>}
 
       {me.data && !orders && <Card><EmptyState icon="briefcase-outline" title={t('Nothing to show on the phone yet')}
         message={t('Your role ({0}) does not include orders. Please use the web admin for your work.', [me.data.staff.role_label])} /></Card>}

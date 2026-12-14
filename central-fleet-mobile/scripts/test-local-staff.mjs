@@ -2,7 +2,8 @@
 // mobile token with the same permission checks as the web, and nobody else can use it. Phase 5: staff
 // changes from the phone (assign, status, request update, notes, replies, dates) with stale-screen guards.
 // Admin plan phase 0: files and PDFs (order/carrier documents, invoice and PO PDFs, statements) accept the
-// phone's staff token with the route's permission.
+// phone's staff token with the route's permission. Admin plan phase 5: new carrier, customer edits, contacts, addresses
+// and carrier document upload (all on synthetic records created here and removed afterwards).
 // Isolated local backend and synthetic database only. Usage: npm run test:staff:local
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -33,6 +34,10 @@ const login = email => request('/api/mobile/auth/login', { method: 'POST', body:
 const sessions = [];
 const staffOrders = [];
 const staffQuotes = [];
+const carrierNotes = [];
+let chatId = null; let inboxStart = null;
+let creditBefore = null; let createdCustomer = null; let createdContactEmail = null;
+let carrierBefore = null; let createdCarrier = null;
 let roleSwapped = false;
 const ORDERS = '/api/admin/orders?page=1&limit=2&map_coords=0&include_carriers=0';
 
@@ -420,6 +425,210 @@ try {
   assert.equal((await request(qat, { method: 'DELETE', token: tok })).status, 409);
   pass('Delete quote from the phone: removed from the list (soft delete, 404 after); a converted quote cannot be deleted (409)');
 
+  // ---- Admin portal phase 3 part 1: carrier profile from the phone (MOB-OTHER; restored below) ----
+  const cat = '/api/admin/carriers/MOB-OTHER';
+  carrierBefore = await db.carrier.findUnique({ where: { id: 'MOB-OTHER' }, select: { status: true, preferred: true } });
+  const prof = await request(cat, { token: tok });
+  assert.equal(prof.status, 200); assert.equal(prof.data.carrier.id, 'MOB-OTHER'); assert.equal(typeof prof.data.summary.active_loads, 'number');
+  for (const part of ['/contacts?limit=50', '/documents?limit=25', '/notes?limit=25', '/activity?limit=10', '/grades', '/late-cars'])
+    assert.equal((await request(cat + part, { token: tok })).status, 200, part);
+  assert.equal((await request(cat, { token: customer.data.access_token })).status, 401);
+  assert.equal((await request(cat, { token: carrier.data.access_token })).status, 401);
+  pass('Carrier profile with the staff token: profile, contacts, documents, notes, activity, grades and late cars; customer and carrier tokens refused');
+
+  const shown = carrierBefore.status;
+  const otherStatus = shown === 'suspended' ? 'active' : 'suspended';
+  const staleCarrier = await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: otherStatus, expected_status: shown === 'pending' ? 'invited' : 'pending' } });
+  assert.equal(staleCarrier.status, 409); assert.equal(staleCarrier.data.code, 'CARRIER_CHANGED');
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, shown);
+  assert.equal((await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: 'suspended', expected_status: shown } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, 'suspended');
+  assert.equal((await request(cat + '/status', { method: 'PATCH', token: tok, body: { status: 'active', expected_status: 'suspended' } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).status, 'active');
+  pass('Carrier status from the phone: a stale screen is refused (409 CARRIER_CHANGED, nothing written); suspend and reinstate apply');
+
+  assert.equal((await request(cat, { method: 'PUT', token: tok, body: { preferred: !carrierBefore.preferred } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: 'MOB-OTHER' } })).preferred, !carrierBefore.preferred);
+  const cnote = await request(cat + '/notes', { method: 'POST', token: tok, body: { content: 'Synthetic carrier note from the phone' } });
+  assert.equal(cnote.status, 201); assert.equal(cnote.data.note.author, dispUser.name);
+  assert.equal((await request(cat + '/notes', { method: 'POST', token: tok, body: { content: ' ' } })).status, 400);
+  assert.ok((await request(cat + '/notes?limit=25', { token: tok })).data.notes.some(n => n.id === cnote.data.note.id));
+  carrierNotes.push(cnote.data.note.id);
+  pass('Favourite toggled; a carrier note is saved under the staff member\'s name and listed (an empty one refused)');
+
+  assert.equal((await request(cat + '/contacts/abc/send-portal-access', { method: 'POST', token: tok })).status, 400);
+  assert.equal((await request(cat + '/contacts/999999999/reset-password', { method: 'POST', token: tok })).status, 404);
+  const approveEarly = await request(cat + '/onboarding', { method: 'POST', token: tok, body: { action: 'approve' } });
+  assert.ok([404, 409].includes(approveEarly.status), JSON.stringify(approveEarly.data));
+  pass('Portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent); approving an unsigned agreement is refused');
+
+  // ---- Admin portal phase 3 part 2: customers from the phone (MOB-CUSTOMER credit restored; created customer removed below) ----
+  const cus = '/api/admin/customers/MOB-CUSTOMER';
+  const clist = await request('/api/admin/customers?page=1&limit=25', { token: tok });
+  assert.equal(clist.status, 200); assert.ok(clist.data.customers.some(c => c.id === 'MOB-CUSTOMER')); assert.equal(typeof clist.data.total, 'number');
+  const csearch = await request('/api/admin/customers?page=1&limit=25&q=MOB-CUSTOMER&type=all', { token: tok });
+  assert.equal(csearch.status, 200); assert.ok(csearch.data.customers.some(c => c.id === 'MOB-CUSTOMER'));
+  const cprof = await request(cus, { token: tok });
+  assert.equal(cprof.status, 200); assert.equal(cprof.data.customer.id, 'MOB-CUSTOMER'); assert.ok(Array.isArray(cprof.data.customer.invoices));
+  assert.equal((await request(cus + '/activity?limit=10', { token: tok })).status, 200);
+  for (const other of [customer.data.access_token, carrier.data.access_token]) {
+    assert.equal((await request('/api/admin/customers?page=1&limit=25', { token: other })).status, 401);
+    assert.equal((await request(cus + '/statement?lang=en', { token: other })).status, 401);
+  }
+  pass('Customers with the staff token: list, search, profile and activity; customer and carrier tokens refused (statement too)');
+
+  const atok = admin.data.access_token;
+  assert.equal((await request(cus, { method: 'PUT', token: tok, body: { credit_status: 'on_hold' } })).status, 403);
+  creditBefore = (await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' }, select: { creditStatus: true } })).creditStatus;
+  assert.equal((await request(cus, { method: 'PUT', token: atok, body: { credit_status: 'on_hold' } })).status, 200);
+  assert.equal((await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' } })).creditStatus, 'on_hold');
+  assert.equal((await request(cus, { method: 'PUT', token: atok, body: { credit_status: 'good' } })).status, 200);
+  assert.equal((await db.organization.findUnique({ where: { id: 'MOB-CUSTOMER' } })).creditStatus, 'good');
+  assert.equal((await request(cus + '/contacts/abc/send-portal-access', { method: 'POST', token: atok })).status, 400);
+  assert.equal((await request(cus + '/contacts/999999999/reset-password', { method: 'POST', token: atok })).status, 404);
+  pass('Credit hold put on and removed from the phone (a dispatcher without "Manage customers" is refused, 403); portal invite and reset link reach the server checks (bad or unknown contact refused, nothing sent)');
+
+  const stamp = Date.now();
+  const newEmail = `mobile.newcustomer.${stamp}@example.invalid`;
+  const made = await request('/api/admin/customers', { method: 'POST', token: atok, body: {
+    company_name: `Synthetic Test Customer ${stamp}`, customer_type: 'dealership', primary_address: '1 Example Street', primary_city: 'Toronto', primary_province: 'ON', primary_postal_code: 'A1A 1A1',
+    notes: '', primary_contact: { name: 'Synthetic Contact', role: 'gm', phone: '4165550123', email: newEmail },
+    billing_contact_different: false, billing_contact: { name: '', role: 'billing', phone: '', email: '' }, additional_contacts: [],
+    payment_terms: 'net_30', credit_status: 'good', night_dropoff: null, send_portal_access: false, portal_email: newEmail, welcome_message: '', sendInvite: false,
+  } });
+  assert.equal(made.status, 201, JSON.stringify(made.data)); createdCustomer = made.data.customer.id; createdContactEmail = newEmail;
+  assert.equal(made.data.invite_email.attempted, 0);
+  const madeRow = await db.organization.findUnique({ where: { id: createdCustomer }, include: { organizationLocations: true } });
+  assert.equal(madeRow.contactEmail, newEmail); assert.equal(madeRow.organizationLocations.length, 1);
+  assert.equal((await request('/api/admin/customers', { method: 'POST', token: atok, body: { company_name: 'x', customer_type: 'dealership', primary_contact: { name: 'x' } } })).status, 400);
+  pass('New customer from the phone: created with its contact and address, no invite sent when not asked; missing fields refused (400)');
+
+  // ---- Admin portal phase 5: create and edit carriers and customers (synthetic records created here, removed below) ----
+  const p5Email = `mobile.newcarrier.${stamp}@example.invalid`;
+  const p5Body = { company_name: `Synthetic Test Carrier ${stamp}`, contact_name: 'Synthetic Dispatch', contact_email: p5Email, contact_phone: '5145550111',
+    address: '2 Example Road', city: 'Laval', province: 'QC', postal_code: 'H7N 1A1', country: 'CA', insurance_expiry: '2027-06-30', status: 'active', notes: '', portal_access: false, preferred: false };
+  assert.equal((await request('/api/admin/carriers', { method: 'POST', token: atok, body: { ...p5Body, contact_email: createdContactEmail } })).status, 409, 'a customer login is not reused for a carrier');
+  const p5Made = await request('/api/admin/carriers', { method: 'POST', token: atok, body: p5Body });
+  assert.equal(p5Made.status, 201, JSON.stringify(p5Made.data)); createdCarrier = p5Made.data.carrier.id;
+  const p5Row = await db.carrier.findUnique({ where: { id: createdCarrier }, include: { carrierLocations: true } });
+  assert.equal(p5Row.contactEmail, p5Email); assert.equal(p5Row.carrierLocations.length, 1); assert.equal(p5Row.insuranceExpiry.toISOString().slice(0, 10), '2027-06-30');
+  assert.equal((await request('/api/admin/carriers', { method: 'POST', token: atok, body: p5Body })).status, 409, 'the same carrier twice is refused');
+  assert.equal((await request('/api/admin/carriers', { method: 'POST', token: atok, body: { company_name: 'x' } })).status, 400);
+  pass(`New carrier from the phone: created with its main contact and head office (signup email to the local mail catcher only); a duplicate, a customer's login and missing fields are refused`);
+
+  const p5Car = `/api/admin/carriers/${createdCarrier}`;
+  assert.equal((await request(p5Car + '/contacts', { method: 'POST', token: atok, body: { name: 'x', email: createdContactEmail } })).data?.code, 'CUSTOMER_LOGIN');
+  const p5Added = await request(p5Car + '/contacts', { method: 'POST', token: atok, body: { name: 'Synthetic Billing', email: `mobile.cbill.${stamp}@example.invalid`, phone: '', role: 'billing', is_primary: false } });
+  assert.ok([200, 201].includes(p5Added.status), JSON.stringify(p5Added.data));
+  const p5List = (await request(p5Car + '/contacts?limit=50', { token: atok })).data.contacts;
+  const p5Bill = p5List.find(c => c.email === `mobile.cbill.${stamp}@example.invalid`); assert.ok(p5Bill && !p5Bill.is_primary);
+  assert.equal((await request(p5Car + '/contacts/' + p5Bill.id, { method: 'PUT', token: atok, body: { role: 'accounting', is_primary: true } })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: createdCarrier } })).contactEmail, `mobile.cbill.${stamp}@example.invalid`, 'the new main contact becomes the carrier contact');
+  assert.equal((await request(p5Car + '/contacts/' + p5Bill.id, { method: 'DELETE', token: atok })).status, 200);
+  assert.equal((await db.carrier.findUnique({ where: { id: createdCarrier } })).contactEmail, p5Email, 'removing the main contact hands it back');
+  assert.equal((await request(p5Car + '/contacts/' + p5Bill.id, { method: 'DELETE', token: atok })).status, 404);
+  pass('Carrier contacts from the phone: add, edit and make main, remove (the next contact becomes main); a customer login refused (409), removing twice is 404');
+
+  const p5Form = new FormData(); p5Form.append('document_type', 'insurance_cert'); p5Form.append('expiry_date', '2027-09-30');
+  p5Form.append('file', new Blob([Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')], { type: 'application/pdf' }), 'synthetic-insurance.pdf');
+  const p5Up = await fetch(base + p5Car + '/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + atok }, body: p5Form, signal: AbortSignal.timeout(120000) });
+  assert.ok([200, 201].includes(p5Up.status), await p5Up.text());
+  assert.equal((await db.carrier.findUnique({ where: { id: createdCarrier } })).insuranceExpiry.toISOString().slice(0, 10), '2027-09-30');
+  const p5NoDate = new FormData(); p5NoDate.append('document_type', 'cargo_insurance');
+  p5NoDate.append('file', new Blob([Buffer.from('%PDF-1.4\n%%EOF\n')], { type: 'application/pdf' }), 'x.pdf');
+  assert.equal((await fetch(base + p5Car + '/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + atok }, body: p5NoDate })).status, 400);
+  const p5Docs = await request(p5Car + '/documents?limit=25', { token: atok });
+  assert.ok(p5Docs.data.documents.some(d => d.document_type === 'insurance_cert'));
+  const p5Disp = new FormData(); p5Disp.append('document_type', 'other'); p5Disp.append('file', new Blob([Buffer.from('%PDF-1.4\n%%EOF\n')], { type: 'application/pdf' }), 'x.pdf');
+  assert.equal((await fetch(base + p5Car + '/documents', { method: 'POST', headers: { Authorization: 'Bearer ' + customer.data.access_token }, body: p5Disp })).status, 401);
+  pass('Carrier document upload from the phone: an insurance certificate is saved and updates the insurance date; no expiry date refused (400); a customer token refused');
+
+  const p5Cus = `/api/admin/customers/${createdCustomer}`;
+  assert.equal((await request(p5Cus, { method: 'PUT', token: tok, body: { notes: 'x' } })).status, 403);
+  const p5Edit = await request(p5Cus, { method: 'PUT', token: atok, body: { company_name: `Synthetic Test Customer ${stamp} Ltd`, billing_email: `mobile.ap.${stamp}@example.invalid`, night_dropoff: 'no', notes: 'Synthetic note' } });
+  assert.equal(p5Edit.status, 200, JSON.stringify(p5Edit.data)); assert.equal(p5Edit.data.customer.night_dropoff, 'no');
+  const p5Org = await db.organization.findUnique({ where: { id: createdCustomer } });
+  assert.equal(p5Org.companyName, `Synthetic Test Customer ${stamp} Ltd`); assert.equal(p5Org.billingEmail, `mobile.ap.${stamp}@example.invalid`); assert.equal(p5Org.notes, 'Synthetic note');
+  pass('Customer details from the phone: name, invoice email, night drop-off and note saved (payment terms not sent here: they sync to the accounting system on live); a dispatcher refused (403)');
+
+  assert.equal((await request(p5Cus + '/contacts', { method: 'POST', token: atok, body: { name: 'x', email: p5Email } })).data?.code, 'CARRIER_LOGIN');
+  const p5CAdd = await request(p5Cus + '/contacts', { method: 'POST', token: atok, body: { name: 'Synthetic Ops', email: `mobile.ops.${stamp}@example.invalid`, phone: '4165550199', role: 'operations', is_primary: false } });
+  assert.ok([200, 201].includes(p5CAdd.status), JSON.stringify(p5CAdd.data)); assert.equal(p5CAdd.data.invite_email.attempted, 1, 'new customers have the portal on, as on the web, so the contact is emailed (local mail catcher only)');
+  const p5CId = p5CAdd.data.contact.id;
+  assert.equal((await request(p5Cus + '/contacts/' + p5CId, { method: 'PUT', token: atok, body: { role: 'billing', language: 'fr' } })).status, 200);
+  assert.equal((await request(p5Cus, { token: atok })).data.customer.contacts.find(c => c.id === p5CId).language, 'fr');
+  assert.equal((await request(p5Cus + '/contacts/999999999', { method: 'PUT', token: atok, body: { role: 'billing' } })).status, 404);
+  assert.equal((await request(p5Cus + '/contacts/' + p5CId, { method: 'DELETE', token: atok })).status, 200);
+  assert.equal((await request(p5Cus + '/contacts/' + p5CId, { method: 'DELETE', token: atok })).status, 404);
+  pass('Customer contacts from the phone: add (their portal login emailed, to the local mail catcher), edit role and language, remove; a carrier login refused (409); unknown contact 404 instead of a server error');
+
+  const p5Loc = await request(p5Cus + '/locations', { method: 'POST', token: atok, body: { name: 'Synthetic Lot', address: '3 Example Ave', city: 'Ottawa', province: 'on', postal_code: 'K1A 0B1', contact_name: null, contact_phone: '', is_default: false } });
+  assert.ok([200, 201].includes(p5Loc.status), JSON.stringify(p5Loc.data)); const p5LocId = p5Loc.data.location.id;
+  assert.equal((await request(p5Cus + '/locations/' + p5LocId, { method: 'PUT', token: atok, body: { city: 'Kanata', is_default: true } })).status, 200);
+  const p5Locs = await db.customerLocation.findMany({ where: { organizationId: createdCustomer } });
+  assert.equal(p5Locs.find(l => l.id === p5LocId).city, 'Kanata'); assert.equal(p5Locs.filter(l => l.isDefault).length, 1);
+  const p5Old = p5Locs.find(l => l.id !== p5LocId);
+  assert.equal((await request(p5Cus + '/locations/' + p5LocId, { method: 'DELETE', token: atok })).status, 400, 'the only default cannot be deleted');
+  assert.equal((await request(p5Cus + '/locations/' + p5Old.id, { method: 'DELETE', token: atok })).status, 200);
+  assert.equal((await request(p5Cus + '/locations/nope-123', { method: 'PUT', token: atok, body: { city: 'x' } })).status, 404);
+  pass('Customer addresses from the phone: add, edit and make default, delete; the only default address cannot be deleted (400); unknown address 404');
+
+  // ---- Admin portal phase 6: reading a release form (the local server has no AI key: only the "not set up" answer is checked) ----
+  const p6Photo = () => { const f = new FormData(); f.append('file', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9])], { type: 'image/jpeg' }), 'release.jpg'); return f; };
+  const p6Read = await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: p6Photo(), signal: AbortSignal.timeout(120000) });
+  const p6Body = await p6Read.json();
+  assert.equal(p6Read.status, 422, JSON.stringify(p6Body)); assert.match(p6Body.error, /isn't set up/);
+  assert.equal((await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: new FormData() })).status, 400);
+  assert.equal((await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + customer.data.access_token }, body: p6Photo() })).status, 401);
+  pass('Release form reading with the staff token: the request reaches the reader, which answers "not set up" on this server (no AI key; nothing saved); no file refused (400); a customer token refused');
+
+  // ---- Admin portal phase 4: exceptions centre, notifications, text messages (synthetic chat removed below) ----
+  const p4Centre = await request('/api/admin/exceptions?filter=open&support=0', { token: tok });
+  assert.equal(p4Centre.status, 200); assert.ok(Array.isArray(p4Centre.data.exceptions)); assert.equal(typeof p4Centre.data.counts.Open, 'number');
+  assert.deepEqual(p4Centre.data.support.customers, []); assert.deepEqual(p4Centre.data.support.orders, []);
+  assert.ok(p4Centre.data.exceptions.every(e => e.status === 'open'));
+  const p4CentreWeb = await request('/api/admin/exceptions?filter=open', { token: tok });
+  assert.ok(p4CentreWeb.data.support.customers.length > 0, 'the web still gets its lists');
+  assert.equal((await request('/api/admin/exceptions?filter=open&support=0', { token: customer.data.access_token })).status, 401);
+  pass('Exceptions centre: open exceptions with counts; support=0 leaves out the web form lists (the web still gets them); other tokens refused');
+
+  inboxStart = new Date();
+  const p4Feed = await request('/api/admin/notifications?limit=100', { token: tok });
+  assert.equal(p4Feed.status, 200); assert.ok(Array.isArray(p4Feed.data.items)); assert.equal(typeof p4Feed.data.unread_total, 'number');
+  const p4Unread = p4Feed.data.items.find(i => !i.read && !i.resolved);
+  if (p4Unread) {
+    const p4One = await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_one', key: p4Unread.id, limit: 100 } });
+    assert.equal(p4One.status, 200); assert.equal(p4One.data.items.find(i => i.id === p4Unread.id).read, true);
+  }
+  assert.equal((await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_one', limit: 100 } })).status, 400);
+  const p4All = await request('/api/admin/notifications', { method: 'POST', token: tok, body: { action: 'read_all', limit: 100 } });
+  assert.equal(p4All.status, 200); assert.equal(p4All.data.unread_total, 0);
+  assert.equal((await request('/api/admin/notifications?limit=100', { token: carrier.data.access_token })).status, 401);
+  pass(`Notifications with the staff token: ${p4Feed.data.items.length} items, one marked read, then all; a carrier token refused`);
+
+  const p4Phone = '+15555550' + String(Date.now()).slice(-3);
+  const p4Chat = await db.smsConversation.create({ data: { threadKey: 'mobile-test-' + Date.now(), phone: p4Phone, displayName: 'Synthetic Texter', company: 'Synthetic Co',
+    messageCount: 2, inboundCount: 1, firstMessageAt: new Date(Date.now() - 120000), lastMessageAt: new Date(Date.now() - 60000), lastDirection: 'inbound',
+    lastPreview: 'Synthetic question about a pickup', lastInboundAt: new Date(Date.now() - 60000), lastOutboundAt: new Date(Date.now() - 120000) } });
+  chatId = p4Chat.id;
+  await db.smsMessage.create({ data: { conversationId: p4Chat.id, fingerprint: 'mt-out-' + p4Chat.id + '-' + Date.now(), direction: 'outbound', body: 'Synthetic hello', sentAt: new Date(Date.now() - 120000), source: 'app', status: 'Delivered' } });
+  const p4Inbound = await db.smsMessage.create({ data: { conversationId: p4Chat.id, fingerprint: 'mt-in-' + p4Chat.id + '-' + Date.now(), direction: 'inbound', body: 'Synthetic question about a pickup', sentAt: new Date(Date.now() - 60000), source: 'app', status: 'Received' } });
+  const p4Chats = await request('/api/admin/sms/conversations?page=1&limit=25&filter=unread&search=Synthetic%20Texter', { token: tok });
+  assert.equal(p4Chats.status, 200, JSON.stringify(p4Chats.data)); assert.ok(p4Chats.data.conversations.some(c => c.id === p4Chat.id && c.unread === 1));
+  const p4One = await request(`/api/admin/sms/conversations/${p4Chat.id}`, { token: tok });
+  assert.equal(p4One.status, 200); assert.equal(p4One.data.messages.length, 2);
+  assert.equal((await request(`/api/admin/sms/conversations/${p4Chat.id}`, { method: 'PATCH', token: tok, body: { read: true } })).status, 200);
+  assert.ok((await db.smsConversation.findUnique({ where: { id: p4Chat.id } })).lastReadAt);
+  assert.equal((await request('/api/admin/sms/unread', { token: tok })).status, 200);
+  const p4Sent = await request(`/api/admin/sms/conversations/${p4Chat.id}/reply`, { method: 'POST', token: tok, body: { text: 'Synthetic reply', lastSeenMessageId: p4Inbound.id } });
+  assert.equal(p4Sent.status, 503); assert.equal(p4Sent.data.code, 'sending_off');
+  assert.equal(await db.smsMessage.count({ where: { conversationId: p4Chat.id } }), 2);
+  for (const p4Other of [customer.data.access_token, carrier.data.access_token]) {
+    assert.equal((await request('/api/admin/sms/conversations?page=1&limit=25', { token: p4Other })).status, 401);
+    assert.equal((await request(`/api/admin/sms/conversations/${p4Chat.id}/reply`, { method: 'POST', token: p4Other, body: { text: 'x' } })).status, 401);
+  }
+  pass('Text messages with the staff token: list (unread filter and search), conversation, marked read, unread count; a reply is refused on this server (sending off, nothing sent); other tokens refused');
+
   await db.user.update({ where: { email: DISPATCHER }, data: { role: 'accounting' } });
   roleSwapped = true;
   assert.equal((await request('/api/admin/exceptions', { method: 'POST', token: tok, body: { order_id: orderA, type: 'other', description: 'must not be saved' } })).status, 403);
@@ -442,6 +651,35 @@ try {
   // Test orders are closed so they do not fill the board's open columns on later runs.
   if (staffOrders.length) await db.order.updateMany({ where: { id: { in: staffOrders } }, data: { status: 'cancelled' } }).catch(() => {});
   // Test quotes are soft-deleted (as the web's Delete quote does) so they leave the quotes list.
+  if (chatId) { await db.smsMessage.deleteMany({ where: { conversationId: chatId } }).catch(() => {}); await db.smsConversation.delete({ where: { id: chatId } }).catch(() => {}); }
+  if (inboxStart) {
+    const disp = await db.user.findUnique({ where: { email: DISPATCHER }, select: { id: true } });
+    if (disp) await db.adminNotificationRead.deleteMany({ where: { userId: disp.id, readAt: { gte: inboxStart } } }).catch(() => {});
+  }
+  if (creditBefore) await db.organization.update({ where: { id: 'MOB-CUSTOMER' }, data: { creditStatus: creditBefore } }).catch(() => {});
+  if (createdCustomer) {
+    const contactIds = (await db.orgMembership.findMany({ where: { organizationId: createdCustomer }, select: { contactId: true } }).catch(() => [])).map(m => m.contactId);
+    await db.orgMembership.deleteMany({ where: { organizationId: createdCustomer } }).catch(e => console.warn('cleanup memberships', e.message));
+    await db.contact.deleteMany({ where: { OR: [{ id: { in: contactIds } }, { email: createdContactEmail }] } }).catch(e => console.warn('cleanup contacts', e.message));
+    await db.customerLocation.deleteMany({ where: { organizationId: createdCustomer } }).catch(e => console.warn('cleanup locations', e.message));
+    await db.organization.delete({ where: { id: createdCustomer } }).catch(e => console.warn('cleanup customer', e.message));
+  }
+  if (createdCarrier) {
+    rmSync(resolve(mobile, '../central-fleet-backend-mobile/public/uploads/carriers', createdCarrier), { recursive: true, force: true });
+    const ids = (await db.carrierMembership.findMany({ where: { carrierId: createdCarrier }, select: { contactId: true } }).catch(() => [])).map(m => m.contactId);
+    await db.document.deleteMany({ where: { parentType: 'carrier', parentId: createdCarrier } }).catch(e => console.warn('cleanup carrier documents', e.message));
+    await db.carrierMembership.deleteMany({ where: { carrierId: createdCarrier } }).catch(e => console.warn('cleanup carrier memberships', e.message));
+    await db.contact.deleteMany({ where: { OR: [{ id: { in: ids } }, { email: { startsWith: 'mobile.cbill.' } }, { email: { startsWith: 'mobile.newcarrier.' } }] } }).catch(e => console.warn('cleanup carrier contacts', e.message));
+    for (const model of ['carrierLocation', 'carrierCoverage', 'carrierOnboardingIdentity', 'carrierOnboardingInvitation', 'carrierOnboarding'])
+      await db[model].deleteMany({ where: { carrierId: createdCarrier } }).catch(() => {});
+    await db.portalInviteToken.deleteMany({ where: { email: { startsWith: 'mobile.newcarrier.' } } }).catch(() => {});
+    await db.carrier.delete({ where: { id: createdCarrier } }).catch(async e => {
+      console.warn('carrier kept, archived instead:', e.message.split('\n').pop());
+      await db.carrier.update({ where: { id: createdCarrier }, data: { deletedAt: new Date(), status: 'inactive' } }).catch(() => {});
+    });
+  }
+  if (carrierBefore) await db.carrier.update({ where: { id: 'MOB-OTHER' }, data: carrierBefore }).catch(() => {});
+  if (carrierNotes.length) await db.note.deleteMany({ where: { id: { in: carrierNotes } } }).catch(() => {});
   if (staffQuotes.length) await db.inquiry.updateMany({ where: { id: { in: staffQuotes } }, data: { deletedAt: new Date() } }).catch(() => {});
   // Files the quote checks uploaded (backend worktree public/uploads, git-ignored).
   for (const id of staffQuotes) if (/^[A-Za-z0-9_-]+$/.test(id)) rmSync(resolve(mobile, '../central-fleet-backend-mobile/public/uploads/inquiries', id), { recursive: true, force: true });

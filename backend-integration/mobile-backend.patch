@@ -1,3 +1,47 @@
+diff --git a/src/app/admin/carriers/[id]/page.tsx b/src/app/admin/carriers/[id]/page.tsx
+index 8c61a2a..9f2a943 100644
+--- a/src/app/admin/carriers/[id]/page.tsx
++++ b/src/app/admin/carriers/[id]/page.tsx
+@@ -1326,23 +1326,23 @@ export default function CarrierDetailPage() {
+                 <Card title="Internal notes">
+                   <NoteTimeline
+                     notes={carrierNotes}
++                    // Saved on the server under the signed-in staff member's name (was only added on screen and
++                    // lost on reload). Pin and delete had no server side either, so they are not offered here.
+                     onAdd={(content: string) => {
+-                      const newNote: Note = {
+-                        id: `NOTE-LOCAL-${Date.now()}`,
+-                        parent_type: 'carrier',
+-                        parent_id: carrierId,
+-                        content,
+-                        author: 'Admin',
+-                        created_at: new Date().toISOString(),
+-                        pinned: false,
+-                      };
+-                      setCarrierNotes((prev) => [newNote, ...prev]);
+-                    }}
+-                    onPin={(id: string, pinned: boolean) => {
+-                      setCarrierNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned } : n)));
+-                    }}
+-                    onDelete={(id: string) => {
+-                      setCarrierNotes((prev) => prev.filter((n) => n.id !== id));
++                      void (async () => {
++                        try {
++                          const res = await fetch(`/api/admin/carriers/${encodeURIComponent(carrierId)}/notes`, {
++                            method: 'POST',
++                            headers: { 'Content-Type': 'application/json' },
++                            body: JSON.stringify({ content }),
++                          });
++                          const data = await res.json().catch(() => ({}));
++                          if (!res.ok || !data?.ok || !data.note) throw new Error(data?.error ?? 'Could not save the note.');
++                          setCarrierNotes((prev) => [data.note as Note, ...prev]);
++                        } catch (error) {
++                          window.alert(error instanceof Error ? error.message : 'Could not save the note.');
++                        }
++                      })();
+                     }}
+                   />
+                   {notesLoading && carrierNotes.length === 0 ? <div className="cfc-muted">Loading notes…</div> : null}
 diff --git a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts b/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
 index 3a7f469..83abe0a 100644
 --- a/src/app/api/admin/carrier-payments/[id]/pdf/route.ts
@@ -44,6 +88,29 @@ index bcbd248..4fed8dc 100644
      ]);
  
      return NextResponse.json({ ok: true });
+diff --git a/src/app/api/admin/carriers/[id]/contacts/route.ts b/src/app/api/admin/carriers/[id]/contacts/route.ts
+index d8b06ba..8b71773 100644
+--- a/src/app/api/admin/carriers/[id]/contacts/route.ts
++++ b/src/app/api/admin/carriers/[id]/contacts/route.ts
+@@ -92,6 +92,8 @@ export async function POST(request: Request, { params }: Params) {
+       if (!carrier) throw new Error("not-found");
+ 
+       const existing = await tx.contact.findFirst({ where: { email: normalizedEmail } });
++      // Same rule as creating a carrier: a customer's login is never turned into a carrier login.
++      if (existing?.type === "customer") throw new Error("customer-login");
+       const contact = existing
+         ? await tx.contact.update({
+             where: { id: existing.id },
+@@ -250,6 +252,9 @@ export async function POST(request: Request, { params }: Params) {
+     if (error instanceof Error && error.message === "not-found") {
+       return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
+     }
++    if (error instanceof Error && error.message === "customer-login") {
++      return NextResponse.json({ ok: false, code: "CUSTOMER_LOGIN", error: "This email belongs to a customer login. Use a separate carrier email." }, { status: 409 });
++    }
+     return NextResponse.json({ ok: false, error: "Failed to add contact." }, { status: 500 });
+   }
+ }
 diff --git a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts b/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
 index d298d4d..e133f86 100644
 --- a/src/app/api/admin/carriers/[id]/documents/[docId]/file/route.ts
@@ -69,6 +136,208 @@ index d298d4d..e133f86 100644
  
    const { id: carrierId, docId } = await context.params;
    const documentId = Number(docId);
+diff --git a/src/app/api/admin/carriers/[id]/notes/route.ts b/src/app/api/admin/carriers/[id]/notes/route.ts
+index 42f2fc2..8b2c68e 100644
+--- a/src/app/api/admin/carriers/[id]/notes/route.ts
++++ b/src/app/api/admin/carriers/[id]/notes/route.ts
+@@ -59,3 +59,25 @@ export async function GET(request: Request, { params }: Params) {
+     nextCursor: rows.length > limit && last ? encodeListCursor(last.createdAt, last.id) : null,
+   });
+ }
++
++/**
++ * Add an internal note to a carrier (the phone). Saved under the signed-in staff member's name.
++ * The web carrier page's note box currently only adds the note on screen; this saves it.
++ */
++export async function POST(request: Request, { params }: Params) {
++  const auth = await requireAdminAuthOrResponse();
++  if (auth.error) return auth.error;
++  const { id } = await params;
++  const body = (await request.json().catch(() => null)) as { content?: unknown } | null;
++  const content = typeof body?.content === "string" ? body.content.trim() : "";
++  if (!content) return NextResponse.json({ ok: false, error: "Write the note first." }, { status: 400 });
++  if (content.length > 2000) return NextResponse.json({ ok: false, error: "Keep the note under 2000 characters." }, { status: 400 });
++  const carrier = await prisma.carrier.findFirst({ where: { id, deletedAt: null }, select: { id: true } });
++  if (!carrier) return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
++  const user = await prisma.user.findUnique({ where: { id: auth.session.adminUserId }, select: { name: true } });
++  const note = await prisma.note.create({
++    data: { id: `N-${Date.now()}${Math.floor(Math.random() * 1000).toString().padStart(3, "0")}`, parentType: "carrier", parentId: id,
++      content, author: user?.name?.trim() || "Admin", pinned: false },
++  });
++  return NextResponse.json({ ok: true, note: mapNoteToApi(note) }, { status: 201 });
++}
+diff --git a/src/app/api/admin/carriers/[id]/status/route.ts b/src/app/api/admin/carriers/[id]/status/route.ts
+index f476e43..71952aa 100644
+--- a/src/app/api/admin/carriers/[id]/status/route.ts
++++ b/src/app/api/admin/carriers/[id]/status/route.ts
+@@ -18,13 +18,28 @@ export async function PATCH(request: Request, { params }: Params) {
+     return NextResponse.json({ ok: false, error: "Invalid status." }, { status: 400 });
+   }
+ 
++  // Optional (the phone sends it, the web does not): the status the screen showed. The change applies
++  // only while the carrier still has it, so a carrier someone else just suspended is not reactivated.
++  const expectedStatus = typeof body.expected_status === "string" && body.expected_status ? body.expected_status : null;
++
+   try {
+     const before = await prisma.carrier.findUnique({ where: { id }, select: { status: true } });
+-    const carrier = await prisma.carrier.update({
+-      where: { id },
+-      data: { status },
+-      select: { id: true, status: true, companyName: true },
+-    });
++    if (expectedStatus) {
++      const claimed = await prisma.carrier.updateMany({ where: { id, status: expectedStatus as never }, data: { status } });
++      if (claimed.count !== 1) {
++        const now = await prisma.carrier.findUnique({ where: { id }, select: { status: true } });
++        if (!now) return NextResponse.json({ ok: false, error: "Carrier not found." }, { status: 404 });
++        return NextResponse.json({ ok: false, code: "CARRIER_CHANGED", status: now.status,
++          error: "This carrier was changed by someone else since you opened it. Refresh it and check before trying again." }, { status: 409 });
++      }
++    }
++    const carrier = expectedStatus
++      ? (await prisma.carrier.findUniqueOrThrow({ where: { id }, select: { id: true, status: true, companyName: true } }))
++      : await prisma.carrier.update({
++          where: { id },
++          data: { status },
++          select: { id: true, status: true, companyName: true },
++        });
+     if (before?.status !== carrier.status) {
+       await auditDone({
+         adminUserId: __adminAuth.session.adminUserId,
+diff --git a/src/app/api/admin/carriers/route.ts b/src/app/api/admin/carriers/route.ts
+index b7e8c38..795cbaf 100644
+--- a/src/app/api/admin/carriers/route.ts
++++ b/src/app/api/admin/carriers/route.ts
+@@ -290,7 +290,16 @@ export async function POST(request: Request) {
+     const body = (await request.json()) as Record<string, unknown>;
+     const companyName = String(body.company_name ?? "").trim();
+     const contactName = String(body.contact_name ?? "").trim() || companyName;
+-    const contactEmail = normalizeEmail(body.contact_email);
++    // A bad or missing email is the user's mistake (400 with the reason), not a server error.
++    let contactEmail: string;
++    try {
++      contactEmail = normalizeEmail(body.contact_email);
++    } catch (error) {
++      if (!String(body.company_name ?? "").trim()) {
++        return NextResponse.json({ ok: false, error: "Company name and contact email are required." }, { status: 400 });
++      }
++      return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : "Enter a valid email address." }, { status: 400 });
++    }
+     const phoneParsed = parsePhoneField(body.contact_phone, {
+       required: false,
+       fieldLabel: "Contact phone",
+diff --git a/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts b/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
+index 7af227c..821677b 100644
+--- a/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
++++ b/src/app/api/admin/customers/[id]/contacts/[contactId]/route.ts
+@@ -8,6 +8,13 @@ import type { PortalNotificationChannelPrefs } from "@/types/portal";
+ 
+ type Params = { params: Promise<{ id: string; contactId: string }> };
+ 
++/** "not-found" from the transaction becomes 404 (another person removed it first) instead of a 500. */
++const notFound = (error: unknown) => {
++  if (error instanceof Error && error.message === "not-found") return null;
++  throw error;
++};
++const notFoundResponse = () => NextResponse.json({ ok: false, error: "Contact not found. It may have just been removed." }, { status: 404 });
++
+ export async function PUT(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+@@ -74,7 +81,8 @@ export async function PUT(request: Request, { params }: Params) {
+     }
+ 
+     return updated;
+-  });
++  }).catch(notFound);
++  if (!contact) return notFoundResponse();
+ 
+   // Making a contact primary must not change who gets which notification.
+   // Each contact's checkboxes stay exactly as the admin set them.
+@@ -129,7 +137,7 @@ export async function DELETE(_: Request, { params }: Params) {
+     return NextResponse.json({ ok: false, error: "Invalid contact id." }, { status: 400 });
+   }
+ 
+-  await prisma.$transaction(async (tx) => {
++  const removed = await prisma.$transaction(async (tx) => {
+     const membership = await tx.orgMembership.findUnique({
+       where: { contactId_organizationId: { contactId: parsedContactId, organizationId } },
+       select: { id: true, isPrimary: true },
+@@ -172,7 +180,8 @@ export async function DELETE(_: Request, { params }: Params) {
+         });
+       }
+     }
+-  });
++  }).then(() => true, notFound);
++  if (!removed) return notFoundResponse();
+ 
+   return NextResponse.json({ ok: true });
+ }
+diff --git a/src/app/api/admin/customers/[id]/contacts/route.ts b/src/app/api/admin/customers/[id]/contacts/route.ts
+index ae12519..7adbc62 100644
+--- a/src/app/api/admin/customers/[id]/contacts/route.ts
++++ b/src/app/api/admin/customers/[id]/contacts/route.ts
+@@ -35,6 +35,8 @@ export async function POST(request: Request, { params }: Params) {
+       throw new Error("Organization not found.");
+     }
+     const existing = await tx.contact.findFirst({ where: { email: normalizedEmail } });
++    // A carrier's login is never turned into a customer login (it would lose its carrier portal).
++    if (existing?.type === "carrier") throw new Error("carrier-login");
+     const upserted = existing
+       ? await tx.contact.update({
+           where: { id: existing.id },
+@@ -97,7 +99,13 @@ export async function POST(request: Request, { params }: Params) {
+     });
+ 
+     return { contact: upserted, isNewContact: !existing, organization, makePrimary };
++  }).catch((error: unknown) => {
++    if (error instanceof Error && error.message === "carrier-login") return "carrier-login" as const;
++    throw error;
+   });
++  if (result === "carrier-login") {
++    return NextResponse.json({ ok: false, code: "CARRIER_LOGIN", error: "This email belongs to a carrier login. Use a separate email for the customer contact." }, { status: 409 });
++  }
+ 
+   // Only a brand-new contact starts with every notification on. An existing
+   // contact keeps the checkboxes it already has, even when it becomes primary.
+diff --git a/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts b/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
+index d0c4931..b60ec53 100644
+--- a/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
++++ b/src/app/api/admin/customers/[id]/locations/[locationId]/route.ts
+@@ -22,6 +22,13 @@ function mapLocation(location: any) {
+   };
+ }
+ 
++/** "not-found" from the transaction becomes 404 (another person removed it first) instead of a 500. */
++const notFound = (error: unknown) => {
++  if (error instanceof Error && error.message === "not-found") return null;
++  throw error;
++};
++const notFoundResponse = () => NextResponse.json({ ok: false, error: "Address not found. It may have just been removed." }, { status: 404 });
++
+ export async function PUT(request: Request, { params }: Params) {
+   const __adminAuth = await requireAdminAuthOrResponse();
+   if (__adminAuth.error) return __adminAuth.error;
+@@ -67,7 +74,8 @@ export async function PUT(request: Request, { params }: Params) {
+         ...(body.is_default !== undefined ? { isDefault: Boolean(body.is_default) } : {}),
+       },
+     });
+-  });
++  }).catch(notFound);
++  if (!updated) return notFoundResponse();
+ 
+   return NextResponse.json({ ok: true, location: mapLocation(updated) });
+ }
+@@ -97,7 +105,8 @@ export async function DELETE(_: Request, { params }: Params) {
+ 
+     await tx.customerLocation.delete({ where: { id: locationId } });
+     return { blocked: false as const };
+-  });
++  }).catch(notFound);
++  if (!result) return notFoundResponse();
+ 
+   if (result.blocked) {
+     return NextResponse.json(
 diff --git a/src/app/api/admin/customers/[id]/statement/route.ts b/src/app/api/admin/customers/[id]/statement/route.ts
 index 3f32146..c5c908e 100644
 --- a/src/app/api/admin/customers/[id]/statement/route.ts
@@ -190,7 +459,7 @@ index 6be3048..dc66994 100644
        { ok: false, error: error instanceof Error ? error.message : "Failed to resolve exception." },
        { status: 400 }
 diff --git a/src/app/api/admin/exceptions/route.ts b/src/app/api/admin/exceptions/route.ts
-index 0c9d62a..2fbd422 100644
+index 0c9d62a..5ca9e1f 100644
 --- a/src/app/api/admin/exceptions/route.ts
 +++ b/src/app/api/admin/exceptions/route.ts
 @@ -1,9 +1,8 @@
@@ -237,7 +506,58 @@ index 0c9d62a..2fbd422 100644
  }
  
  export async function GET(request: Request) {
-@@ -202,6 +191,16 @@ export async function POST(request: Request) {
+@@ -43,6 +32,9 @@ export async function GET(request: Request) {
+ 
+   const { searchParams } = new URL(request.url);
+   const filter = searchParams.get("filter")?.trim().toLowerCase() ?? "all";
++  // The phone lists exceptions only: ?support=0 skips the carrier, rate, customer, contact and order
++  // lists the web page uses for its forms (up to 5,000 rows each). The web never sends it.
++  const withSupport = searchParams.get("support") !== "0";
+   const where: Prisma.ExceptionWhereInput = {};
+   if (filter === "open") {
+     where.status = "open";
+@@ -79,7 +71,7 @@ export async function GET(request: Request) {
+       by: ["status", "severity"],
+       _count: { _all: true },
+     }),
+-    prisma.carrier.findMany({
++    !withSupport ? [] : prisma.carrier.findMany({
+       where: { status: "active" },
+       orderBy: { companyName: "asc" },
+       select: {
+@@ -93,19 +85,19 @@ export async function GET(request: Request) {
+         status: true,
+       },
+     }),
+-    prisma.rate.findMany({
++    !withSupport ? [] : prisma.rate.findMany({
+       where: { status: "active" },
+       orderBy: { createdAt: "desc" },
+       select: { carrierId: true, allInRate: true, status: true },
+       take: 5000,
+     }),
+-    prisma.organization.findMany({
++    !withSupport ? [] : prisma.organization.findMany({
+       where: { deletedAt: null },
+       orderBy: { companyName: "asc" },
+       select: { id: true, companyName: true },
+       take: 5000,
+     }),
+-    prisma.contact.findMany({
++    !withSupport ? [] : prisma.contact.findMany({
+       where: { type: "customer", isPrimary: true, isActive: true },
+       orderBy: { id: "asc" },
+       select: {
+@@ -120,7 +112,7 @@ export async function GET(request: Request) {
+       },
+       take: 5000,
+     }),
+-    prisma.order.findMany({
++    !withSupport ? [] : prisma.order.findMany({
+       select: {
+         id: true,
+         carrierId: true,
+@@ -202,6 +194,16 @@ export async function POST(request: Request) {
        { status: 400 }
      );
    }
@@ -254,7 +574,7 @@ index 0c9d62a..2fbd422 100644
  
    const order = await prisma.order.findUnique({
      where: { id: orderId },
-@@ -211,7 +210,7 @@ export async function POST(request: Request) {
+@@ -211,7 +213,7 @@ export async function POST(request: Request) {
      return NextResponse.json({ ok: false, error: "Order not found." }, { status: 404 });
    }
  
@@ -926,6 +1246,134 @@ index f741766..e99e8fa 100644
      return NextResponse.json({ ok: false, error: result.error }, { status: result.code });
    }
  
+diff --git a/src/app/api/admin/sms/conversations/[id]/reply/route.ts b/src/app/api/admin/sms/conversations/[id]/reply/route.ts
+index 7de8fee..009330d 100644
+--- a/src/app/api/admin/sms/conversations/[id]/reply/route.ts
++++ b/src/app/api/admin/sms/conversations/[id]/reply/route.ts
+@@ -1,6 +1,6 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { syncFromRingCentral } from "@/lib/sms-archive";
+ import { SendBlocked, sendText, sendingEnabled } from "@/lib/sms-send";
+@@ -11,8 +11,10 @@ import { SendBlocked, sendText, sendingEnabled } from "@/lib/sms-send";
+  * RingCentral app) since the rep loaded it, nothing is sent and the rep sees it first.
+  */
+ export async function POST(request: Request, ctx: { params: Promise<{ id: string }> }) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
++  const session = auth.session;
+   const id = Number((await ctx.params).id);
+   // JSON for a text; multipart (text, lastSeenMessageId, photo files) when photos are attached.
+   let body: { text?: string; lastSeenMessageId?: number } | null = null;
+diff --git a/src/app/api/admin/sms/conversations/[id]/route.ts b/src/app/api/admin/sms/conversations/[id]/route.ts
+index 2ce3bbd..95c250b 100644
+--- a/src/app/api/admin/sms/conversations/[id]/route.ts
++++ b/src/app/api/admin/sms/conversations/[id]/route.ts
+@@ -1,14 +1,15 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { prisma } from "@/lib/prisma";
+ import { markConversationRead, syncSoon } from "@/lib/sms-archive";
+ import { getConversation } from "@/lib/sms-archive-queries";
+ import { LEAD_STAGES } from "@/lib/sms-leads";
+ 
+ export async function GET(_request: Request, ctx: { params: Promise<{ id: string }> }) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   syncSoon();
+   const id = Number((await ctx.params).id);
+   if (!Number.isInteger(id)) return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
+@@ -19,8 +20,9 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
+ 
+ /** Lead actions: stage, owner, do-not-text. */
+ export async function PATCH(request: Request, ctx: { params: Promise<{ id: string }> }) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   const id = Number((await ctx.params).id);
+   const body = (await request.json().catch(() => ({}))) as { stage?: string | null; assignedUserId?: number | null; doNotText?: boolean; read?: boolean };
+   // Read / unread: here and in RingCentral.
+diff --git a/src/app/api/admin/sms/conversations/route.ts b/src/app/api/admin/sms/conversations/route.ts
+index 44c0af4..a566e76 100644
+--- a/src/app/api/admin/sms/conversations/route.ts
++++ b/src/app/api/admin/sms/conversations/route.ts
+@@ -1,12 +1,14 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { syncSoon } from "@/lib/sms-archive";
+ import { inboxStats, listConversations } from "@/lib/sms-archive-queries";
+ 
+ export async function GET(request: Request) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
++  const session = auth.session;
+   syncSoon();
+   try {
+     const { searchParams } = new URL(request.url);
+diff --git a/src/app/api/admin/sms/media/[file]/route.ts b/src/app/api/admin/sms/media/[file]/route.ts
+index 47f20ea..1bda8c6 100644
+--- a/src/app/api/admin/sms/media/[file]/route.ts
++++ b/src/app/api/admin/sms/media/[file]/route.ts
+@@ -3,15 +3,16 @@ import path from "node:path";
+ 
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { MEDIA_DIR } from "@/lib/sms-archive";
+ 
+ const TYPES: Record<string, string> = { jpg: "image/jpeg", png: "image/png", gif: "image/gif", heic: "image/heic", mp4: "video/mp4", pdf: "application/pdf" };
+ 
+ /** An archived MMS photo/file (admins only). */
+ export async function GET(_request: Request, ctx: { params: Promise<{ file: string }> }) {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   const file = decodeURIComponent((await ctx.params).file);
+   if (!/^[0-9A-Za-z-]+\.[a-z0-9]+$/.test(file)) return NextResponse.json({ ok: false }, { status: 404 });
+   try {
+diff --git a/src/app/api/admin/sms/unread/route.ts b/src/app/api/admin/sms/unread/route.ts
+index f6fb61a..9c64e6d 100644
+--- a/src/app/api/admin/sms/unread/route.ts
++++ b/src/app/api/admin/sms/unread/route.ts
+@@ -1,13 +1,14 @@
+ import { NextResponse } from "next/server";
+ 
+-import { getSessionFromCookie } from "@/lib/auth";
++import { requireAdminCookieOrMobile } from "@/lib/admin-auth";
+ import { syncSoon } from "@/lib/sms-archive";
+ import { unreadChats } from "@/lib/sms-archive-queries";
+ 
+ /** Unread chats, for the Messages badge in the menus. */
+ export async function GET() {
+-  const session = await getSessionFromCookie();
+-  if (!session?.adminUserId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
++  // The web cookie as before, or a staff sign-in from the mobile app.
++  const auth = await requireAdminCookieOrMobile();
++  if (auth.error) return auth.error;
+   syncSoon(60_000);
+   return NextResponse.json({ ok: true, unread: await unreadChats() });
+ }
 diff --git a/src/app/api/carriers/loads/[id]/eta/route.ts b/src/app/api/carriers/loads/[id]/eta/route.ts
 index 44a1d9c..a872460 100644
 --- a/src/app/api/carriers/loads/[id]/eta/route.ts
