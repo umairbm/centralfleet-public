@@ -53,6 +53,7 @@
     "Customer details from the phone: name, invoice email, night drop-off and note saved (payment terms not sent here: they sync to the accounting system on live); a dispatcher refused (403)",
     "Customer contacts from the phone: add (their portal login emailed, to the local mail catcher), edit role and language, remove; a carrier login refused (409); unknown contact 404 instead of a server error",
     "Customer addresses from the phone: add, edit and make default, delete; the only default address cannot be deleted (400); unknown address 404",
+    "Release form reading with the staff token: the request reaches the reader, which answers \"not set up\" on this server (no AI key; nothing saved); no file refused (400); a customer token refused",
     "Exceptions centre: open exceptions with counts; support=0 leaves out the web form lists (the web still gets them); other tokens refused",
     "Notifications with the staff token: 100 items, one marked read, then all; a carrier token refused",
     "Text messages with the staff token: list (unread filter and search), conversation, marked read, unread count; a reply is refused on this server (sending off, nothing sent); other tokens refused",

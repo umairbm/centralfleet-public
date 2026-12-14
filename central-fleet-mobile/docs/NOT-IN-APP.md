@@ -90,4 +90,5 @@ logs, the audit log and SMS campaigns (Phase 8). These stay on the web:
 | New carrier (Phase 5) | Coverage areas and the insurance file on the form itself (added from the profile after); a choice to skip the signup email (the server always sends it, as on the web) | Not scheduled |
 | Text messages (Phase 4) | Starting a new conversation; lead stage, owner and do-not-text; sending photos | Not scheduled |
 | Notifications (Phase 4) | "Everyone's notifications" switch (`notifications.view_all`); French titles (the server sends English, as on the web) | Not scheduled |
+| Order (Phase 6) | Reading a release form uploaded on an order (the web shows what it read as a hint) | Not scheduled |
 | Order (Phase 1) | Anything in the web order page not listed in Phase 1 of the plan | Not scheduled |

@@ -129,3 +129,27 @@ test('notes and files: file entries hidden from notes, only safe attachment ids 
   assert.throws(() => quoteAttachmentPath('Q1', '../../etc'));
   assert.throws(() => quoteAttachmentPath('Q1', 'document:x'));
 });
+
+test('release form read: fills only what is empty, offers a different pickup, flags a doubtful VIN', async () => {
+  const { applyReleaseRead, releasePickup, releaseVinNote, emptyNewQuote: blank } = await import('../src/api/staff-quotes');
+  const read = { vin: '1hgcm82633a004352', vin_unclear: false, vin_check_digit_ok: true, vin_corrected: false, year: '2003', make: 'Honda', model: 'Accord',
+    pickup_name: 'Sample Auction', pickup_address: '10 Example Rd', pickup_city: 'Milton', pickup_province: 'on', pickup_postal_code: 'L9T 1A1' };
+  assert.deepEqual(releasePickup(read), { address: '10 Example Rd, Milton, ON L9T 1A1', city: 'Milton', province: 'ON' });
+  assert.equal(releasePickup({ ...read, pickup_province: 'NY' })!.province, '');
+  assert.equal(releasePickup({ pickup_address: null, pickup_city: null }), null);
+
+  const form = blank(); const key = form.vehicles[0].key;
+  const filled = applyReleaseRead(form, key, read);
+  assert.equal(filled.form.vehicles[0].vin, '1HGCM82633A004352'); assert.equal(filled.form.vehicles[0].make, 'Honda'); assert.equal(filled.form.vehicles[0].year, '2003');
+  assert.equal(filled.form.pickup.city, 'Milton'); assert.equal(filled.form.pickup.province, 'ON'); assert.equal(filled.pickupOffer, null);
+
+  const typed = { ...form, pickup: { address: '5 Other St, Toronto', city: 'Toronto', province: 'ON' }, vehicles: [{ ...form.vehicles[0], vin: 'JH4KA8260MC000000', make: 'Acura' }] };
+  const kept = applyReleaseRead(typed, key, read);
+  assert.equal(kept.form.vehicles[0].vin, 'JH4KA8260MC000000'); assert.equal(kept.form.vehicles[0].make, 'Acura'); assert.equal(kept.form.pickup.city, 'Toronto');
+  assert.equal(kept.pickupOffer!.city, 'Milton');
+  assert.equal(applyReleaseRead(typed, 'other-key', read).form.vehicles[0].vin, 'JH4KA8260MC000000');
+
+  assert.equal(releaseVinNote(read), null);
+  assert.ok(releaseVinNote({ ...read, vin: null })); assert.ok(releaseVinNote({ ...read, vin_check_digit_ok: false }));
+  assert.ok(releaseVinNote({ ...read, vin_corrected: true })); assert.ok(releaseVinNote({ ...read, vin_unclear: true }));
+});

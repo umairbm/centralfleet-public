@@ -573,6 +573,15 @@ try {
   assert.equal((await request(p5Cus + '/locations/nope-123', { method: 'PUT', token: atok, body: { city: 'x' } })).status, 404);
   pass('Customer addresses from the phone: add, edit and make default, delete; the only default address cannot be deleted (400); unknown address 404');
 
+  // ---- Admin portal phase 6: reading a release form (the local server has no AI key: only the "not set up" answer is checked) ----
+  const p6Photo = () => { const f = new FormData(); f.append('file', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 0xff, 0xd9])], { type: 'image/jpeg' }), 'release.jpg'); return f; };
+  const p6Read = await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: p6Photo(), signal: AbortSignal.timeout(120000) });
+  const p6Body = await p6Read.json();
+  assert.equal(p6Read.status, 422, JSON.stringify(p6Body)); assert.match(p6Body.error, /isn't set up/);
+  assert.equal((await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: new FormData() })).status, 400);
+  assert.equal((await fetch(base + '/api/admin/orders/read-release-form', { method: 'POST', headers: { Authorization: 'Bearer ' + customer.data.access_token }, body: p6Photo() })).status, 401);
+  pass('Release form reading with the staff token: the request reaches the reader, which answers "not set up" on this server (no AI key; nothing saved); no file refused (400); a customer token refused');
+
   // ---- Admin portal phase 4: exceptions centre, notifications, text messages (synthetic chat removed below) ----
   const p4Centre = await request('/api/admin/exceptions?filter=open&support=0', { token: tok });
   assert.equal(p4Centre.status, 200); assert.ok(Array.isArray(p4Centre.data.exceptions)); assert.equal(typeof p4Centre.data.counts.Open, 'number');

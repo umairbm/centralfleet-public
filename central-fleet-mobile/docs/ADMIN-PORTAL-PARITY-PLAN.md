@@ -312,6 +312,10 @@ manage customers).
 
 ### Phase 6 – Quote and order extras (S–M)
 
+> **Done 12 December 2026** (see PROGRESS.txt): release form read from a file or photo on each car
+> of the new-quote form, and other files on that form. The actual reading needs the AI key on live;
+> local tests only reach the "not set up" answer. The order page's release hint stays on the web.
+
 - **Attach files on the new-quote form:** pick or photograph files while creating the quote;
   they upload through the existing quote-attachment route right after the quote is created.
 - **Read a release form from a photo** (`orders/read-release-form`): take a photo, the server

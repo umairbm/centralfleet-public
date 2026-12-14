@@ -1391,6 +1391,31 @@ duplicate VIN, lane edit, note under the staff name, delete and converted refuse
 Not done: browser walkthrough and device check of the new screens (new quote, vehicle, lane,
 notes, files).
 
+ADMIN PORTAL PLAN - PHASE 6: QUOTE EXTRAS (12 December 2026)
+Done (staff new-quote form, same endpoints as the web):
+ - Release form per car: attach a file or take a photo. The server reads it at once
+   (POST /api/admin/orders/read-release-form, saves nothing): the VIN (and year, make, model)
+   and the pickup fill in where still empty; what staff typed is kept and a different pickup
+   on the release is offered ("Use it" / "Keep mine"). A doubtful VIN is flagged (corrected
+   character, check digit does not match, hard to read, none found). If the reader fails, the
+   reason is shown and the file stays attached. Reads run one at a time; an answer for a file
+   that was replaced meanwhile is dropped. "Use this release for every car" gives the same
+   file to the other cars.
+ - Other files (up to 5, file or photo) on the new-quote form; they upload as "other" quote
+   files right after the quote is created; a failed upload is reported, never retried as a
+   new quote.
+ - No backend change (the reader and the quote file route already accepted the staff token).
+ - Rules in src/api/staff-quotes.ts (releasePickup, releaseVinNote, applyReleaseRead);
+   19 new French texts.
+Validation: tsc OK; lint OK; npm test 139/139 (1 new release-read test); test:staff:local
+56/56 against the local server and synthetic DB only (1 new: the reader answers "not set up"
+because the local server has no AI key; no file refused; a customer token refused). No AI
+service was called, so the actual reading was not tested. The first run was cut off when the
+local dev server restarted itself for memory; the rerun passed.
+Not done: a real release form read (needs the AI key on live; try one on the live app with a
+real release before relying on it); device check of the camera; the order page's release
+hint (web shows what it read after an upload on an order) is not on the phone.
+
 ADMIN PORTAL PLAN - PHASE 5: CREATE AND EDIT CARRIERS AND CUSTOMERS (12 December 2026)
 Done (same endpoints and rules as the web):
  - Website fix: the carrier page's "Internal notes" box now saves through
