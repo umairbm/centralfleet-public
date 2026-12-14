@@ -2321,4 +2321,9 @@ export const fr: Record<string, string> = {
   "The quote was created, but {0} files did not upload. Add them from the quote page.": "La soumission a été créée, mais {0} fichiers n’ont pas été téléversés. Ajoutez-les à partir de la page de la soumission.",
   "Reading the release form…": "Lecture du formulaire de libération…",
   "Use this release for every car": "Utiliser ce formulaire pour chaque véhicule",
+  "App colours": "Couleurs de l’app",
+  "Graphite": "Graphite",
+  "Midnight": "Minuit",
+  "Copper": "Cuivre",
+  "Saved on this phone. Every screen uses the colours you choose.": "Enregistré sur ce téléphone. Tous les écrans utilisent les couleurs choisies.",
 };

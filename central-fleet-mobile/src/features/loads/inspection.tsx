@@ -319,9 +319,9 @@ export default function Inspection({ id, phase }: { id: string; phase: Phase }) 
         {requirements.map(item => {
           const target = sectionFor[item.key];
           const line = <>
-            <Ionicons name={item.met ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={item.met ? colors.brand : colors.subtle} accessible={false} />
+            <Ionicons name={item.met ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={item.met ? colors.success : colors.subtle} accessible={false} />
             <AppText style={{ flex: 1, color: item.met ? colors.ink : colors.muted }}>{item.label}</AppText>
-            {!item.met && target && <AppText style={{ color: colors.deep, fontWeight: '600' }}>{t('Go to step')}</AppText>}
+            {!item.met && target && <AppText style={{ color: colors.brand, fontWeight: '600' }}>{t('Go to step')}</AppText>}
           </>;
           // An unfinished line is a button that scrolls to the step that completes it.
           return !item.met && target ? <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={t('{0}: not done. Go to this step', [item.label])} onPress={() => goTo(target)}

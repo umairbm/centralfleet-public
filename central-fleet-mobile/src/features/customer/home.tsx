@@ -1,10 +1,10 @@
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, HeroStat, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
 import { useAuth } from '../auth/provider';
 import { BrandBar } from '../../components/brand-logo';
-import { colors, radius } from '../../design/theme';
+import { colors } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
 import { useCustomerHome } from './queries';
@@ -25,10 +25,10 @@ export function CustomerHome() {
   const activeCompany = companyNames.get(h?.active_organization_id ?? '');
   const c = h?.counts; const waiting = h?.quotes_waiting ?? 0; const latest = h?.latest_orders;
   const tiles = [
-    { n: c?.needs_carrier, label: t('Being scheduled'), filter: 'active' },
-    { n: c?.in_transit, label: t('In transit'), filter: 'active' },
-    { n: c?.late, label: t('Late'), filter: 'active' },
-    { n: c?.completed, label: t('Delivered'), filter: 'delivered' },
+    { n: c?.needs_carrier, label: t('Being scheduled'), filter: 'active', icon: 'time-outline', alert: false },
+    { n: c?.in_transit, label: t('In transit'), filter: 'active', icon: 'navigate-outline', alert: false },
+    { n: c?.late, label: t('Late'), filter: 'active', icon: 'alert-circle-outline', alert: true },
+    { n: c?.completed, label: t('Delivered'), filter: 'delivered', icon: 'checkmark-done-outline', alert: false },
   ] as const;
 
   return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
@@ -39,17 +39,14 @@ export function CustomerHome() {
       {demo && <Notice tone="info" message={t('Demo dealership · Sample orders, quotes and invoices. Nothing you do here is sent.')} />}
       {!online && !demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}
 
-      <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
+      <HeroCard>
         <AppText tone="label" style={{ color: colors.onDeep }}>{t('Your vehicles at a glance')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {tiles.map(tile => <Pressable key={tile.label} accessibilityRole="button" accessibilityLabel={t('{0} {1}. Show orders', [tile.n ?? t('Loading'), tile.label])}
-            onPress={() => router.push({ pathname: '/(workspace)/(tabs)/orders', params: { filter: tile.filter } })}
-            style={({ pressed }) => ({ flexGrow: 1, flexBasis: '45%', padding: 12, borderRadius: radius.md, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)' })}>
-            <AppText tone="title" style={{ color: tile.label === t('Late') && tile.n ? '#ffb4a8' : '#fff' }}>{tile.n ?? '—'}</AppText>
-            <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{tile.label}</AppText>
-          </Pressable>)}
+          {tiles.map(tile => <HeroStat key={tile.label} style={{ flexGrow: 1, flexBasis: '45%' }} icon={tile.icon} alert={tile.alert && Boolean(tile.n)}
+            value={tile.n ?? '—'} label={tile.label} a11yLabel={t('{0} {1}. Show orders', [tile.n ?? t('Loading'), tile.label])}
+            onPress={() => router.push({ pathname: '/(workspace)/(tabs)/orders', params: { filter: tile.filter } })} />)}
         </View>
-      </Card>
+      </HeroCard>
       <Button title={t('Request transport')} icon="add-circle-outline" onPress={() => router.push('/(workspace)/book')} />
 
       {(h?.invoices_overdue ?? 0) > 0 && <Notice tone="danger" title={t('Overdue')}

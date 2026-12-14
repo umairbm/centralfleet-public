@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppText, Button, styles } from './ui';
-import { colors } from '../design/theme';
+import { colors, themed } from '../design/theme';
 import { calendarMonth } from './calendar-dates';
 import { formatDay, localToday } from '../lib/format';
 
@@ -44,9 +44,9 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
           <View accessibilityViewIsModal style={{ gap: 12 }}>
             <AppText tone="heading">{label}</AppText>
             <View style={fieldStyles.navigation}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Previous month')} style={fieldStyles.arrow} onPress={() => move(-1)}><Ionicons name="chevron-back" size={22} color={colors.deep} accessible={false} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Previous month')} style={fieldStyles.arrow} onPress={() => move(-1)}><Ionicons name="chevron-back" size={22} color={colors.brandInk} accessible={false} /></Pressable>
               <AppText testID="calendar-month" accessibilityRole="header" accessibilityLiveRegion="polite" style={{ flex: 1, textAlign: 'center', fontWeight: '700' }}>{calendar.title}</AppText>
-              <Pressable accessibilityRole="button" accessibilityLabel={t('Next month')} style={fieldStyles.arrow} onPress={() => move(1)}><Ionicons name="chevron-forward" size={22} color={colors.deep} accessible={false} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('Next month')} style={fieldStyles.arrow} onPress={() => move(1)}><Ionicons name="chevron-forward" size={22} color={colors.brandInk} accessible={false} /></Pressable>
             </View>
             <View style={fieldStyles.grid}>
               {[t('Sun'), t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat')].map(day => <View key={day} style={fieldStyles.cell}><AppText style={{ fontSize: 12 }} tone="muted">{day}</AppText></View>)}
@@ -57,7 +57,7 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
                   aria-selected={selected} aria-disabled={blocked} disabled={blocked}
                   onPress={() => { onChange(date); setVisible(false); }}
                   style={[fieldStyles.cell, isToday && !selected && fieldStyles.today, selected && { backgroundColor: colors.brand }, blocked && { opacity: 0.3 }]}>
-                  <AppText style={selected ? { color: '#fff', fontWeight: '700' } : isToday ? { color: colors.deep, fontWeight: '700' } : undefined}>{Number(date.slice(-2))}</AppText>
+                  <AppText style={selected ? { color: '#fff', fontWeight: '700' } : isToday ? { color: colors.brand, fontWeight: '700' } : undefined}>{Number(date.slice(-2))}</AppText>
                 </Pressable> : <View key={`empty-${index}`} style={fieldStyles.cell} />;
               })}
             </View>
@@ -70,9 +70,9 @@ export function DateField({ label, value, onChange, disabled = false, minimumDat
   </View>;
 }
 
-const fieldStyles = StyleSheet.create({
+const makeFieldStyles = () => StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center', padding: 12 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(15, 15, 15, 0.5)', justifyContent: 'center', alignItems: 'center', padding: 12 },
   panel: { width: '100%', maxWidth: 420, maxHeight: '90%', flexGrow: 0, backgroundColor: '#fff', borderRadius: 20 },
   navigation: { flexDirection: 'row', alignItems: 'center' },
   arrow: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.pale, borderRadius: 12 },
@@ -80,3 +80,5 @@ const fieldStyles = StyleSheet.create({
   cell: { width: '14.285714%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   today: { borderWidth: 1.5, borderColor: colors.brand },
 });
+const fieldStyles = makeFieldStyles();
+themed(() => { Object.assign(fieldStyles, makeFieldStyles()); });

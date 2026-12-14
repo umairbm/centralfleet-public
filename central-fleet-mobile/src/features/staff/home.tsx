@@ -1,10 +1,10 @@
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, HeroStat, Notice, ScreenHeader, SectionHeader, styles } from '../../components/ui';
 import { useAuth } from '../auth/provider';
 import { BrandBar } from '../../components/brand-logo';
-import { colors, radius } from '../../design/theme';
+import { colors } from '../../design/theme';
 import { useIsOnline } from '../loads/queries';
 import { greeting } from '../../lib/format';
 import { can, type BoardStage } from '../../api/staff';
@@ -53,16 +53,13 @@ export function StaffHome() {
         message={t('Your role ({0}) does not include orders. Please use the web admin for your work.', [me.data.staff.role_label])} /></Card>}
 
       {orders && <>
-        <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
+        <HeroCard>
           <AppText tone="label" style={{ color: colors.onDeep }}>{t('Order board')}</AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {tiles.map(tile => <Pressable key={tile.label} accessibilityRole="button" accessibilityLabel={t('{0} {1}. Show orders', [tile.n ?? t('Loading'), tile.label])} onPress={() => showBoard(tile.stage)}
-              style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', padding: 12, borderRadius: radius.md, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)' })}>
-              <AppText tone="title" style={{ color: tile.alert && tile.n ? '#ffb4a8' : '#fff' }}>{tile.n ?? '—'}</AppText>
-              <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{tile.label}</AppText>
-            </Pressable>)}
+            {tiles.map(tile => <HeroStat key={tile.label} style={{ flexGrow: 1, flexBasis: '30%' }} alert={tile.alert && Boolean(tile.n)}
+              value={tile.n ?? '—'} label={tile.label} a11yLabel={t('{0} {1}. Show orders', [tile.n ?? t('Loading'), tile.label])} onPress={() => showBoard(tile.stage)} />)}
           </View>
-        </Card>
+        </HeroCard>
         {(counts.isError || late.isError) && <Notice error message={t('Could not load the board. Pull down to try again.')} />}
 
         <SectionHeader title={t('Late')} action={(c?.late ?? 0) > 3 ? <Button compact variant="ghost" title={t('See all')} onPress={() => showBoard('late')} /> : undefined} />

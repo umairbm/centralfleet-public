@@ -3,6 +3,7 @@ import { PanResponder, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { AppText, Button, Notice } from '../../components/ui';
+import { colors } from '../../design/theme';
 
 import { t } from '../../i18n';
 export type SignatureProps = { onChange(value: string | null): void; disabled?: boolean };
@@ -29,7 +30,7 @@ export default function SignaturePad({ onChange, disabled = false }: SignaturePr
   }), [disabled, onChange]);
   return <View style={{ gap: 12 }}>
     <AppText tone="muted">{t('Receiver signs below with a finger')}</AppText>
-    <View accessibilityLabel={t('Receiver signature pad')} ref={view} collapsable={false} {...responder.panHandlers} style={{ height: 180, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#57625d', borderStyle: 'dashed', borderRadius: 12, overflow: 'hidden' }}>
+    <View accessibilityLabel={t('Receiver signature pad')} ref={view} collapsable={false} {...responder.panHandlers} style={{ height: 180, backgroundColor: '#fff', borderWidth: 1.5, borderColor: colors.subtle, borderStyle: 'dashed', borderRadius: 12, overflow: 'hidden' }}>
       <Svg width="100%" height="100%">{paths.map((d, index) => <Path key={index} d={d} fill="none" stroke="#111" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />)}</Svg>
     </View>
     <View style={{ flexDirection: 'row', gap: 8 }}>

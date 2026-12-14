@@ -3,7 +3,7 @@ import { StatementPanel } from '../../../features/customer/statement';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage } from '../../../features/auth/provider';
 import { useInvoices } from '../../../features/customer/queries';
@@ -22,12 +22,12 @@ export default function Invoices() {
   const owed = all.filter(invoice => isOpen(invoice.status)).reduce((sum, invoice) => sum + (invoice.balance_due ?? 0), 0);
   const overdue = all.filter(invoice => invoice.status === 'overdue').length;
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={invoices.isRefetching} onRefresh={() => void invoices.refetch()} tintColor={colors.brand} />}>
-    <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep, gap: 4 }}>
+    <HeroCard style={{ gap: 4 }}>
       <AppText tone="label" style={{ color: colors.onDeep }}>{t('Balance owing')}</AppText>
       <AppText tone="title" style={{ color: '#fff' }}>{invoices.data ? moneyCad(owed) : '—'}</AppText>
       <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{[overdue ? tn(overdue, '{0} invoice is overdue.', '{0} invoices are overdue.') : t('From invoices not yet paid, including tax.'),
         invoices.hasNextPage ? t('Counts the {0} newest invoices loaded so far.', [all.length]) : ''].filter(Boolean).join(' ')}</AppText>
-    </Card>
+    </HeroCard>
     <View style={[styles.row, { gap: 10 }]}>
       {owed > 0 && <View style={{ flex: 1 }}><Button title={t('Pay by card')} icon="card-outline" onPress={() => router.push('/(workspace)/balance')} /></View>}
       <View style={{ flex: 1 }}><Button title={t('Statement PDF')} icon="document-text-outline" secondary onPress={() => setStatement(open => !open)} /></View>

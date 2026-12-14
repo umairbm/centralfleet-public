@@ -61,8 +61,8 @@ function Bubble({ message }: { message: OrderMessage }) {
   const mine = message.author_type === 'customer';
   return <View style={{ alignItems: mine ? 'flex-end' : 'flex-start' }}>
     <View accessibilityLabel={`${mine ? t('You') : message.author_name}: ${message.content}`}
-      style={{ maxWidth: '88%', gap: 4, padding: 12, borderRadius: radius.md, backgroundColor: mine ? colors.deep : '#fff', borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
-      <AppText tone="caption" style={{ color: mine ? colors.onDeep : colors.muted }}>
+      style={{ maxWidth: '88%', gap: 4, padding: 12, borderRadius: radius.md, backgroundColor: mine ? colors.brand : colors.surface, borderWidth: mine ? 0 : 1, borderColor: colors.border }}>
+      <AppText tone="caption" style={{ color: mine ? 'rgba(255,255,255,0.78)' : colors.muted }}>
         {mine ? t('You') : message.author_name} · {formatDateTime(message.created_at)}{message.is_update_request ? t(' · Update request') : ''}
       </AppText>
       <AppText selectable style={{ color: mine ? '#fff' : colors.ink }}>{message.content}</AppText>

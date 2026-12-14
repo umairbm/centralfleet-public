@@ -101,7 +101,7 @@ export default function Addresses() {
         : locations.data.map(location => <Card key={location.id} style={{ gap: 8 }}>
           <View style={[styles.row, { justifyContent: 'space-between', gap: 8 }]}>
             <AppText tone="label" style={{ flex: 1 }}>{location.name}</AppText>
-            {location.is_default && <Pill label={t('Default')} tone="success" />}
+            {location.is_default && <Pill label={t('Default')} tone="info" />}
           </View>
           <AppText selectable>{addressLine(location)}</AppText>
           {Boolean(location.contact_name || location.contact_phone) && <AppText tone="caption">{[location.contact_name, location.contact_phone].filter(Boolean).join(' · ')}</AppText>}

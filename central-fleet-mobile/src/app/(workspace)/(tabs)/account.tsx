@@ -14,6 +14,7 @@ import { StaffHub } from '../../../features/staff/hub';
 import { draftStorage } from '../../../storage/drafts';
 import { initials } from '../../../lib/format';
 import { LanguagePicker } from '../../../components/language-picker';
+import { ThemePicker } from '../../../components/theme-picker';
 
 import { t, tn } from '../../../i18n';
 type Item = { icon: IconName; title: string; subtitle: string; href: Href };
@@ -68,13 +69,19 @@ export default function More() {
         <AppText tone="subheading">{name}</AppText>
         {person?.name && <AppText tone="muted">{person.name}</AppText>}
         {person?.email && <AppText tone="caption" selectable>{person.email}</AppText>}
-        <Pill label={auth.session?.accountType === 'admin' ? t('Staff account') : auth.session?.accountType === 'carrier' ? t('Carrier account') : t('Customer account')} tone="success" />
+        <Pill label={auth.session?.accountType === 'admin' ? t('Staff account') : auth.session?.accountType === 'carrier' ? t('Carrier account') : t('Customer account')} tone="info" />
       </View>
     </Card>
 
     {isCarrier && <><SectionHeader title={t('Your work')} />{rows(work)}<SectionHeader title={t('Your company')} />{rows(company)}</>}
     {isCustomer && <><SectionHeader title={t('Your account')} />{rows(customerItems)}</>}
     {staff.data && <StaffHub permissions={staff.data.permissions} onError={setError} />}
+
+    <SectionHeader title={t('App colours')} />
+    <Card style={{ gap: 8 }}>
+      <ThemePicker />
+      <AppText tone="caption">{t('Saved on this phone. Every screen uses the colours you choose.')}</AppText>
+    </Card>
 
     <SectionHeader title={t('Language')} />
     <Card style={{ gap: 8 }}>

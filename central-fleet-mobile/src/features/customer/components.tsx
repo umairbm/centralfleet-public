@@ -45,7 +45,7 @@ export function OrderSteps({ status }: { status: string }) {
       const done = index <= step;
       return <View key={label} style={{ flex: 1, gap: 6 }}>
         <View style={[styles.trackerBar, { backgroundColor: done ? colors.brand : colors.border }]} />
-        <AppText tone="caption" style={{ color: done ? colors.deep : colors.muted, fontWeight: index === step ? '700' : '400' }}>{label}</AppText>
+        <AppText tone="caption" style={{ color: done ? colors.brandInk : colors.muted, fontWeight: index === step ? '700' : '400' }}>{label}</AppText>
       </View>;
     })}
   </View>;

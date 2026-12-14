@@ -41,7 +41,7 @@ export default function FleetMap() {
         <RouteMap testID="fleet-map" pins={pins} links={links} height={340} labels={false} onPinPress={pin => open(pin.id)}
           accessibilityLabel={tn(pins.length, 'Map of {0} load. The list below has the same loads.', 'Map of {0} loads. The list below has the same loads.')} />
         <View style={[styles.row, { gap: 12, flexWrap: 'wrap' }]}>
-          <Pill label={t('Pickup')} tone="info" icon="ellipse" /><Pill label={t('Delivery')} tone="success" icon="ellipse" />
+          <Pill label={t('Pickup')} tone="success" icon="ellipse" /><Pill label={t('Delivery')} tone="info" icon="ellipse" />
           {map.data?.truncated && <Pill label={t('Showing the first 100')} tone="warning" />}
         </View>
         {loads.length === 0 ? <Card><EmptyState icon="map-outline" title={t('Nothing on the road')} message={t('Active loads appear here once they are assigned to you.')} /></Card>

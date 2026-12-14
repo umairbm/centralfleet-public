@@ -11,7 +11,8 @@ export type RouteMapProps = {
   /** Text labels beside pins in the browser preview. Off for dense maps that have a list below. */
   labels?: boolean;
 };
-export const pinColors: Record<PinKind, string> = { pickup: colors.info, delivery: colors.brand, vehicle: '#d9480f' };
+// Getters: the pins follow the current colour theme.
+export const pinColors: Record<PinKind, string> = { get pickup() { return colors.success; }, get delivery() { return colors.brand; }, vehicle: '#e8590c' };
 export const pinLabels: Record<PinKind, string> = { pickup: 'Pickup', delivery: 'Delivery', vehicle: 'Vehicle' };
 
 export const validPoint = (lat: unknown, lng: unknown): LatLng | null =>

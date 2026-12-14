@@ -331,7 +331,7 @@ function Done({ outcome, demo }: { outcome: Outcome; demo: boolean }) {
     : router.replace({ pathname: '/(workspace)/(tabs)/quotes', params: { filter: 'active' } });
   return <ScrollView contentContainerStyle={styles.page}>
     <Card style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
-      <Ionicons name="checkmark-circle" size={56} color={colors.brand} accessible={false} />
+      <Ionicons name="checkmark-circle" size={56} color={colors.success} accessible={false} />
       <AppText tone="heading" style={{ textAlign: 'center' }}>{demo ? t('Demo only') : outcome.booked ? t('Transport booked') : t('Request sent')}</AppText>
       <AppText tone="muted" style={{ textAlign: 'center' }}>{demo ? t('Nothing was sent.') : outcome.booked
         ? t('Your order is created. We will confirm the pickup with you.')

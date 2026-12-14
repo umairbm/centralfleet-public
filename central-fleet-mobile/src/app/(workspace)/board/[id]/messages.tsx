@@ -60,8 +60,8 @@ function Bubble({ message }: { message: StaffOrderMessage }) {
   const staff = message.author_type === 'admin';
   return <View style={{ alignItems: staff ? 'flex-end' : 'flex-start' }}>
     <View accessibilityLabel={`${message.author_name}: ${message.content}`}
-      style={{ maxWidth: '88%', gap: 4, padding: 12, borderRadius: radius.md, backgroundColor: staff ? colors.deep : '#fff', borderWidth: staff ? 0 : 1, borderColor: colors.border }}>
-      <AppText tone="caption" style={{ color: staff ? colors.onDeep : colors.muted }}>
+      style={{ maxWidth: '88%', gap: 4, padding: 12, borderRadius: radius.md, backgroundColor: staff ? colors.brand : colors.surface, borderWidth: staff ? 0 : 1, borderColor: colors.border }}>
+      <AppText tone="caption" style={{ color: staff ? 'rgba(255,255,255,0.78)' : colors.muted }}>
         {message.author_name} · {formatDateTime(message.created_at)}{message.is_update_request ? t(' · Update request') : ''}
       </AppText>
       <AppText selectable style={{ color: staff ? '#fff' : colors.ink }}>{message.content}</AppText>

@@ -53,7 +53,7 @@ function Dealerships({ me }: { me: CustomerMe }) {
       {orgs.map(org => { const active = org.id === me.active_organization_id;
         return <ListRow key={org.id} icon="business-outline" title={org.company_name} disabled={busy}
           subtitle={[org.role_label, org.is_primary ? t('Main') : null, many && !active ? t('Tap to make active') : null].filter(Boolean).join(' · ') || undefined}
-          right={active && many ? <Pill label={t('Active')} tone="success" /> : many ? <Button compact variant="ghost" title={t('Leave')} disabled={busy || leave.pending}
+          right={active && many ? <Pill label={t('Active')} tone="info" /> : many ? <Button compact variant="ghost" title={t('Leave')} disabled={busy || leave.pending}
             onPress={() => { setError(null); leave.reset(); setLeaving(org); }} /> : undefined}
           onPress={many && !active ? () => { setError(null); setTarget(org); } : undefined} />; })}
     </Card>

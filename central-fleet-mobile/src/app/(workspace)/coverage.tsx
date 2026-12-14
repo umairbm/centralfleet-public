@@ -37,7 +37,7 @@ function CoverageForm({ initial, catalogue, demo, fleet }: { initial: Coverage; 
     <Pressable accessibilityRole="button" aria-expanded={open === key} accessibilityLabel={t('{0}, {1} selected', [title, count])}
       onPress={() => setOpen(open === key ? null : key)} style={[styles.row, { paddingVertical: 12, gap: 10, borderTopWidth: 1, borderTopColor: colors.divider }]}>
       <AppText style={{ flex: 1, fontWeight: '600' }}>{title}</AppText>
-      {count > 0 && <Pill label={`${count}`} tone="success" />}
+      {count > 0 && <Pill label={`${count}`} tone="info" />}
       <Ionicons name={open === key ? 'chevron-up' : 'chevron-down'} size={18} color={colors.subtle} accessible={false} />
     </Pressable>
     {open === key && <View style={{ paddingBottom: 8, gap: 2 }}>{body}</View>}

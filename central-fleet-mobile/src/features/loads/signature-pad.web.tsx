@@ -6,7 +6,7 @@ type SignatureProps = { onChange(value: string | null): void; disabled?: boolean
 export default function SignaturePad({ onChange, disabled = false }: SignatureProps) {
   const canvas = useRef<HTMLCanvasElement>(null); const drawing = useRef(false); const [ink, setInk] = useState(false);
   return <View style={{ gap: 12 }}><AppText tone="muted">{t('Receiver signs below with a finger or pointer')}</AppText>
-    <canvas ref={canvas} width={600} height={320} aria-label={t('Receiver signature pad')} data-testid="receiver-signature" style={{ width: '100%', height: 180, background: '#fff', border: '1.5px dashed #57625d', borderRadius: 12, touchAction: 'none' }}
+    <canvas ref={canvas} width={600} height={320} aria-label={t('Receiver signature pad')} data-testid="receiver-signature" style={{ width: '100%', height: 180, background: '#fff', border: '1.5px dashed #8b95a7', borderRadius: 12, touchAction: 'none' }}
       onPointerDown={event => {
         if (disabled) return; const context = event.currentTarget.getContext('2d'); if (!context) return;
         const rect = event.currentTarget.getBoundingClientRect(); event.currentTarget.setPointerCapture(event.pointerId); drawing.current = true; onChange(null);

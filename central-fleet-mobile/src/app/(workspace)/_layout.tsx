@@ -1,13 +1,15 @@
 import { Redirect, Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../../features/auth/provider';
-import { colors } from '../../design/theme';
+import { colors, useTheme } from '../../design/theme';
 import { t } from '../../i18n';
 export default function WorkspaceLayout() {
   const { session, ready } = useAuth();
+  // A colour change (More > App colours) redraws every signed-in screen in the new theme.
+  const theme = useTheme();
   if (!ready) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.brand} size="large" accessibilityLabel={t('Loading')} /></View>;
   if (!session) return <Redirect href="/login" />;
-  return <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.deep,
+  return <Stack key={theme} screenOptions={{ contentStyle: { backgroundColor: colors.background }, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.brand,
     headerTitleStyle: { fontWeight: '700', color: colors.ink }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
     <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     <Stack.Screen name="loads/[id]" options={{ title: t('Load details') }} />

@@ -67,7 +67,7 @@ export function ExceptionCard({ item, action }: { item: OrderException; action?:
 export function ChoiceRow({ title, subtitle, selected, disabled, onPress }: { title: string; subtitle?: string | null; selected: boolean; disabled?: boolean; onPress(): void }) {
   return <Pressable accessibilityRole="radio" aria-checked={selected} aria-disabled={disabled} disabled={disabled} accessibilityLabel={title} onPress={onPress}
     style={({ pressed }) => [{ padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: selected ? colors.brand : colors.border, gap: 2, flexDirection: 'row', alignItems: 'center' },
-      selected && { backgroundColor: '#f0fdf4' }, pressed && { opacity: 0.7 }, disabled && { opacity: 0.5 }]}>
+      selected && { backgroundColor: colors.pale }, pressed && { opacity: 0.7 }, disabled && { opacity: 0.5 }]}>
     <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: selected ? colors.brand : colors.muted, marginRight: 10, alignItems: 'center', justifyContent: 'center' }}>
       {selected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} />}
     </View>

@@ -134,7 +134,7 @@ export default function AssignCarrier() {
             </Card>)}
 
           {choice && <Card style={{ gap: 10 }} testID="assign-rates">
-            <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{t('Rates for {0}', [choice.name])}</AppText><Pill label={t('Selected')} tone="success" /></View>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}><AppText tone="label">{t('Rates for {0}', [choice.name])}</AppText><Pill label={t('Selected')} tone="info" /></View>
             {choice.note && <Notice tone="warning" message={choice.note} />}
             <TextField label={t('Carrier rate (CAD)')} value={carrierRate} onChangeText={setCarrierRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
             <TextField label={t('Customer rate (CAD)')} value={customerRate} onChangeText={setCustomerRate} keyboardType="decimal-pad" placeholder="0.00" editable={!write.pending} />
@@ -160,7 +160,7 @@ export default function AssignCarrier() {
 function Option({ title, subtitle, badge, selected, current, onPress }: { title: string; subtitle: string; badge: string | null; selected: boolean; current: boolean; onPress(): void }) {
   return <Pressable accessibilityRole="radio" aria-checked={selected} accessibilityLabel={`${title}. ${subtitle}${current ? '. Carrier now' : ''}`} onPress={onPress}
     style={({ pressed }) => [{ padding: 10, borderRadius: radius.md, borderWidth: 1, borderColor: selected ? colors.brand : colors.border, gap: 2 },
-      selected && { backgroundColor: '#f0fdf4' }, pressed && { opacity: 0.7 }]}>
+      selected && { backgroundColor: colors.pale }, pressed && { opacity: 0.7 }]}>
     <View style={[styles.row, { justifyContent: 'space-between', gap: 8 }]}>
       <AppText style={{ fontWeight: '600', flex: 1 }} numberOfLines={2}>{title}</AppText>
       {current ? <Pill label={t('Carrier now')} tone="neutral" /> : badge ? <Pill label={badge} tone={badge.startsWith('Insurance') ? 'warning' : 'info'} /> : null}

@@ -1,9 +1,9 @@
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ScreenHeader, SectionHeader, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, HeroStat, Notice, ScreenHeader, SectionHeader, styles } from '../../../components/ui';
 import { BrandBar } from '../../../components/brand-logo';
-import { colors, radius } from '../../../design/theme';
+import { colors } from '../../../design/theme';
 import { useAuth } from '../../../features/auth/provider';
 import { useCarrier, useIsOnline, useLoads, type LoadFilter } from '../../../features/loads/queries';
 import { usePayments, useRateRequests } from '../../../features/carrier/queries';
@@ -45,19 +45,16 @@ function CarrierOverview() {
       {!online && !session?.demo && <Notice tone="warning" message={t('You are offline. Showing the last loaded information.')} />}
       {session?.accountType !== 'carrier' ? <Card><EmptyState icon="construct-outline" title={t('You’re signed in')}
         message={t('Staff screens are the next phase of the mobile app. Please keep using the web admin for now.')} /></Card> : <>
-        <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
+        <HeroCard>
           <AppText tone="label" style={{ color: colors.onDeep }}>{t('Your work at a glance')}</AppText>
           <View style={[styles.row, { alignItems: 'stretch', gap: 8 }]}>
-            {([{ n: active.length, label: t('Active'), filter: 'active' }, { n: active.filter(l => l.status === 'dispatched').length, label: t('To pick up'), filter: 'active' },
-              { n: active.filter(l => l.status === 'in_transit').length, label: t('In transit'), filter: 'transit' }] as const).map(item =>
-              <Pressable key={item.label} accessibilityRole="button" accessibilityLabel={t('{0} {1}. Show loads', [loads.data ? item.n : t('Loading'), item.label])} onPress={() => showLoads(item.filter)}
-                style={({ pressed }) => ({ flex: 1, padding: 12, borderRadius: radius.md, backgroundColor: pressed ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.08)' })}>
-                <AppText tone="title" style={{ color: '#fff' }}>{loads.data ? item.n : '—'}</AppText>
-                <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{item.label}</AppText>
-              </Pressable>)}
+            {([{ n: active.length, label: t('Active'), filter: 'active', icon: 'layers-outline' }, { n: active.filter(l => l.status === 'dispatched').length, label: t('To pick up'), filter: 'active', icon: 'arrow-up-circle-outline' },
+              { n: active.filter(l => l.status === 'in_transit').length, label: t('In transit'), filter: 'transit', icon: 'navigate-outline' }] as const).map(item =>
+              <HeroStat key={item.label} style={{ flex: 1 }} icon={item.icon} value={loads.data ? item.n : '—'} label={item.label}
+                a11yLabel={t('{0} {1}. Show loads', [loads.data ? item.n : t('Loading'), item.label])} onPress={() => showLoads(item.filter)} />)}
           </View>
           {loads.hasNextPage && <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{t('Counts include the first 25 active loads.')}</AppText>}
-        </Card>
+        </HeroCard>
 
         {loads.isError && <><Notice error message={t('Could not refresh your loads. Check your connection and try again.')} /><Button title={t('Try again')} secondary icon="refresh" onPress={() => void loads.refetch()} /></>}
         {loads.isPending && <><CardSkeleton /><CardSkeleton /></>}

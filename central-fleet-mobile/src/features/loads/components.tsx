@@ -10,11 +10,11 @@ import { t } from '../../i18n';
 export function RouteLine({ from, to, fromDate, toDate }: { from: string; to: string; fromDate?: string | null; toDate?: string | null }) {
   return <View style={{ gap: 0 }}>
     <View style={styles.row}>
-      <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand }} /></View>
+      <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: colors.success, backgroundColor: colors.surface }} /></View>
       <AppText style={{ flex: 1 }} numberOfLines={1}>{from}</AppText>
       {fromDate && <AppText tone="caption">{fromDate}</AppText>}
     </View>
-    <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 2, height: 14, backgroundColor: colors.border }} /></View>
+    <View style={{ width: 18, alignItems: 'center' }}><View style={{ width: 2, height: 14, borderRadius: 1, backgroundColor: colors.border }} /></View>
     <View style={styles.row}>
       <View style={{ width: 18, alignItems: 'center' }}><Ionicons name="location" size={16} color={colors.deep} accessible={false} /></View>
       <AppText style={{ flex: 1 }} numberOfLines={1}>{to}</AppText>

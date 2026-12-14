@@ -18,7 +18,7 @@ import { t } from '../../i18n';
 function Line({ label, value, tone }: { label: string; value: string; tone?: 'success' | 'warning' }) {
   return <View style={[styles.row, { justifyContent: 'space-between', gap: 12 }]}>
     <AppText tone="muted" style={{ flex: 1 }}>{label}</AppText>
-    <AppText style={{ fontWeight: '600', color: tone === 'success' ? colors.deep : tone === 'warning' ? colors.amber : colors.ink }}>{value}</AppText>
+    <AppText style={{ fontWeight: '600', color: tone === 'success' ? colors.success : tone === 'warning' ? colors.amber : colors.ink }}>{value}</AppText>
   </View>;
 }
 

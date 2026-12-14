@@ -1,5 +1,5 @@
 CENTRAL FLEET MOBILE - DEVELOPMENT NOTES
-Updated: 11 December 2026 (Asia/Karachi), merge of umair (carrier/customer web parity, 10 December) into add/admin-portal (web sync to central_fleet_rewamp main b0d588d5; admin order screen). See the 10–11 December notes at the end.
+Updated: 15 December 2026 (Asia/Karachi), three colour themes (Graphite default, Midnight, Copper) chosen on the sign-in screen. See 15 December notes at the end. Earlier: 11 December 2026 (Asia/Karachi), merge of umair (carrier/customer web parity, 10 December) into add/admin-portal (web sync to central_fleet_rewamp main b0d588d5; admin order screen). See the 10–11 December notes at the end.
 
 STATUS
 Development is in progress. The app is NOT 100% complete and is NOT release-ready.
@@ -1684,3 +1684,49 @@ ANDROID TEST APK - 11 DECEMBER 2026
 - Second APK: builds/central-fleet-0.1.0-demo-20261211-1939.apk, 47.6 MB, apksigner verify OK,
   embedded extra.androidMapsKey=false. Install advice given (save from WhatsApp, open from Files,
   allow unknown apps, Play Protect "Install anyway"). Still not confirmed working on a phone.
+
+15 DECEMBER 2026 - UI REDESIGN "MIDNIGHT + BLUE" (branch umair)
+Why: the client did not like the look and said the colours were the same green as the website.
+Palette chosen with the user: midnight navy brand surfaces, royal blue actions, green only for
+success/delivered states. The logo files are unchanged (their small green accent is the brand mark).
+Done (code only, no backend/database change):
+- src/design/theme.ts: new palette and tokens (brand #2557e8, deep navy #0b1b34, background #f4f6fa,
+  separate success green pair, accent amber), shadow tokens (card, raised, hero, button).
+- src/components/ui.tsx: cards with hairline border and soft shadow; primary button with blue shadow and
+  a pressed colour (no fade); secondary/ghost in blue ink; input focus ring; calmer type scale (title 28);
+  navy dialog backdrop. New HeroCard (navy card with decorative glow) and HeroStat (tappable number tile
+  with icon, red-tinted value for alerts).
+- HeroCard/HeroStat used on carrier Today, customer Today, staff Today, carrier Payments, customer
+  Invoices and the load "Next step" card (replaces four copies of the same green card).
+- Tabs and stack headers: blue active tab and back arrow, soft shadow on the tab bar. Login: navy header
+  with glow. Own chat messages in blue. Selected rows pale blue (were green-50).
+- Meaning kept green: booking confirmed tick, checklist items met, credit applied, success notices,
+  delivered/resolved/chosen badges. Account type, Default, Selected, Active badges are now blue.
+- Maps: pickup pins green, delivery pins blue (legend changed to match); web schematic map cool grey.
+Validation: tsc, expo lint and npm test (139/139) pass. Web preview in demo mode checked by screenshot
+at 390 x 844: login, carrier Today/Loads/load detail/More/Payments/Map, customer Today/order/messages/
+book, staff Today/board. No console errors. Not yet checked on a phone or in a new APK.
+Pending: client review of the new look; rebuild the APK (build-apk.cmd) for testers; regenerate
+client-screenshots (note: scripts/client-screenshots.mjs deletes the whole ../client-screenshots folder
+first, including "App design" and its zip, so move those out before running it in save mode).
+
+15 DECEMBER 2026 (later) - THREE COLOUR THEMES, GRAPHITE DEFAULT
+Request: "green lowest and #333333 mostly", and three colour variations chosen on the login screen that the
+whole app then uses.
+- src/design/theme.ts now holds three palettes: Graphite (default; #333333 for buttons, brand cards, text and
+  the active tab, green only for success states and a faint accent on brand cards), Midnight (the navy/blue
+  look from earlier today) and Copper (espresso surfaces, burnt-orange actions). `colors`, `tones` and
+  `shadow` are the same objects for the whole run; setTheme() replaces their values, rebuilds the style
+  sheets registered with themed() (ui.tsx, date-field, both route maps) and notifies useTheme().
+- src/design/theme-storage.ts: loadTheme()/chooseTheme(), saved like the language (localStorage on web,
+  SecureStore on phones; not a secret). Root layout loads it together with the language before first draw.
+- src/components/theme-picker.tsx: three swatch cards (radio group). On the sign-in screen (under the demo,
+  above the language) and in More > App colours. Picking on sign-in redraws that screen without losing typed
+  text; picking in More re-mounts the signed-in screens (workspace stack keyed by theme), as the language does.
+- Remaining hard-coded blue values from the morning pass moved to tokens (hero tile pressed, glows, focus
+  ring, secondary pressed, web map greys, dialog backdrops). Map pins read the theme through getters.
+- French added: App colours, Graphite, Minuit, Cuivre, and the More caption.
+Validation: tsc, expo lint, npm test 139/139 (includes the French coverage test). Web demo at 390 x 844:
+each theme picked on sign-in, then Today/Loads/load detail (carrier) and Today (customer); live switch
+Copper -> Graphite from More, then Today. No console errors. Not yet checked on a phone or in an APK.
+Pending: client to choose which theme stays the default (Graphite now); APK rebuild for testers.

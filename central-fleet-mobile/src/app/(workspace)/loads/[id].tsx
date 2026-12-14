@@ -3,7 +3,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Linking, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, ProgressTracker, SectionHeader, StatusPill, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, Notice, ProgressTracker, SectionHeader, StatusPill, styles } from '../../../components/ui';
 import type { Load } from '../../../api/contracts';
 import { useIsOnline, useLoadDetail } from '../../../features/loads/queries';
 import { errorMessage, useAuth } from '../../../features/auth/provider';
@@ -80,13 +80,13 @@ function NextStep({ load, onCall }: { load: Load; onCall(): void }) {
   if (load.status === 'cancelled') return <Notice error title={t('Cancelled')} message={t('This load was cancelled. Do not pick up the vehicle.')} />;
   if (!stage) return null;
   const city = load[`${stage}_city`]; const when = relativeDay(stage === 'pickup' ? load.estimated_pickup_date : load.estimated_delivery_date);
-  return <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep }}>
+  return <HeroCard>
     <AppText tone="label" style={{ color: colors.onDeep }}>{t('Next step')}</AppText>
     <AppText tone="subheading" style={{ color: '#fff' }}>{t('{0} in {1}{2}', [stage === 'pickup' ? t('Pick up') : t('Deliver'), city, when ? ` · ${when}` : ''])}</AppText>
     <AppText style={{ color: colors.onDeep, fontSize: 15 }}>{stage === 'pickup' ? t('Record the dashboard, odometer and condition when you arrive.') : t('Record condition and collect the receiver signature on arrival.')}</AppText>
     <Button title={stage === 'pickup' ? t('Start pickup report') : t('Start delivery report')} icon="clipboard-outline" secondary style={{ backgroundColor: '#fff', borderColor: '#fff' }}
       onPress={() => router.push({ pathname: '/(workspace)/loads/[id]/inspection', params: { id: load.id, phase: stage } })} />
-  </Card>;
+  </HeroCard>;
 }
 
 function StopRow({ load, stop, last, demo, onOpen }: { load: Load; stop: Stop; last: boolean; demo: boolean; onOpen(url: string): void }) {
@@ -97,7 +97,7 @@ function StopRow({ load, stop, last, demo, onOpen }: { load: Load; stop: Stop; l
   return <View style={[styles.row, { alignItems: 'flex-start', paddingVertical: 12 }]}>
     <View style={{ alignItems: 'center', alignSelf: 'stretch', width: 32 }}>
       <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.pale, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={stop === 'pickup' ? 'arrow-up-circle-outline' : 'flag-outline'} size={18} color={colors.deep} accessible={false} />
+        <Ionicons name={stop === 'pickup' ? 'arrow-up-circle-outline' : 'flag-outline'} size={18} color={colors.brandInk} accessible={false} />
       </View>
       {!last && <View style={{ flex: 1, width: 2, backgroundColor: colors.divider, marginTop: 4, marginBottom: -12 }} />}
     </View>

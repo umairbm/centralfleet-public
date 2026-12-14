@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { AppText, Button, Card, CardSkeleton, EmptyState, Notice, Pill, Segmented, styles } from '../../../components/ui';
+import { AppText, Button, Card, CardSkeleton, EmptyState, HeroCard, Notice, Pill, Segmented, styles } from '../../../components/ui';
 import { colors } from '../../../design/theme';
 import { errorMessage, useAuth } from '../../../features/auth/provider';
 import { PAID_PAYMENTS_MAX, PAID_PAYMENTS_SHOWN, usePayments } from '../../../features/carrier/queries';
@@ -20,11 +20,11 @@ export default function Payments() {
   const due = (all ?? []).filter(p => p.status === 'pending').reduce((sum, p) => sum + (p.balance_due ?? p.total), 0);
   return <ScrollView contentContainerStyle={styles.page} refreshControl={<RefreshControl refreshing={payments.isRefetching} onRefresh={() => void payments.refetch()} tintColor={colors.brand} />}>
     {session?.demo && <Notice tone="info" message={t('Demo payments · Sample amounts only.')} />}
-    <Card style={{ backgroundColor: colors.deep, borderColor: colors.deep, gap: 4 }}>
+    <HeroCard style={{ gap: 4 }}>
       <AppText tone="label" style={{ color: colors.onDeep }}>{t('Still to be paid')}</AppText>
       <AppText tone="title" style={{ color: '#fff' }}>{payments.data ? money(due) : '—'}</AppText>
       <AppText style={{ color: colors.onDeep, fontSize: 13 }}>{t('Including tax, from purchase orders that are not paid yet.')}</AppText>
-    </Card>
+    </HeroCard>
     <Segmented<Filter> label={t('Show payments')} value={filter} onChange={setFilter} options={[{ value: 'all', label: t('All') }, { value: 'open', label: t('Open') }, { value: 'paid', label: t('Paid') }]} />
     {payments.isPending ? <><CardSkeleton /><CardSkeleton /></> : payments.isError ? <Notice error message={errorMessage(payments.error)} />
       : list.length === 0 ? <Card><EmptyState icon="cash-outline" title={filter === 'open' ? t('Nothing waiting') : t('No payments yet')} message={t('Purchase orders appear here after delivery.')} /></Card>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect } from 'react-native-svg';
 import { AppText } from '../ui';
-import { colors, radius } from '../../design/theme';
+import { colors, radius, themed } from '../../design/theme';
 import { pinColors, pinLabels, projector, type RouteMapProps } from './model';
 import { MapEmpty } from './map-empty';
 
@@ -18,11 +18,11 @@ export function RouteMap({ pins, links = [], trail = [], height = 280, onPinPres
   if (!points.length) return <MapEmpty height={height} />;
   const grid = (count: number, vertical: boolean) => Array.from({ length: count }, (_, index) => {
     const at = ((vertical ? width : height) / count) * index;
-    return <Line key={(vertical ? 'v' : 'h') + index} x1={vertical ? at : 0} y1={vertical ? 0 : at} x2={vertical ? at : width} y2={vertical ? height : at} stroke="#e1e8e4" strokeWidth={1} />;
+    return <Line key={(vertical ? 'v' : 'h') + index} x1={vertical ? at : 0} y1={vertical ? 0 : at} x2={vertical ? at : width} y2={vertical ? height : at} stroke={colors.border} strokeWidth={1} />;
   });
   return <View testID={testID} accessibilityLabel={accessibilityLabel} onLayout={event => setWidth(event.nativeEvent.layout.width)} style={[styles.frame, { height }]}>
     {project && <Svg width={width} height={height}>
-      <Rect x={0} y={0} width={width} height={height} fill="#eef3f0" />
+      <Rect x={0} y={0} width={width} height={height} fill={colors.neutralPale} />
       {grid(6, true)}{grid(5, false)}
       {links.map(link => { const a = project(link.from), b = project(link.to); return <Line key={link.id} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colors.subtle} strokeWidth={2} strokeDasharray="6 6" />; })}
       {trail.length > 1 && <Polyline points={trail.map(point => { const p = project(point); return `${p.x},${p.y}`; }).join(' ')} fill="none" stroke={colors.brand} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" />}
@@ -44,9 +44,11 @@ export function RouteMap({ pins, links = [], trail = [], height = 280, onPinPres
     <View style={styles.badge}><AppText tone="caption">{t('Schematic preview · map tiles load on phones')}</AppText></View>
   </View>;
 }
-const styles = StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
   target: { position: 'absolute', width: 32, height: 32, borderRadius: 16 },
-  frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#eef3f0', borderWidth: 1, borderColor: colors.border },
+  frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.neutralPale, borderWidth: 1, borderColor: colors.border },
   label: { position: 'absolute', maxWidth: 146, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.92)' },
   badge: { position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.9)' },
 });
+const styles = makeStyles();
+themed(() => { Object.assign(styles, makeStyles()); });

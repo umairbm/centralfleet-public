@@ -3,7 +3,7 @@ import { Pill } from './ui';
 import { t } from '../i18n';
 
 // Official Central Fleet logos (350 x 132, transparent, no padding).
-// "dark" on light backgrounds; "white" only on the deep green brand colour (login header, start-up screen).
+// "dark" on light backgrounds; "white" only on the navy brand colour (login header, start-up screen).
 const sources = {
   dark: require('../../assets/brand/central-fleet-logo-dark.png'),
   white: require('../../assets/brand/central-fleet-logo-white.png'),
@@ -19,6 +19,6 @@ export function BrandLogo({ variant = 'dark', width = 180, style }: { variant?: 
 export function BrandBar({ account }: { account: string }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
     <BrandLogo width={112} />
-    <Pill label={account} tone="success" />
+    <Pill label={account} tone="info" />
   </View>;
 }

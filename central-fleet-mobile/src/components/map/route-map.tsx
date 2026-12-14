@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import { colors, radius } from '../../design/theme';
+import { colors, radius, themed } from '../../design/theme';
 import { pinColors, pinLabels, regionFor, type RouteMapProps } from './model';
 import { MapEmpty } from './map-empty';
 import { t } from '../../i18n';
@@ -39,4 +39,6 @@ export function RouteMap({ pins, links = [], trail = [], height = 280, onPinPres
     </MapView>
   </View>;
 }
-const styles = StyleSheet.create({ frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.divider, borderWidth: 1, borderColor: colors.border } });
+const makeStyles = () => StyleSheet.create({ frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.divider, borderWidth: 1, borderColor: colors.border } });
+const styles = makeStyles();
+themed(() => { Object.assign(styles, makeStyles()); });
