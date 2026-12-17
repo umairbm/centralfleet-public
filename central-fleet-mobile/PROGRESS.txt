@@ -1746,3 +1746,13 @@ _round, _foreground, _background, _monochrome) and the adaptive-icon XML; round 
 by eye. expo lint passes. Not yet seen on a phone: needs a new APK (build-apk.cmd).
 Possible next step: a branded start-up screen (expo-splash-screen plugin, #333333 + splash-icon.png); it
 is a new native dependency, so it was not added without asking.
+
+17 DECEMBER 2026 - REPOSITORY COPY FOR THE CLIENT
+- umair (4eea54d) pushed as main to the new repository github.com/umairbm/centralfleet-public (git remote
+  "public"; origin unchanged). History checked first: no .env, keys, database URLs or passwords tracked,
+  only .env.example. node_modules, builds, dist, android and the Cloudways zip are git-ignored.
+- README.md and guide.md no longer use this PC's folder (D:\indego clients\...\mobile-app-plan); the
+  commands say C:\path\to\centralfleet-public and tell the reader to use the folder they cloned into.
+  The .cmd scripts already find central-fleet-mobile from their own folder, so they work from any clone.
+Validation: documentation-only change; no code changed. Not tested on the client's machine.
+Dependency for the client: Node/npm, `npm ci` in central-fleet-mobile, and a .env made from .env.example.

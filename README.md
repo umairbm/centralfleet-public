@@ -19,20 +19,22 @@ If a terminal still runs `npm start`, `npx expo start` or an earlier
 start stops with "Port 8081 is already in use".
 
 **Step 3. Run the command.**
-Easiest: in File Explorer, open `D:\indego clients\Central-fleet\mobile-app-plan`
-and double-click `start-local.cmd`. Or in a terminal:
+Easiest: in File Explorer, open the folder you cloned this repository into (the
+folder that holds `start-local.cmd`) and double-click `start-local.cmd`. Or in a
+terminal. In the commands below, replace `C:\path\to\centralfleet-public` with
+that folder:
 
 PowerShell (the VS Code terminal is PowerShell):
 
 ```
-cd "D:\indego clients\Central-fleet\mobile-app-plan"
+cd "C:\path\to\centralfleet-public"
 .\start-local.cmd
 ```
 
 Windows cmd:
 
 ```
-cd /d "D:\indego clients\Central-fleet\mobile-app-plan"
+cd /d "C:\path\to\centralfleet-public"
 start-local.cmd
 ```
 
@@ -106,7 +108,7 @@ stay as they were written.
 After each update, on the PC:
 
 ```
-cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+cd /d "C:\path\to\centralfleet-public\central-fleet-mobile"
 npm run cloudways:branch
 git push origin cloudways-demo
 ```

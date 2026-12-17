@@ -18,28 +18,28 @@ You don't need an Expo account for a local build.
 
 ## 2. Build the APK
 
-**Easiest way:** run `build-apk.cmd` from the `mobile-app-plan` folder. It switches to the right folder itself.
+**Easiest way:** run `build-apk.cmd` from the repository's top folder (the folder you cloned, which holds `build-apk.cmd`). It switches to the right folder itself. In the commands below, replace `C:\path\to\centralfleet-public` with that folder.
 
 Windows cmd:
 
 ```
-cd /d "D:\indego clients\Central-fleet\mobile-app-plan"
+cd /d "C:\path\to\centralfleet-public"
 build-apk.cmd
 ```
 
 PowerShell (the VS Code terminal):
 
 ```
-cd "D:\indego clients\Central-fleet\mobile-app-plan"
+cd "C:\path\to\centralfleet-public"
 .\build-apk.cmd
 ```
 
 To use a staging server: `build-apk.cmd --api https://staging.example.com`.
 
-**Or use npm directly**, inside the `central-fleet-mobile` folder. The `mobile-app-plan` folder has no `package.json`, so `npm` fails there with `ENOENT ... package.json`. In cmd, `cd` to another drive needs `/d`; without it, cmd stays on `C:`.
+**Or use npm directly**, inside the `central-fleet-mobile` folder. The top folder has no `package.json`, so `npm` fails there with `ENOENT ... package.json`. In cmd, `cd` to another drive needs `/d`; without it, cmd stays on `C:`.
 
 ```
-cd /d "D:\indego clients\Central-fleet\mobile-app-plan\central-fleet-mobile"
+cd /d "C:\path\to\centralfleet-public\central-fleet-mobile"
 ```
 
 Then run one of these:
@@ -126,7 +126,7 @@ npx eas build --platform android --profile preview
 | `ninja: error: mkdir(...): No such file or directory` (react-native-screens) | Windows path too long for the old ninja in CMake 3.22. Install a newer CMake once: `"%ANDROID_HOME%\cmdline-tools\latest\bin\sdkmanager.bat" "cmake;3.31.6"`. The build script then uses it automatically. Windows long paths must also be on (they are on this PC) |
 | Java version error | Use JDK 17 (`JAVA_HOME` should point to it) |
 | `EBUSY: resource busy or locked ... android` or "Another APK build is still running" | Another build is still running, or Android Studio has the `android` folder open. Wait for it to finish, or close Android Studio, and run again. Only one build at a time |
-| `'.\build-apk.cmd' is not recognized` in cmd | You are still on drive C:. Use `cd /d "D:\indego clients\Central-fleet\mobile-app-plan"` (with `/d`), then `build-apk.cmd` |
+| `'.\build-apk.cmd' is not recognized` in cmd | You are still on another drive. Use `cd /d "C:\path\to\centralfleet-public"` (with `/d`), then `build-apk.cmd` |
 | Build fails after native changes | `npm run build:apk -- --clean` |
 | "App not installed" on the phone | Uninstall the old Central Fleet test app, then install again |
 | Sign-in says it is not configured | That's a demo build. Rebuild with `--api https://...` for a staging server |
