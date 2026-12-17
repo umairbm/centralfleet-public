@@ -1730,3 +1730,19 @@ Validation: tsc, expo lint, npm test 139/139 (includes the French coverage test)
 each theme picked on sign-in, then Today/Loads/load detail (carrier) and Today (customer); live switch
 Copper -> Graphite from More, then Today. No console errors. Not yet checked on a phone or in an APK.
 Pending: client to choose which theme stays the default (Graphite now); APK rebuild for testers.
+
+15 DECEMBER 2026 (evening) - CENTRAL FLEET APP ICON
+Problem: the installed APK showed the default Expo icon; app.json never set an icon.
+- New icon drawn from the logo: white ring broken left and right where the word FLEET crosses it, two
+  green inner arcs (the only green), #333333 background with a soft highlight (matches the Graphite theme).
+- assets/: icon.png (1024, full square, no transparency, for iOS and the default), android-icon-foreground
+  (mark inside the adaptive-icon safe zone), android-icon-background, android-icon-monochrome (Android 13+
+  themed icons), splash-icon.png (mark on transparent; not used yet, no splash plugin installed), favicon.png.
+- app.json: expo.icon and android.adaptiveIcon (foreground, background image, monochrome, #333333).
+- scripts/make-icons.mjs redraws all six files (Chrome via the backend's puppeteer); text rendered with
+  greyscale smoothing (Windows Chrome otherwise adds coloured fringes).
+Validation: `expo prebuild --platform android --no-install` regenerated every mipmap (ic_launcher,
+_round, _foreground, _background, _monochrome) and the adaptive-icon XML; round launcher output checked
+by eye. expo lint passes. Not yet seen on a phone: needs a new APK (build-apk.cmd).
+Possible next step: a branded start-up screen (expo-splash-screen plugin, #333333 + splash-icon.png); it
+is a new native dependency, so it was not added without asking.
